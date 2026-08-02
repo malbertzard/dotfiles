@@ -1,9 +1,51 @@
 { config, pkgs, ... }:
 {
-  # You can disable this if you're only using the Wayland session.
-  services.xserver.enable = true;
 
-  # Enable the KDE Plasma Desktop Environment.
-  services.displayManager.sddm.enable = true;
-  services.desktopManager.plasma6.enable = true;
+  services.xserver.enable = false;
+
+  environment.systemPackages = with pkgs; [
+    displaylink
+  ];
+
+  boot = {
+	extraModulePackages = [ config.boot.kernelPackages.evdi ];
+	initrd = {
+      kernelModules = [
+		"evdi"
+      ];
+	};
+  };
+
+  environment.variables = {
+	KWIN_DRM_PREFER_COLOR_DEPTH = "24";
+  };
+
+  services = {
+	desktopManager.plasma6 = {
+      enable = true;
+	};
+	displayManager = {
+      sddm = {
+		enable = true;
+		wayland.enable = true;
+      };
+      defaultSession = "plasma";
+	};
+
+  };
+
+  systemd.services.displaylink-server = {
+	enable = true;
+	requires = [ "systemd-udevd.service" ];
+	after = [ "systemd-udevd.service" ];
+	wantedBy = [ "multi-user.target" ];
+	serviceConfig = {
+      Type = "simple";
+      ExecStart = "${pkgs.displaylink}/bin/DisplayLinkManager";
+      User = "root";
+      Group = "root";
+      Restart = "on-failure";
+      RestartSec = 5; # Wait 5 seconds before restarting
+	};
+  };
 }
