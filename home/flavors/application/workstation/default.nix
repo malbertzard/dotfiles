@@ -1,10 +1,9 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 {
   imports = [
   ];
 
-  home.packages =
-    with pkgs;
+  home = { packages = with pkgs;
     [
 	  libreoffice
       qemu
@@ -22,7 +21,8 @@
 	  openscad
       audacity
       signal-desktop
+      kdePackages.filelight
     ]
     ++ mkLinuxOnly [
-    ];
+    ]; };
 }
