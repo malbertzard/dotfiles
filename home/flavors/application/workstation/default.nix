@@ -19,6 +19,7 @@
       orca-slicer
       freecad
 	  openscad
+	  openscad-lsp
       audacity
       signal-desktop
       kdePackages.filelight
