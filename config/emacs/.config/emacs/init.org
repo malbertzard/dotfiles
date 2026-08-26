@@ -45,6 +45,7 @@
   - [[#rust-mode][Rust Mode]]
   - [[#python][Python]]
   - [[#ansible][Ansible]]
+  - [[#openscad][OpenSCAD]]
   - [[#perl][Perl]]
 - [[#keymaps][Keymaps]]
   - [[#meow][Meow]]
@@ -277,7 +278,6 @@ Install the doom modeline
 ** Line Numbers
 #+BEGIN_src emacs-lisp
     (leaf emacs
-      :after cperl-mode
       :custom
       (display-line-numbers-type . 'relative)
       :init
@@ -872,9 +872,8 @@ Lets use flymake
               (python     "https://github.com/tree-sitter/tree-sitter-python")
               (rust       "https://github.com/tree-sitter/tree-sitter-rust")
               (toml       "https://github.com/tree-sitter/tree-sitter-toml")
-              (tsx        "https://github.com/tree-sitter/tree-sitter-typescript" "master" "tsx/src")
-              (typescript "https://github.com/tree-sitter/tree-sitter-typescript" "master" "typescript/src")
-              (yaml       "https://github.com/ikatyang/tree-sitter-yaml"))))
+    		   (go         "https://github.com/tree-sitter/tree-sitter-go")
+    		   (gomod      "https://github.com/camdencheek/tree-sitter-go-mod"))))
 
     (leaf treesit-auto
       :after treesit
@@ -883,8 +882,12 @@ Lets use flymake
        (treesit-auto-add-to-auto-mode-alist . 'all))
       :config
       (setq treesit-auto-langs
-            '(bash c cpp css javascript json python rust toml tsx typescript yaml))
+            '(bash c cpp css javascript json python rust toml tsx typescript go gomod yaml))
       :global-minor-mode(global-treesit-auto-mode))
+
+    ;; I need to seem to need explicitly 
+    (add-to-list 'auto-mode-alist '("\\.ts\\'" . typescript-ts-mode))
+    (add-to-list 'auto-mode-alist '("\\.go\\'" . go-ts-mode))
 
     (defun my/treesit-install-all-languages ()
       "Install all grammars listed in `treesit-language-source-alist'.
@@ -934,6 +937,7 @@ We want to use the same Configurations as out teammates
        (python-mode-hook . eglot-ensure)
        (go-ts-mode-hook . eglot-ensure)
        (rust-ts-mode-hook . eglot-ensure)
+       (typescript-ts-mode-hook . eglot-ensure)
        (cperl-mode-hook . eglot-ensure))
       :custom
       ((eglot-autoshutdown . t)
@@ -1194,6 +1198,7 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
 **** Ghostel
 #+begin_src emacs-lisp :tangle no
     (leaf ghostel
+      :require t
       :bind
       (("C-c t T" . ghostel-with-prefix)
        ("C-c t t" . my/tab-ghostel-toggle))
@@ -1500,6 +1505,18 @@ Make compilation look better and therefore make it work with modern tools
        (lambda ()
          (when (my/ansible-file-p)
            (eglot-ensure)))))
+#+end_src
+** OpenSCAD
+#+begin_src emacs-lisp
+    (leaf scad-mode
+      :ensure t
+      :mode ("\\.scad\\'" . scad-mode)
+      :after eglot
+      :init
+      (add-to-list 'eglot-server-programs
+                    '(scad-mode . ("openscad-lsp" "--stdio")))
+      :hook
+      (scad-mode-hook . eglot-ensure))
 #+end_src
 ** Perl
 #+begin_src emacs-lisp
