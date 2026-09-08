@@ -29,12 +29,15 @@
   - [[#completion-systems][Completion Systems]]
   - [[#editing][Editing]]
   - [[#info-sources][Info Sources]]
+  - [[#start-where-you-left-off][Start where you left off]]
 - [[#features][Features]]
   - [[#layout][Layout]]
   - [[#vcs][VCS]]
   - [[#terminal][Terminal]]
   - [[#compilation][Compilation]]
   - [[#helper][Helper]]
+  - [[#devops][DevOps]]
+  - [[#ai][AI]]
 - [[#langs][Langs]]
   - [[#web-mode][Web Mode]]
   - [[#pdf-tools][PDF Tools]]
@@ -47,6 +50,7 @@
   - [[#ansible][Ansible]]
   - [[#openscad][OpenSCAD]]
   - [[#perl][Perl]]
+  - [[#dockerfile][Dockerfile]]
 - [[#keymaps][Keymaps]]
   - [[#meow][Meow]]
   - [[#window--buffer-nav][Window / Buffer Nav]]
@@ -87,36 +91,44 @@
 
 * Helper Libary
 #+begin_src emacs-lisp
-    (defvar my/managed-buffer-last-buffer nil)
+            (defvar my/managed-buffer-last-buffer nil)
 
-    (defun my/tab-name ()
-      (alist-get 'name (tab-bar--current-tab)))
+            (defun my/tab-name ()
+              (alist-get 'name (tab-bar--current-tab)))
 
-    (defun my/managed-buffer-name (kind)
-      (format "*%s:%s*" kind (my/tab-name)))
+            (defun my/managed-buffer-name (kind)
+              (format "*%s:%s*" kind (my/tab-name)))
 
-    (defmacro my/define-tab-buffer (name create-fn key)
-      (let ((fn (intern (format "my/tab-%s-toggle" name))))
-        `(progn
-           (defun ,fn ()
-             (interactive)
-             (let* ((buf-name (my/managed-buffer-name ,name))
-                    (buf (get-buffer buf-name)))
+            (defmacro my/define-tab-buffer (name create-fn key)
+              (let ((fn (intern (format "my/tab-%s-toggle" name))))
+                `(progn
+                   (defun ,fn ()
+                     (interactive)
+                     (let* ((buf-name (my/managed-buffer-name ,name))
+                            (buf (get-buffer buf-name)))
 
-               (if (and buf (eq (current-buffer) buf))
-                   (when my/managed-buffer-last-buffer
-                     (pop-to-buffer my/managed-buffer-last-buffer))
+                       (if (and buf (eq (current-buffer) buf))
+                           (when my/managed-buffer-last-buffer
+                             (pop-to-buffer my/managed-buffer-last-buffer))
 
-                 (setq my/managed-buffer-last-buffer (current-buffer))
+                         (setq my/managed-buffer-last-buffer (current-buffer))
 
-                 (if buf
-                     (pop-to-buffer buf)
-                   (let ((new (funcall ,create-fn)))
-                     (with-current-buffer new
-                       (rename-buffer buf-name)))))))
+                         (if buf
+                             (pop-to-buffer buf)
+                           (let ((new (funcall ,create-fn)))
+                             (with-current-buffer new
+                               (rename-buffer buf-name)))))))
 
-           (global-set-key (kbd ,key) #',fn)
-           ',fn)))
+                   (global-set-key (kbd ,key) #',fn)
+                   ',fn)))
+
+
+    (defun my/eglot-add-workspace-configuration (server configuration)
+      "Add SERVER CONFIGURATION to Eglot's workspace configuration."
+      (setq-default
+       eglot-workspace-configuration
+       (cons (cons server configuration)
+    		 (assq-delete-all server eglot-workspace-configuration))))
 #+end_src
 
 * Bootstrap
@@ -182,6 +194,7 @@
 ** Dim Inactive windows
 #+begin_src emacs-lisp
     (leaf dimmer
+	  :ensure t
       :custom
       ((dimmer-fraction . 0.3)
        (dimmer-adjustment-mode . :foreground)
@@ -287,6 +300,7 @@ Install the doom modeline
     			 doc-view-mode-hook
     			 pdf-view-mode-hook
     			 term-mode-hook
+    			 ghostel-mode-hook
     			 vterm-mode-hook
     			 org-mode-hook
     			 compilation-mode-hook))
@@ -628,9 +642,7 @@ Ensure the Emacs server is started if not already running
     		  ("C-c C-e" . embark-export))))
 
     (leaf embark-consult
-      :after embark consult
-      :hook
-      (embark-collect-mode-hook . consult-preview-at-point-mode))
+      :after embark consult)
 #+END_SRC
 
 *** Useful commands Consult
@@ -650,10 +662,21 @@ Check out their [[https://github.com/minad/consult][git repository]] for more aw
       :init
       (add-hook 'completion-list-mode-hook 'consult-preview-at-point-mode)
       (setq register-preview-delay 0.5
-    		register-preview-function #'consult-register-format)
+        	register-preview-function #'consult-register-format)
       (advice-add #'register-preview :override #'consult-register-window)
       (setq xref-show-xrefs-function #'consult-xref
-        	xref-show-definitions-function #'consult-xref))
+            xref-show-definitions-function #'consult-xref))
+#+end_src
+
+**** Consult for dirs
+#+begin_src emacs-lisp
+    (leaf consult-dir
+      :ensure t
+      :after consult
+      :bind
+      (("C-c d d" . consult-dir)
+       (:minibuffer-local-completion-map
+        ("C-c d d" . consult-dir))))
 #+end_src
 
 ** Editing
@@ -781,7 +804,12 @@ Lets use flymake
 
     ;; 	  (global-set-key (kbd "C-c E") #'my/flymake-transient))
 #+end_src
-
+**** Flymake Extensions
+#+begin_src emacs-lisp
+    (leaf flymake-collection
+      :after flymake
+      :hook (after-init . flymake-collection-hook-setup))
+#+end_src
 *** Spelling
 #+BEGIN_src emacs-lisp
     (leaf jinx
@@ -820,6 +848,7 @@ Lets use flymake
 
 #+BEGIN_src emacs-lisp
     (leaf eldoc-box
+	  :ensure t
       :after eglot
       :config
       (setq eldoc-box-hover-mode nil)
@@ -833,6 +862,7 @@ Lets use flymake
 **** Fold Keybinds
 #+BEGIN_src emacs-lisp
     (leaf kirigami
+	  :ensure t
       :init
       (defvar my/kirigami-prefix-map
     	(let ((map (make-sparse-keymap)))
@@ -852,6 +882,7 @@ Lets use flymake
 #+BEGIN_src emacs-lisp
     (leaf treesit-fold
       :after treesit
+	  :ensure t
       :hook
       (prog-mode-hook . treesit-fold-mode))
 #+END_SRC
@@ -872,8 +903,8 @@ Lets use flymake
               (python     "https://github.com/tree-sitter/tree-sitter-python")
               (rust       "https://github.com/tree-sitter/tree-sitter-rust")
               (toml       "https://github.com/tree-sitter/tree-sitter-toml")
-    		   (go         "https://github.com/tree-sitter/tree-sitter-go")
-    		   (gomod      "https://github.com/camdencheek/tree-sitter-go-mod"))))
+    		  (go         "https://github.com/tree-sitter/tree-sitter-go")
+    		  (gomod      "https://github.com/camdencheek/tree-sitter-go-mod"))))
 
     (leaf treesit-auto
       :after treesit
@@ -885,7 +916,7 @@ Lets use flymake
             '(bash c cpp css javascript json python rust toml tsx typescript go gomod yaml))
       :global-minor-mode(global-treesit-auto-mode))
 
-    ;; I need to seem to need explicitly 
+    ;; I need to seem to need explicitly
     (add-to-list 'auto-mode-alist '("\\.ts\\'" . typescript-ts-mode))
     (add-to-list 'auto-mode-alist '("\\.go\\'" . go-ts-mode))
 
@@ -903,7 +934,6 @@ We want to use the same Configurations as out teammates
 #+BEGIN_src emacs-lisp
     (leaf editorconfig
       :global-minor-mode (editorconfig-mode))
-
 #+END_SRC
 
 **** Externe Formatter
@@ -932,13 +962,13 @@ We want to use the same Configurations as out teammates
 **** Eglot
 #+BEGIN_src emacs-lisp
     (leaf eglot
+	  :ensure nil
       :hook
       ((python-ts-mode-hook . eglot-ensure)
        (python-mode-hook . eglot-ensure)
        (go-ts-mode-hook . eglot-ensure)
        (rust-ts-mode-hook . eglot-ensure)
-       (typescript-ts-mode-hook . eglot-ensure)
-       (cperl-mode-hook . eglot-ensure))
+       (typescript-ts-mode-hook . eglot-ensure))
       :custom
       ((eglot-autoshutdown . t)
        (eglot-events-buffer-size . 0)
@@ -950,26 +980,24 @@ We want to use the same Configurations as out teammates
       :config
       (setq eglot-ignored-server-capabilities '(:documentHighlightProvider :inlayHintProvider))
 
-      (setq-default eglot-workspace-configuration
-    				'((:perlnavigator .
-    								  (:perlPath
-    								   "/usr/bin/perl"
-    								   :includePaths
-    								   ["/DATA/ds/DatenService/SCRIPT/lib/local/util/"
-    									"/DATA/ds/DatenService/SCRIPT/lib/local/ds1/"
-    									"/DATA/ds/DatenService/SCRIPT/lib/local/SDS/"]
-    								   :enableWarnings t))))
+      (setq-default eglot-workspace-configuration nil)
 
       (dolist (server
-    		   '((gdscript-mode . ("localhost:6005"))
-    			 (go-ts-mode . ("gopls"))
-    			 (rust-ts-mode . ("rust-analyzer"))
-    			 (nix-ts-mode . ("nixd"))
-    			 (cperl-mode . ("perlnavigator" "--stdio"))
-    			 (python-mode . ("~/.local/share/nvim/mason/bin/pyright-langserver" "--stdio"))
-    			 (python-ts-mode . ("~/.local/share/nvim/mason/bin/pyright-langserver" "--stdio"))))
+        	   '((gdscript-mode . ("localhost:6005"))
+        		 (go-ts-mode . ("gopls"))
+        		 (rust-ts-mode . ("rust-analyzer"))
+        		 (nix-ts-mode . ("nixd"))
+        		 (python-mode . ("~/.local/share/nvim/mason/bin/pyright-langserver" "--stdio"))
+        		 (python-ts-mode . ("~/.local/share/nvim/mason/bin/pyright-langserver" "--stdio"))))
     	(add-to-list 'eglot-server-programs server)))
 #+END_SRC
+
+** Start where you left off
+#+begin_src emacs-lisp
+    (leaf saveplace
+      :ensure nil
+      :global-minor-mode (save-place-mode))
+#+end_src
 
 * Features
 ** Layout
@@ -1200,8 +1228,7 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
     (leaf ghostel
       :require t
       :bind
-      (("C-c t T" . ghostel-with-prefix)
-       ("C-c t t" . my/tab-ghostel-toggle))
+      (("C-c t T" . ghostel-with-prefix))
       :config
 
       (defun ghostel-with-prefix ()
@@ -1222,7 +1249,7 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
 
       (my/define-tab-buffer
        "ghostel"
-       #'ghostel-other-window
+       #'ghostel-other-window-with-prefix
        "C-c t t"))
 #+end_src
 
@@ -1322,7 +1349,6 @@ Make compilation look better and therefore make it work with modern tools
       (add-hook 'midnight-hook #'clean-buffer-list)
       (add-hook 'midnight-hook #'tramp-cleanup-all-buffers)
       (add-hook 'midnight-hook #'tramp-cleanup-all-connections)
-      (add-hook 'midnight-hook #'package-refresh-contents)
       (add-hook 'midnight-hook #'my/clear-minibuffer-histories)
       (add-hook 'midnight-hook
       			(lambda ()
@@ -1358,6 +1384,119 @@ Make compilation look better and therefore make it work with modern tools
       (("C-c b O" . crux-kill-other-buffers)))
 #+END_SRC
 
+** DevOps
+*** Docker
+#+begin_src emacs-lisp
+    (leaf docker
+      :ensure t
+      :custom
+      (docker-run-as-root . t)
+      :bind ("C-c d" . docker))
+#+end_src
+** AI
+*** Agent Shell
+
+#+begin_src emacs-lisp
+    (leaf agent-shell
+    :ensure t
+    :vc (agent-shell
+    :url "https://github.com/xenodium/agent-shell"
+    :branch "main")
+    :bind
+    (("C-c A a" . agent-shell)
+    ("C-c A s" . agent-shell-switch-buffer)
+    ("C-c A n" . agent-shell-new-shell)
+    ("C-c A c" . agent-shell-clear-buffer)
+    ("C-c A r" . agent-shell-send-region)
+    ("C-c A f" . agent-shell-send-file)
+    ("C-c A d" . agent-shell-send-dwim)
+    ("C-c A o" . agent-shell-other-buffer))
+    :custom
+    ((agent-shell-show-busy-indicator . t)
+    (agent-shell-show-context-usage-indicator . t)
+    (agent-shell-prefer-viewport-interaction . nil))
+    :config
+
+      ;; Start agents in the current project when possible.
+      (setq agent-shell-cwd-function
+            (lambda ()
+              (or (when-let ((project (project-current)))
+                    (project-root project))
+                  default-directory))))
+#+end_src
+
+*** Agent Shell Org Transcripts
+
+Save agent-shell conversations as Org files.
+
+#+begin_src emacs-lisp :tangle none
+    (leaf agent-shell-org-transcript
+    :ensure t
+    :vc (agent-shell-org-transcript
+    :url "https://github.com/lllShamanlll/agent-shell-org-transcript"
+    :branch "main")
+    :after (agent-shell org)
+    :custom
+    ((agent-shell-org-transcript-directory
+    (expand-file-name
+    "agent-shell/transcripts/"
+    no-littering-var-directory))))
+#+end_src
+
+*** Agent Recall
+
+Search, browse and resume previous agent-shell conversations.
+
+#+begin_src emacs-lisp :tangle none
+    (leaf agent-recall
+      :ensure t
+    :vc (agent-recall
+    :url "https://github.com/mrx-xo/agent-recall"
+    :branch "main")
+    :after (agent-shell consult)
+    :custom
+    ((agent-recall-search-paths
+    '("/projects"
+    "/work"
+    "~/src"))
+    (agent-recall-extra-transcript-dirs
+    `((:dir ,(expand-file-name
+    "agent-shell/transcripts/"
+    no-littering-var-directory))))
+    (agent-recall-search-function . 'consult-ripgrep)
+    (agent-recall-browse-sort . 'modified-desc)
+    (agent-recall-browse-preview . t))
+    :bind
+    (("C-c A F" . agent-recall-search)
+    ("C-c A B" . agent-recall-browse)
+    ("C-c A R" . agent-recall-resume)
+    ("C-c A I" . agent-recall-reindex)))
+#+end_src
+
+*** Org Babel
+
+Use agent-shell sessions from Org Babel.
+
+#+begin_src emacs-lisp :tangle none
+    (leaf ob-agent-shell
+      :ensure t
+      :vc (ob-agent-shell
+    	 :url "https://github.com/eddof13/ob-agent-shell"
+    	 :branch "main")
+      :after (agent-shell org)
+      :config
+      (add-to-list 'org-babel-load-languages '(agent-shell . t))
+      (org-babel-do-load-languages
+       'org-babel-load-languages
+       org-babel-load-languages)
+
+      ;; Treat agent-shell source blocks as text.
+      (add-to-list 'org-src-lang-modes '("agent-shell" . text))
+
+      ;; Agent-shell execution settings.
+      (setq ob-agent-shell-timeout 120)
+      (setq ob-agent-shell-convert-markdown nil)))
+#+end_src
 * Langs
 ** Web Mode
 #+begin_src emacs-lisp
@@ -1434,7 +1573,12 @@ Make compilation look better and therefore make it work with modern tools
        (org-image-actual-width . '(450))
        (org-fold-catch-invisible-edits . 'error)
        (org-pretty-entities . t)
+       (org-hide-emphasis-markers . t)
        (org-id-link-to-org-use-id . t))
+      :bind
+      (:org-src-mode-map
+       ("C-c C-c" . org-edit-src-exit)
+       ("C-c '"   . org-edit-src-exit))
       :config
       (custom-set-faces
        '(org-level-1 ((t (:inherit outline-1 :height 1.4))))
@@ -1448,8 +1592,8 @@ Make compilation look better and therefore make it work with modern tools
       (setq org-startup-folded 'fold)
       :hook
       (org-mode-hook . org-indent-mode))
-
 #+end_src
+
 *** Table of Contents
 #+begin_src emacs-lisp
     (leaf toc-org
@@ -1463,6 +1607,19 @@ Make compilation look better and therefore make it work with modern tools
       :after  org
       :hook (org-mode-hook . org-modern-mode))
 #+END_SRC
+*** Org Appear
+#+begin_src emacs-lisp
+    (leaf org-appear
+      :ensure t
+      :after org
+      :hook (org-mode-hook . org-appear-mode)
+      :custom
+      ((org-appear-autolinks . t)
+       (org-appear-autosubmarkers . t)
+       (org-appear-autokeywords . t)
+       (org-appear-inside-latex . t)))
+#+end_src
+
 ** Rust Mode
 #+BEGIN_SRC emacs-lisp
     (leaf rust-mode)
@@ -1478,65 +1635,77 @@ Make compilation look better and therefore make it work with modern tools
 
 ** Ansible
 #+begin_src emacs-lisp
-    (leaf ansible-eglot
-      :ensure nil
-      :after eglot
-      :preface
-      (defun my/ansible-file-p ()
-        "Heuristic: is the current buffer an Ansible YAML file?"
-        (and buffer-file-name
-             (string-match-p
-              (rx (or "/playbooks/" "/roles/" "/group_vars/" "/host_vars/"
-                      (seq bos "playbook" (* any) ".yml" eos)
-                      (seq bos "site.yml" eos)))
-              buffer-file-name)))
 
-      (defun my/ansible-eglot-server (&rest _)
-        "Only hand ansible-language-server to files that look like Ansible."
-        (when (my/ansible-file-p)
-          '("ansible-language-server" "--stdio")))
+(define-derived-mode ansible-ts-mode yaml-ts-mode "Ansible"
+  "Tree-sitter major mode for Ansible YAML files.")
 
-      :config
-      (add-to-list 'eglot-server-programs
-                    '((yaml-ts-mode yaml-mode) . my/ansible-eglot-server))
+(leaf ansible-eglot
+  :ensure nil
+  :after eglot
+  :config
+  (add-to-list 'eglot-server-programs
+               '((ansible-ts-mode)
+                 . ("ansible-language-server" "--stdio")))
 
-      :hook
-      ((yaml-ts-mode-hook yaml-mode-hook) .
-       (lambda ()
-         (when (my/ansible-file-p)
-           (eglot-ensure)))))
+  :hook
+  (ansible-ts-mode-hook . eglot-ensure))
 #+end_src
 ** OpenSCAD
 #+begin_src emacs-lisp
     (leaf scad-mode
       :ensure t
-      :mode ("\\.scad\\'" . scad-mode)
       :after eglot
+      :mode ("\\.scad\\'" . scad-mode)
       :init
       (add-to-list 'eglot-server-programs
-                    '(scad-mode . ("openscad-lsp" "--stdio")))
+                   '(scad-mode . ("openscad-lsp" "--stdio")))
       :hook
       (scad-mode-hook . eglot-ensure))
 #+end_src
 ** Perl
 #+begin_src emacs-lisp
-    (leaf cperl-mode
-      :ensure nil
-      :custom
-      ((cperl-invalid-face . nil)
-       (cperl-indent-parens-as-block . t)
-       (cperl-close-paren-offset . (- cperl-indent-level)))
-      :mode (("\\.pl\\'" . cperl-mode)
-             ("\\.pm\\'" . cperl-mode)
-             ("\\.t\\'"  . cperl-mode))
-      :init
-      (fset 'perl-mode 'cperl-mode) 
-      :hook
-      (cperl-mode-hook . (lambda ()
-                           (setq tab-width 8)
-                           (setq indent-tabs-mode t))))
+(leaf cperl-mode
+  :ensure nil
+  :after eglot
+  :custom
+  ((cperl-invalid-face . nil)
+   (cperl-indent-parens-as-block . t)
+   (cperl-close-paren-offset . (- cperl-indent-level)))
+  :mode (("\\.pl\\'" . cperl-mode)
+         ("\\.pm\\'" . cperl-mode)
+         ("\\.t\\'"  . cperl-mode))
+  :init
+  (fset 'perl-mode 'cperl-mode)
+  :config
+  (add-to-list 'eglot-server-programs
+               '(cperl-mode . ("perlnavigator" "--stdio")))
+  (my/eglot-add-workspace-configuration
+   :perlnavigator
+   '(:perlPath "/usr/bin/perl"
+     :includePaths
+     ["/DATA/ds/DatenService/SCRIPT/lib/local/util/"
+      "/DATA/ds/DatenService/SCRIPT/lib/local/ds1/"
+      "/DATA/ds/DatenService/SCRIPT/lib/local/SDS/"]
+     :enableWarnings t))
+  :hook
+  ((cperl-mode-hook . eglot-ensure)
+   (cperl-mode-hook
+    . (lambda ()
+        (setq tab-width 8)
+        (setq indent-tabs-mode t)))))
 #+END_SRC
 
+** Dockerfile
+#+begin_src emacs-lisp
+    (leaf dockerfile-mode
+      :ensure t
+      :after eglot
+      :init
+      (add-to-list 'eglot-server-programs
+    			   '(dockerfile-mode . ("docker-langserver" "--stdio")))
+      :hook
+      (dockerfile-mode-hook . eglot-ensure))
+#+end_src
 * Keymaps
 ** Meow
 *** Meow Basic Layout
@@ -1761,6 +1930,8 @@ Make compilation look better and therefore make it work with modern tools
 *** Resizing Windows
 #+begin_src emacs-lisp
     (leaf hydra
+	  :require t
+	  :ensure t
       :config
       (defhydra hydra-window (:hint nil)
     	"

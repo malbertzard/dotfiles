@@ -22,6 +22,8 @@
 	  openscad-lsp
       audacity
       signal-desktop
+	  code-cursor
+	  cursor-cli
       kdePackages.filelight
     ]
     ++ mkLinuxOnly [

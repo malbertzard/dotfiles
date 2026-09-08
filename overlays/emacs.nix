@@ -1,4 +1,4 @@
 (import (builtins.fetchTarball {
   url = "https://github.com/nix-community/emacs-overlay/archive/master.tar.gz";
-  sha256 = "sha256:1fx8p6b84sz0yb3vh6lvssj6b2xifnyj3jbx49s6lqcbzpb981i1";
+  sha256 = "sha256:0k4720wnk0bd3k0nk69304lvnlbgi3mmvi2191n7zxz2gw8y45ff";
 }))
