@@ -1,5 +1,18 @@
 { pkgs, lib, config, ... }:
 let
+  # Not on MELPA yet — ship from GitHub for the Nix Emacs closure.
+  agent-shell-org-transcript = epkgs: epkgs.trivialBuild {
+    pname = "agent-shell-org-transcript";
+    version = "0.2.0-unstable-2026-08-19";
+    src = pkgs.fetchFromGitHub {
+      owner = "lllShamanlll";
+      repo = "agent-shell-org-transcript";
+      rev = "a9347383d843efc106007b9e69f289d8978ff968";
+      hash = "sha256-mS/3zsVx/oeeQihJ8G4pwlTzPWFBt+YAz/pDmVFE8DU=";
+    };
+    packageRequires = [ epkgs.agent-shell ];
+  };
+
   my_emacs = pkgs.emacsWithPackagesFromUsePackage {
       config = ../../../config/emacs/.config/emacs/init.org;
       defaultInitFile = true;
@@ -31,6 +44,13 @@ let
         epkgs.yaml
         epkgs.cond-let
         epkgs.jinx
+        # AI workflow (explicit so leaf :ensure nil packages still land in the closure)
+        epkgs.agent-shell
+        epkgs.agent-recall
+        epkgs.ob-agent-shell
+        (agent-shell-org-transcript epkgs)
+        epkgs.eglot-booster
+        epkgs.no-littering
       ];
   };
 in

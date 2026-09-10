@@ -129,6 +129,16 @@
        eglot-workspace-configuration
        (cons (cons server configuration)
     		 (assq-delete-all server eglot-workspace-configuration))))
+
+    (defun my/emacs-var-directory ()
+      "Return Emacs var/data directory (works with or without no-littering)."
+      (if (boundp 'no-littering-var-directory)
+          no-littering-var-directory
+        (expand-file-name "data/" user-emacs-directory)))
+
+    (defun my/agent-transcript-directory ()
+      "Directory used by agent-shell transcripts and recall."
+      (expand-file-name "agent-shell/transcripts/" (my/emacs-var-directory)))
 #+end_src
 
 * Bootstrap
@@ -140,8 +150,9 @@
 ** Leaf
 #+begin_src emacs-lisp
     (defvar my/use-nix-packages
-      (getenv "IN_NIX_SHELL")
-      "Non-nil when running inside Nix environment.")
+      (or (getenv "IN_NIX_SHELL")
+          (file-in-directory-p invocation-directory "/nix/store"))
+      "Non-nil when Emacs packages are provided by Nix.")
 
     (require 'package)
 
@@ -167,16 +178,17 @@
 #+end_src
 ** Keep folders clean
 #+begin_src emacs-lisp
-    (unless my/use-nix-packages
-      (leaf no-littering
-    	:init
-    	;; Set these BEFORE the package loads
-    	(setq no-littering-etc-directory
-    		  (expand-file-name "config/" user-emacs-directory))
-
-    	(setq no-littering-var-directory
-    		  (expand-file-name "data/" user-emacs-directory))
-    	(no-littering-theme-backups)))
+    (leaf no-littering
+      :ensure nil
+      :init
+      ;; Set these BEFORE the package loads
+      (setq no-littering-etc-directory
+            (expand-file-name "config/" user-emacs-directory))
+      (setq no-littering-var-directory
+            (expand-file-name "data/" user-emacs-directory))
+      :require t
+      :config
+      (no-littering-theme-backups))
 #+end_src
 * UI / Eyecandy
 ** Font
@@ -477,12 +489,10 @@ Ensure the Emacs server is started if not already running
 #+BEGIN_src emacs-lisp
     (when my/use-nix-packages
       (leaf eglot-booster
-    	:vc (eglot-booster
-    		 :url "https://github.com/jdtsmith/eglot-booster"
-    		 :branch "main")
-    	:after eglot
-    	:config
-    	(eglot-booster-mode 1)))
+        :ensure nil
+        :after eglot
+        :config
+        (eglot-booster-mode 1)))
 #+END_SRC
 
 ** Completion Systems
@@ -730,7 +740,7 @@ Interact with surrounds remove add them change them
 
       (setq harpoon-without-project-function #'my-harpoon-tab-name)
 
-      ;; --- One-shot prefix (C-c h) ---
+      ;; --- One-shot prefix (C-c H) ---
       (defvar my/harpoon-prefix-map
     	(let ((map (make-sparse-keymap)))
     	  (define-key map (kbd "1") #'harpoon-go-to-1)
@@ -749,7 +759,7 @@ Interact with surrounds remove add them change them
 
       (global-set-key (kbd "C-c H") my/harpoon-prefix-map)
 
-      ;; --- Hydra (C-c H) ---
+      ;; Hydra menu under the same prefix
       (global-set-key (kbd "C-c H H") #'harpoon-quick-menu-hydra))
 #+END_SRC
 
@@ -1062,6 +1072,14 @@ We want to use the same Configurations as out teammates
             					(window-height . 0.30)
             					(slot . 2))
 
+            				   ;; agent-shell (title-case or kebab-case buffer names)
+            				   ("\\(?:\\*\\)?\\(?:.*[Aa]gent.*@.*\\|agent-shell.*\\)"
+            					(display-buffer-reuse-window
+            					 display-buffer-in-side-window)
+            					(side . right)
+            					(window-width . 0.40)
+            					(slot . 1))
+
             				   ;; -----------------------------
             				   ;; Left side tools
             				   ;; -----------------------------
@@ -1099,17 +1117,7 @@ We want to use the same Configurations as out teammates
             				   ("\\*info\\*"
             					(display-buffer-in-side-window)
             					(side . right)
-            					(window-width . 0.35))
-
-            				   ;; -----------------------------
-            				   ;; fallback
-            				   ;; -----------------------------
-
-            				   ("\\*.*\\*"
-            					(display-buffer-reuse-window
-            					 display-buffer-in-side-window)
-            					(side . bottom)
-            					(window-height . 0.30))))))
+            					(window-width . 0.35))))))
 
 #+end_src
 
@@ -1132,8 +1140,6 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
     (leaf activities
       :after tab-bar
       :require t
-      :custom
-      ((edebug-inhibit-emacs-lisp-mode-bindings . t))
       :config
       (activities-mode)
       (activities-tabs-mode)
@@ -1173,17 +1179,18 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
       :custom
       (diff-hl-disable-on-remote . t)
       :init
-      (add-hook 'magit-pre-refresh-hook 'diff-hl-magit-pre-refresh)
-      (add-hook 'magit-post-refresh-hook 'diff-hl-magit-post-refresh)
-      (add-hook 'vc-checkin 'diff-hl-update)
+      (add-hook 'magit-pre-refresh-hook #'diff-hl-magit-pre-refresh)
+      (add-hook 'magit-post-refresh-hook #'diff-hl-magit-post-refresh)
+      (add-hook 'vc-checkin-hook #'diff-hl-update)
       :global-minor-mode (global-diff-hl-mode))
 #+end_src
 
 ** Terminal
 *** Commands
 #+begin_src emacs-lisp
-    (leaf comint-mode
+    (leaf comint
       :ensure nil
+      :require t
       :custom
       ((comint-buffer-maximum-size . 10000))
       :init
@@ -1285,11 +1292,11 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
 Make compilation look better and therefore make it work with modern tools
 #+begin_src emacs-lisp
     (leaf fancy-compilation
+      :after compile
       :global-minor-mode (fancy-compilation-mode)
       :custom
       ((fancy-compilation-override-colors . nil)
-       (compilation-scroll-output . t)
-       (with-eval-after-load . 'compile))
+       (compilation-scroll-output . t))
       :commands (fancy-compilation-mode))
 #+END_SRC
 
@@ -1397,105 +1404,101 @@ Make compilation look better and therefore make it work with modern tools
 *** Agent Shell
 
 #+begin_src emacs-lisp
-    (leaf agent-shell
-    :ensure t
-    :vc (agent-shell
-    :url "https://github.com/xenodium/agent-shell"
-    :branch "main")
-    :bind
-    (("C-c A a" . agent-shell)
-    ("C-c A s" . agent-shell-switch-buffer)
-    ("C-c A n" . agent-shell-new-shell)
-    ("C-c A c" . agent-shell-clear-buffer)
-    ("C-c A r" . agent-shell-send-region)
-    ("C-c A f" . agent-shell-send-file)
-    ("C-c A d" . agent-shell-send-dwim)
-    ("C-c A o" . agent-shell-other-buffer))
-    :custom
-    ((agent-shell-show-busy-indicator . t)
-    (agent-shell-show-context-usage-indicator . t)
-    (agent-shell-prefer-viewport-interaction . nil))
-    :config
+    (defun my/agent-shell-project-cwd ()
+      "Return project root when available, else `default-directory'."
+      (require 'project)
+      (or (when-let* ((project (project-current)))
+            (project-root project))
+          default-directory))
 
-      ;; Start agents in the current project when possible.
-      (setq agent-shell-cwd-function
-            (lambda ()
-              (or (when-let ((project (project-current)))
-                    (project-root project))
-                  default-directory))))
+    ;; Under Nix, AI packages come from home/features/application/emacs.nix.
+    ;; :ensure nil avoids leaf calling package.el for GitHub-only packages.
+    (leaf agent-shell
+      :ensure nil
+      :require t
+      :bind
+      (("C-c A a" . agent-shell)
+       ("C-c A t" . agent-shell-toggle)
+       ("C-c A s" . agent-shell-switch-buffer)
+       ("C-c A n" . agent-shell-new-shell)
+       ("C-c A c" . agent-shell-clear-buffer)
+       ("C-c A r" . agent-shell-send-region)
+       ("C-c A f" . agent-shell-send-file)
+       ("C-c A d" . agent-shell-send-dwim)
+       ("C-c A o" . agent-shell-other-buffer)
+       (:agent-shell-mode-map
+        ("RET" . comint-send-input)
+        ("S-<return>" . newline)))
+      :custom
+      ((agent-shell-show-busy-indicator . t)
+       (agent-shell-show-context-usage-indicator . t)
+       (agent-shell-prefer-viewport-interaction . nil)
+       (agent-shell-buffer-name-format . 'kebab-case)
+       (agent-shell-preferred-agent-config . 'cursor)
+       (agent-shell-cursor-acp-command . '("cursor-agent" "acp"))
+       (agent-shell-cwd-function . #'my/agent-shell-project-cwd)
+       (agent-shell-display-action
+        . '((display-buffer-reuse-window
+             display-buffer-in-side-window)
+            (side . right)
+            (window-width . 0.40)
+            (slot . 1)))))
 #+end_src
 
 *** Agent Shell Org Transcripts
 
 Save agent-shell conversations as Org files.
 
-#+begin_src emacs-lisp :tangle none
+#+begin_src emacs-lisp
     (leaf agent-shell-org-transcript
-    :ensure t
-    :vc (agent-shell-org-transcript
-    :url "https://github.com/lllShamanlll/agent-shell-org-transcript"
-    :branch "main")
-    :after (agent-shell org)
-    :custom
-    ((agent-shell-org-transcript-directory
-    (expand-file-name
-    "agent-shell/transcripts/"
-    no-littering-var-directory))))
+      :ensure nil
+      :require t
+      :after (agent-shell org)
+      :config
+      (setq agent-shell-org-transcript-directory (my/agent-transcript-directory)))
 #+end_src
 
 *** Agent Recall
 
 Search, browse and resume previous agent-shell conversations.
 
-#+begin_src emacs-lisp :tangle none
+#+begin_src emacs-lisp
     (leaf agent-recall
-      :ensure t
-    :vc (agent-recall
-    :url "https://github.com/mrx-xo/agent-recall"
-    :branch "main")
-    :after (agent-shell consult)
-    :custom
-    ((agent-recall-search-paths
-    '("/projects"
-    "/work"
-    "~/src"))
-    (agent-recall-extra-transcript-dirs
-    `((:dir ,(expand-file-name
-    "agent-shell/transcripts/"
-    no-littering-var-directory))))
-    (agent-recall-search-function . 'consult-ripgrep)
-    (agent-recall-browse-sort . 'modified-desc)
-    (agent-recall-browse-preview . t))
-    :bind
-    (("C-c A F" . agent-recall-search)
-    ("C-c A B" . agent-recall-browse)
-    ("C-c A R" . agent-recall-resume)
-    ("C-c A I" . agent-recall-reindex)))
+      :ensure nil
+      :after agent-shell
+      :bind
+      (("C-c A F" . agent-recall-search)
+       ("C-c A B" . agent-recall-browse)
+       ("C-c A R" . agent-recall-resume)
+       ("C-c A I" . agent-recall-reindex))
+      :custom
+      ((agent-recall-search-paths . '("~/code"))
+       (agent-recall-browse-sort . 'modified-desc)
+       (agent-recall-browse-preview . t))
+      :config
+      (setq agent-recall-extra-transcript-dirs
+            `((:dir ,(my/agent-transcript-directory))))
+      (when (fboundp 'consult-ripgrep)
+        (setq agent-recall-search-function #'consult-ripgrep)))
 #+end_src
 
 *** Org Babel
 
 Use agent-shell sessions from Org Babel.
 
-#+begin_src emacs-lisp :tangle none
+#+begin_src emacs-lisp
     (leaf ob-agent-shell
-      :ensure t
-      :vc (ob-agent-shell
-    	 :url "https://github.com/eddof13/ob-agent-shell"
-    	 :branch "main")
+      :ensure nil
       :after (agent-shell org)
+      :custom
+      ((ob-agent-shell-timeout . 120)
+       (ob-agent-shell-convert-markdown . nil))
       :config
       (add-to-list 'org-babel-load-languages '(agent-shell . t))
       (org-babel-do-load-languages
        'org-babel-load-languages
        org-babel-load-languages)
-
-      ;; Treat agent-shell source blocks as text.
-      (add-to-list 'org-src-lang-modes '("agent-shell" . text))
-
-      ;; Agent-shell execution settings.
-      (setq ob-agent-shell-timeout 120)
-      (setq ob-agent-shell-convert-markdown nil)))
+      (add-to-list 'org-src-lang-modes '("agent-shell" . text)))
 #+end_src
 * Langs
 ** Web Mode
@@ -1897,7 +1900,7 @@ Use agent-shell sessions from Org Babel.
     (define-key my/lang-map (kbd "b") #'xref-go-back)
     (define-key my/lang-map (kbd "B") #'xref-go-forward)
     (define-key my/lang-map (kbd "r") #'xref-find-references)
-    (define-key my/lang-map (kbd "a") #'xref-find-apropos)
+    (define-key my/lang-map (kbd "p") #'xref-find-apropos)
 
     ;; Eldoc (doc at point)
     (define-key my/lang-map (kbd "h") #'eldoc-box-help-at-point)
@@ -1930,26 +1933,25 @@ Use agent-shell sessions from Org Babel.
 *** Resizing Windows
 #+begin_src emacs-lisp
     (leaf hydra
-	  :require t
-	  :ensure t
+      :ensure nil
+      :require t
+      :bind
+      (("C-c w W" . hydra-window/body))
       :config
       (defhydra hydra-window (:hint nil)
-    	"
-    ^Resize^
-    --------------------------------
-    _H_ shrink horiz
-    _J_ shrink vert
-    _K_ enlarge vert
-    _L_ enlarge horiz
-    "
-    	("H" shrink-window-horizontally)
-    	("L" enlarge-window-horizontally)
-    	("J" shrink-window)
-    	("K" enlarge-window)
-    	("q" nil "quit"))
-
-      (with-eval-after-load 'hydra
-    	(global-set-key (kbd "C-c w W") 'hydra-window/body)))
+        "
+^Resize^
+--------------------------------
+_H_ shrink horiz
+_J_ shrink vert
+_K_ enlarge vert
+_L_ enlarge horiz
+"
+        ("H" shrink-window-horizontally)
+        ("L" enlarge-window-horizontally)
+        ("J" shrink-window)
+        ("K" enlarge-window)
+        ("q" nil "quit")))
 #+end_src
 ** Search Stuff
 #+begin_src emacs-lisp
