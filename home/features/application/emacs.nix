@@ -49,6 +49,8 @@ let
         epkgs.agent-recall
         epkgs.ob-agent-shell
         (agent-shell-org-transcript epkgs)
+        epkgs.eglot-booster
+        epkgs.no-littering
       ];
   };
 in

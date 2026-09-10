@@ -178,16 +178,17 @@
 #+end_src
 ** Keep folders clean
 #+begin_src emacs-lisp
-    (unless my/use-nix-packages
-      (leaf no-littering
-    	:init
-    	;; Set these BEFORE the package loads
-    	(setq no-littering-etc-directory
-    		  (expand-file-name "config/" user-emacs-directory))
-
-    	(setq no-littering-var-directory
-    		  (expand-file-name "data/" user-emacs-directory))
-    	(no-littering-theme-backups)))
+    (leaf no-littering
+      :ensure nil
+      :init
+      ;; Set these BEFORE the package loads
+      (setq no-littering-etc-directory
+            (expand-file-name "config/" user-emacs-directory))
+      (setq no-littering-var-directory
+            (expand-file-name "data/" user-emacs-directory))
+      :require t
+      :config
+      (no-littering-theme-backups))
 #+end_src
 * UI / Eyecandy
 ** Font
@@ -488,12 +489,10 @@ Ensure the Emacs server is started if not already running
 #+BEGIN_src emacs-lisp
     (when my/use-nix-packages
       (leaf eglot-booster
-    	:vc (eglot-booster
-    		 :url "https://github.com/jdtsmith/eglot-booster"
-    		 :branch "main")
-    	:after eglot
-    	:config
-    	(eglot-booster-mode 1)))
+        :ensure nil
+        :after eglot
+        :config
+        (eglot-booster-mode 1)))
 #+END_SRC
 
 ** Completion Systems
@@ -741,7 +740,7 @@ Interact with surrounds remove add them change them
 
       (setq harpoon-without-project-function #'my-harpoon-tab-name)
 
-      ;; --- One-shot prefix (C-c h) ---
+      ;; --- One-shot prefix (C-c H) ---
       (defvar my/harpoon-prefix-map
     	(let ((map (make-sparse-keymap)))
     	  (define-key map (kbd "1") #'harpoon-go-to-1)
@@ -760,7 +759,7 @@ Interact with surrounds remove add them change them
 
       (global-set-key (kbd "C-c H") my/harpoon-prefix-map)
 
-      ;; --- Hydra (C-c H) ---
+      ;; Hydra menu under the same prefix
       (global-set-key (kbd "C-c H H") #'harpoon-quick-menu-hydra))
 #+END_SRC
 
@@ -1118,17 +1117,7 @@ We want to use the same Configurations as out teammates
             				   ("\\*info\\*"
             					(display-buffer-in-side-window)
             					(side . right)
-            					(window-width . 0.35))
-
-            				   ;; -----------------------------
-            				   ;; fallback
-            				   ;; -----------------------------
-
-            				   ("\\*.*\\*"
-            					(display-buffer-reuse-window
-            					 display-buffer-in-side-window)
-            					(side . bottom)
-            					(window-height . 0.30))))))
+            					(window-width . 0.35))))))
 
 #+end_src
 
@@ -1151,8 +1140,6 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
     (leaf activities
       :after tab-bar
       :require t
-      :custom
-      ((edebug-inhibit-emacs-lisp-mode-bindings . t))
       :config
       (activities-mode)
       (activities-tabs-mode)
@@ -1192,17 +1179,18 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
       :custom
       (diff-hl-disable-on-remote . t)
       :init
-      (add-hook 'magit-pre-refresh-hook 'diff-hl-magit-pre-refresh)
-      (add-hook 'magit-post-refresh-hook 'diff-hl-magit-post-refresh)
-      (add-hook 'vc-checkin 'diff-hl-update)
+      (add-hook 'magit-pre-refresh-hook #'diff-hl-magit-pre-refresh)
+      (add-hook 'magit-post-refresh-hook #'diff-hl-magit-post-refresh)
+      (add-hook 'vc-checkin-hook #'diff-hl-update)
       :global-minor-mode (global-diff-hl-mode))
 #+end_src
 
 ** Terminal
 *** Commands
 #+begin_src emacs-lisp
-    (leaf comint-mode
+    (leaf comint
       :ensure nil
+      :require t
       :custom
       ((comint-buffer-maximum-size . 10000))
       :init
@@ -1304,11 +1292,11 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
 Make compilation look better and therefore make it work with modern tools
 #+begin_src emacs-lisp
     (leaf fancy-compilation
+      :after compile
       :global-minor-mode (fancy-compilation-mode)
       :custom
       ((fancy-compilation-override-colors . nil)
-       (compilation-scroll-output . t)
-       (with-eval-after-load . 'compile))
+       (compilation-scroll-output . t))
       :commands (fancy-compilation-mode))
 #+END_SRC
 
@@ -1418,7 +1406,8 @@ Make compilation look better and therefore make it work with modern tools
 #+begin_src emacs-lisp
     (defun my/agent-shell-project-cwd ()
       "Return project root when available, else `default-directory'."
-      (or (when-let ((project (project-current)))
+      (require 'project)
+      (or (when-let* ((project (project-current)))
             (project-root project))
           default-directory))
 
@@ -1426,6 +1415,7 @@ Make compilation look better and therefore make it work with modern tools
     ;; :ensure nil avoids leaf calling package.el for GitHub-only packages.
     (leaf agent-shell
       :ensure nil
+      :require t
       :bind
       (("C-c A a" . agent-shell)
        ("C-c A t" . agent-shell-toggle)
@@ -1435,7 +1425,10 @@ Make compilation look better and therefore make it work with modern tools
        ("C-c A r" . agent-shell-send-region)
        ("C-c A f" . agent-shell-send-file)
        ("C-c A d" . agent-shell-send-dwim)
-       ("C-c A o" . agent-shell-other-buffer))
+       ("C-c A o" . agent-shell-other-buffer)
+       (:agent-shell-mode-map
+        ("RET" . comint-send-input)
+        ("S-<return>" . newline)))
       :custom
       ((agent-shell-show-busy-indicator . t)
        (agent-shell-show-context-usage-indicator . t)
@@ -1907,7 +1900,7 @@ Use agent-shell sessions from Org Babel.
     (define-key my/lang-map (kbd "b") #'xref-go-back)
     (define-key my/lang-map (kbd "B") #'xref-go-forward)
     (define-key my/lang-map (kbd "r") #'xref-find-references)
-    (define-key my/lang-map (kbd "a") #'xref-find-apropos)
+    (define-key my/lang-map (kbd "p") #'xref-find-apropos)
 
     ;; Eldoc (doc at point)
     (define-key my/lang-map (kbd "h") #'eldoc-box-help-at-point)
@@ -1940,25 +1933,25 @@ Use agent-shell sessions from Org Babel.
 *** Resizing Windows
 #+begin_src emacs-lisp
     (leaf hydra
-      :ensure t
+      :ensure nil
+      :require t
+      :bind
+      (("C-c w W" . hydra-window/body))
       :config
       (defhydra hydra-window (:hint nil)
-    	"
-    ^Resize^
-    --------------------------------
-    _H_ shrink horiz
-    _J_ shrink vert
-    _K_ enlarge vert
-    _L_ enlarge horiz
-    "
-    	("H" shrink-window-horizontally)
-    	("L" enlarge-window-horizontally)
-    	("J" shrink-window)
-    	("K" enlarge-window)
-    	("q" nil "quit"))
-
-      (with-eval-after-load 'hydra
-    	(global-set-key (kbd "C-c w W") 'hydra-window/body)))
+        "
+^Resize^
+--------------------------------
+_H_ shrink horiz
+_J_ shrink vert
+_K_ enlarge vert
+_L_ enlarge horiz
+"
+        ("H" shrink-window-horizontally)
+        ("L" enlarge-window-horizontally)
+        ("J" shrink-window)
+        ("K" enlarge-window)
+        ("q" nil "quit")))
 #+end_src
 ** Search Stuff
 #+begin_src emacs-lisp
