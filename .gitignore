@@ -1,0 +1,6 @@
+# Nix build products
+/result
+**/result
+
+# Editor / local
+.direnv/

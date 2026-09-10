@@ -1,6 +1,6 @@
 (final: prev: {
-  # Inject the functions directly into pkgs for convenience
-  # you can use it in other nix files with pkgs.mkLinuxOnly
+  # Inject helper functions into pkgs for convenience
+  # (usable as pkgs.mkLinuxOnly in other nix files).
   mkLinuxOnly =
     (import ../lib/package.nix {
       lib = final.lib;
