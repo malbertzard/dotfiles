@@ -2,6 +2,7 @@
 {
   imports = [
     ../../../features/application/emacs.nix
+    ../../../features/application/agent-tools.nix
     ../../../features/application/vscode.nix
     ../../../features/application/wezterm.nix
 
