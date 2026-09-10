@@ -1403,6 +1403,11 @@ Make compilation look better and therefore make it work with modern tools
 ** AI
 *** Agent Shell
 
+Sandbox Claude/Codex/OpenCode/Vibe via =agent-circus= (Docker). Cursor has no circus
+service yet, so it stays on the host. Prefer region/error context and smaller embeds
+to cut tokens; use =emacs-skills= (=/open=, =/dired=, =/describe=, …) and =lean-ctx=
+for focused reads instead of dumping whole trees into prompts.
+
 #+begin_src emacs-lisp
     (defun my/agent-shell-project-cwd ()
       "Return project root when available, else `default-directory'."
@@ -1410,6 +1415,47 @@ Make compilation look better and therefore make it work with modern tools
       (or (when-let* ((project (project-current)))
             (project-root project))
           default-directory))
+
+    (defconst my/agent-shell-container-workspace "/workspace/"
+      "Workspace mount path inside agent-circus containers.")
+
+    (defun my/agent-shell--circus-service (identifier)
+      "Return agent-circus service name for IDENTIFIER, or nil if unsupported."
+      (pcase identifier
+        ('claude-code "claude-code")
+        ('codex "codex")
+        ('mistral-vibe "mistral-vibe")
+        ('opencode "opencode")
+        ;; Cursor ACP is not packaged by agent-circus yet.
+        (_ nil)))
+
+    (defun my/agent-shell-circus-command-prefix (buffer)
+      "Prefix agent commands with `agent-circus exec' when the agent is supported.
+Unsupported agents (e.g. Cursor) run on the host."
+      (when-let* ((cfg (agent-shell-get-config buffer))
+                  (service (my/agent-shell--circus-service (map-elt cfg :identifier))))
+        (list "agent-circus" "exec" "-T" service "--")))
+
+    (defun my/agent-shell-resolve-container-path (path)
+      "Map PATH between the local project root and /workspace/ in the container.
+
+For host agents (e.g. Cursor), return PATH unchanged."
+      (let* ((cfg (ignore-errors (agent-shell-get-config (current-buffer))))
+             (service (and cfg (my/agent-shell--circus-service (map-elt cfg :identifier)))))
+        (if (not service)
+            path
+          (let ((cwd (agent-shell-cwd)))
+            (cond
+             ((string-prefix-p cwd path)
+              (string-replace cwd my/agent-shell-container-workspace path))
+             ((string-prefix-p my/agent-shell-container-workspace path)
+              (let ((local-path
+                     (expand-file-name
+                      (string-replace my/agent-shell-container-workspace cwd path))))
+                (if (file-in-directory-p local-path cwd)
+                    local-path
+                  (error "Resolves to path outside of working directory: %s" path))))
+             (t (error "Unexpected path outside of workspace folder: %s" path)))))))
 
     ;; Under Nix, AI packages come from home/features/application/emacs.nix.
     ;; :ensure nil avoids leaf calling package.el for GitHub-only packages.
@@ -1432,11 +1478,19 @@ Make compilation look better and therefore make it work with modern tools
       :custom
       ((agent-shell-show-busy-indicator . t)
        (agent-shell-show-context-usage-indicator . t)
+       (agent-shell-show-usage-at-turn-end . t)
        (agent-shell-prefer-viewport-interaction . nil)
        (agent-shell-buffer-name-format . 'kebab-case)
        (agent-shell-preferred-agent-config . 'cursor)
        (agent-shell-cursor-acp-command . '("cursor-agent" "acp"))
        (agent-shell-cwd-function . #'my/agent-shell-project-cwd)
+       ;; Prefer region/error/line before whole-buffer files — fewer tokens.
+       (agent-shell-context-sources . '(region error line files))
+       ;; Large files become ResourceLinks instead of full embeds.
+       (agent-shell-embed-file-size-limit . 32768)
+       (agent-shell-command-prefix . #'my/agent-shell-circus-command-prefix)
+       (agent-shell-path-resolver-function . #'my/agent-shell-resolve-container-path)
+       (agent-shell-file-completion-enabled . t)
        (agent-shell-display-action
         . '((display-buffer-reuse-window
              display-buffer-in-side-window)
