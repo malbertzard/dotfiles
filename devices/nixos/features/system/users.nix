@@ -1,7 +1,6 @@
 { config, pkgs, host, ... }:
 
 let
-  # Only attach groups that this system actually defines.
   ifGroupsExist = groups: builtins.filter (group: builtins.hasAttr group config.users.groups) groups;
 in
 {
@@ -12,6 +11,11 @@ in
     extraGroups = [ "wheel" ] ++ ifGroupsExist [
       "docker"
       "networkmanager"
+      "libvirtd"
     ];
+    # Persisted hashed password (impermanence + mutableUsers = false).
+    hashedPasswordFile = "/persist/passwords/${host.user}";
   };
+
+  users.users.root.hashedPasswordFile = "/persist/passwords/root";
 }

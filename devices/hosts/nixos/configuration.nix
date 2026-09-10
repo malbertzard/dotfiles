@@ -2,11 +2,15 @@
 {
   imports = [
     ./hardware-configuration.nix
+    ./disko.nix
 
     ../../nixos/features/hardware/bluetooth.nix
     ../../nixos/features/hardware/fprintd.nix
     ../../nixos/features/hardware/cups.nix
     ../../nixos/features/hardware/audio.nix
+    ../../nixos/features/hardware/power.nix
+
+    ../../nixos/features/system/impermanence.nix
 
     ../../nixos/flavors/minimal
     ../../nixos/flavors/desktop/kde
@@ -16,9 +20,8 @@
 
   networking.hostName = host.hostname;
 
-  # boot.kernelPackages = pkgs.linuxPackages_latest;
+  # Zen is fine for day-to-day; switch to linuxPackages_latest if resume regresses.
   boot.kernelPackages = pkgs.linuxPackages_zen;
-  boot.kernelParams = [ "mem_sleep_default=deep" ];
 
   system.stateVersion = "24.11";
 }
