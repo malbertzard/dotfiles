@@ -50,6 +50,8 @@
         (import ./overlays/pkgs.nix)
         emacs-overlay.overlays.default
         rust-overlay.overlays.default
+        # After emacs-overlay so our recipes land in its package set.
+        (import ./overlays/emacs-packages.nix)
       ];
 
       homeManagerModules = {
