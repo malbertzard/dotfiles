@@ -1,0 +1,7 @@
+{ ... }:
+{
+  imports = [
+    ../minimal
+    ../../features/fonts
+  ];
+}

@@ -1,16 +1,10 @@
-{ config, pkgs, host, ... }:
+{ ... }:
 {
   imports = [
-    ../../home/flavors/desktop/minimal
-    ../../home/flavors/application/development
-    ../../home/flavors/application/workstation
-    ../../home/flavors/application/pentesting
+    ../../home/base.nix
+    ../../home/flavors/desktop-minimal
+    ../../home/flavors/development
+    ../../home/flavors/workstation
+    ../../home/flavors/pentesting
   ];
-
-  home = {
-    username = host.user;
-    homeDirectory = "/home/${host.user}";
-    stateVersion = "24.11";
-    packages = with pkgs; [ ];
-  };
 }
