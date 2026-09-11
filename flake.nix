@@ -13,18 +13,29 @@
 
   outputs =
     {
+      self,
       personal,
       devices,
       ...
     }:
+    let
+      mergeChecks =
+        a: b:
+        builtins.mapAttrs (
+          system: _: (a.${system} or { }) // (b.${system} or { })
+        ) (a // b);
+    in
     {
-      # Facade so existing commands keep working from the repo root:
+      # Prefer this facade:
       #   home-manager switch --flake .#malbertzard@debian
       #   sudo nixos-rebuild switch --flake .#nixos
+      #   nix flake check
       homeConfigurations = personal.homeConfigurations;
       nixosConfigurations = devices.nixosConfigurations;
       overlays = personal.overlays;
       homeManagerModules = personal.homeManagerModules;
       inherit (personal) lib;
+
+      checks = mergeChecks (personal.checks or { }) (devices.checks or { });
     };
 }

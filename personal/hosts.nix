@@ -1,3 +1,11 @@
+# Shared host inventory (devices extends via personal.lib.hosts).
+#
+# hostname – NixOS networking / flake attr; HM key is "${user}@${hostname}"
+# dir      – hosts/<dir>/
+# arch     – e.g. "x86_64-linux"
+# user     – primary account (users.nix)
+#
+# Devices may add: users, hardware
 let
   users = import ./users.nix;
 in

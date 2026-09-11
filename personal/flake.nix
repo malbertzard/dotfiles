@@ -27,6 +27,7 @@
       ...
     }:
     let
+      inherit (nixpkgs) lib;
       hosts = import ./hosts.nix;
 
       mkHomeConfiguration =
@@ -44,9 +45,16 @@
             ./hosts/${host.dir}/home.nix
           ];
         };
+
+      homeConfigurations = lib.mapAttrs' (
+        _: host:
+        lib.nameValuePair "${host.user}@${host.hostname}" (mkHomeConfiguration host)
+      ) hosts;
+
+      systems = lib.unique (map (h: h.arch) (lib.attrValues hosts));
     in
     {
-      overlays.default = nixpkgs.lib.composeManyExtensions [
+      overlays.default = lib.composeManyExtensions [
         (import ./overlays/pkgs.nix)
         emacs-overlay.overlays.default
         rust-overlay.overlays.default
@@ -54,17 +62,20 @@
         (import ./overlays/emacs-packages.nix)
       ];
 
-      homeManagerModules = {
-        nixos = import ./hosts/nixos/home.nix;
-        debian = import ./hosts/debian/home.nix;
-        popos = import ./hosts/popos/home.nix;
-      };
+      # Keyed by host.dir so devices can import personal.homeManagerModules.${host.dir}.
+      homeManagerModules = lib.mapAttrs' (
+        _: host: lib.nameValuePair host.dir (import ./hosts/${host.dir}/home.nix)
+      ) hosts;
 
-      homeConfigurations = {
-        "${hosts.debian.user}@${hosts.debian.hostname}" = mkHomeConfiguration hosts.debian;
-        "${hosts.popos.user}@${hosts.popos.hostname}" = mkHomeConfiguration hosts.popos;
-        "${hosts.nixos.user}@${hosts.nixos.hostname}" = mkHomeConfiguration hosts.nixos;
-      };
+      inherit homeConfigurations;
+
+      checks = lib.genAttrs systems (
+        system:
+        lib.mapAttrs' (
+          name: cfg:
+          lib.nameValuePair "home-${lib.replaceStrings [ "@" ] [ "-at-" ] name}" cfg.activationPackage
+        ) (lib.filterAttrs (_: cfg: cfg.pkgs.stdenv.hostPlatform.system == system) homeConfigurations)
+      );
 
       lib = {
         users = import ./users.nix;
