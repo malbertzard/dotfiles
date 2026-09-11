@@ -10,7 +10,7 @@ let
   };
 in
 {
-  home.packages = [ ] ++ pkgs.mkLinuxOnly [ pkgs.emacs-lsp-booster ];
+  home.packages = [ pkgs.emacs-lsp-booster ];
 
   programs.emacs = {
     enable = true;

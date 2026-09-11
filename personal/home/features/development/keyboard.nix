@@ -1,11 +1,7 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 {
-  home.packages =
-    with pkgs;
-    [
-	  qmk
-	  vial
-    ]
-    ++ mkLinuxOnly [
-    ];
+  home.packages = with pkgs; [
+    qmk
+    vial
+  ];
 }
