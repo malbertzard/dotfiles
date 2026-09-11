@@ -1,1 +1,1 @@
-similar like the `home/features` but for NixOS hosts. 
+NixOS feature modules (hardware, system, application). Hosts import flavors or features directly.

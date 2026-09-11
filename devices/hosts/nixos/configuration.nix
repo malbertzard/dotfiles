@@ -2,20 +2,15 @@
 {
   imports = [
     ./hardware-configuration.nix
-    ./disko.nix
 
-    ../../nixos/features/hardware/bluetooth.nix
-    ../../nixos/features/hardware/fprintd.nix
-    ../../nixos/features/hardware/cups.nix
-    ../../nixos/features/hardware/audio.nix
-    ../../nixos/features/hardware/power.nix
-
-    ../../nixos/features/system/impermanence.nix
+    ../../nixos/features/system/vm-test.nix
 
     ../../nixos/flavors/minimal
-    ../../nixos/flavors/desktop/kde
-    ../../nixos/flavors/gaming
-    ../../nixos/flavors/virtualisation
+    ../../nixos/flavors/framework
+    ../../nixos/flavors/kde
+
+    ../../nixos/features/application/steam.nix
+    ../../nixos/features/application/virtualisation.nix
   ];
 
   networking.hostName = host.hostname;
