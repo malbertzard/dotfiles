@@ -1,6 +1,14 @@
 # Nix build products
 /result
 **/result
+/result-vm
+**/result-vm
+*.qcow2
 
 # Editor / local
 .direnv/
+
+# Host SSH private key for agenix (public key is committed)
+/devices/ssh/ssh_host_ed25519_key
+/devices/ssh/ssh_host_ed25519_key.pub.bak
+
