@@ -1,0 +1,15 @@
+---
+description: Load personal agent kit (constitution, rules, modes)
+alwaysApply: true
+---
+
+# Personal agent kit
+
+Before substantial work, read:
+
+1. `~/.agents/AGENTS.md`
+2. `~/.agents/CONSTITUTION.md`
+3. `~/.agents/RULES.md`
+4. Active mode under `~/.agents/modes/` (`plan` or `implement`)
+
+In this repository, also follow the root `AGENTS.md`.
