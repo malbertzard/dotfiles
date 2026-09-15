@@ -8,12 +8,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
-    agenix = {
-      url = "github:ryantm/agenix";
-      inputs.nixpkgs.follows = "nixpkgs";
-      inputs.darwin.follows = "";
-      inputs.home-manager.follows = "home-manager";
-    };
     personal = {
       url = "path:../personal";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -27,23 +21,24 @@
       nixpkgs,
       home-manager,
       nixos-hardware,
-      agenix,
       personal,
       ...
     }:
     let
       inherit (nixpkgs) lib;
-      hosts = import ./hosts.nix { personalHosts = personal.lib.hosts; };
+      hosts = import ./hosts.nix {
+        personalHosts = personal.lib.hosts;
+        personalUsers = personal.lib.users;
+      };
 
       mkNixosSystem =
         _: host:
         nixpkgs.lib.nixosSystem {
           system = host.arch;
           specialArgs = {
-            inherit host personal agenix;
+            inherit host personal;
           };
           modules = [
-            agenix.nixosModules.default
             ./hosts/${host.dir}/configuration.nix
             nixos-hardware.nixosModules.${host.hardware}
             { nixpkgs.overlays = [ personal.overlays.default ]; }

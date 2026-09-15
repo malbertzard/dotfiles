@@ -36,7 +36,7 @@ Working inside a child (`cd personal` / `cd devices`) is fine for isolated build
 **NixOS:**
 
 1. Ensure the host exists in `personal/hosts.nix`.
-2. Extend it in [`devices/hosts.nix`](devices/hosts.nix) (`users`, `hardware`, …).
+2. Extend it in [`devices/hosts.nix`](devices/hosts.nix) (`users` list, `rootHashedPassword`, `hardware`, …).
 3. Add `devices/hosts/<dir>/configuration.nix` (+ hardware as needed) that imports flavors/features.
 4. `nixosConfigurations` and `checks` come from the inventory.
 
@@ -52,20 +52,11 @@ Host / flavor / feature:
 sudo nixos-rebuild switch --flake .#nixos
 ```
 
-Passwords are declarative via **agenix** (`devices/secrets/*.age`), decrypted with the host key at `/etc/ssh/ssh_host_ed25519_key` (repo copy: `devices/ssh/`).
-
-Bootstrap password hashes (rekey anytime):
+Normal-user password hashes live in [`personal/users.nix`](personal/users.nix) (`accounts.<name>.hashedPassword`). Each NixOS host in [`devices/hosts.nix`](devices/hosts.nix) imports one or more of those accounts into a `users` list and sets `extraGroups` / `uid` per device. Root’s hash stays on the device (`rootHashedPassword`).
 
 ```bash
-cd devices/secrets
-mkpasswd -m sha-512   # paste into the editor opened by agenix
-nix run github:ryantm/agenix -- -e password-malbertzard.age \
-  -i ../ssh/ssh_host_ed25519_key
-nix run github:ryantm/agenix -- -e password-root.age \
-  -i ../ssh/ssh_host_ed25519_key
+mkpasswd -m sha-512   # paste into personal/users.nix (users) or devices/hosts.nix (root)
 ```
-
-Default hashes ship with password `changeme` — rekey before relying on the machine.
 
 ### VM smoke test
 
@@ -84,7 +75,10 @@ home-manager switch --flake .#malbertzard@debian
 ## Layout
 
 ```
-personal/   personal flake (HM + dotfiles)
+personal/   personal flake (HM + config/)
 devices/    devices flake (NixOS)
 flake.nix   thin facade
+AGENTS.md   agent entry for this repo
 ```
+
+Agent kit (constitution, rules, modes): [`personal/config/agents/`](personal/config/agents/) → `~/.agents/` via Home Manager.

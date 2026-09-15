@@ -5,7 +5,7 @@
 # arch     – e.g. "x86_64-linux"
 # user     – primary account (users.nix)
 #
-# Devices may add: users, hardware
+# Devices may add: users (name + groups + imported hash), rootHashedPassword, hardware
 let
   users = import ./users.nix;
 in

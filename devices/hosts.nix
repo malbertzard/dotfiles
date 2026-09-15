@@ -1,15 +1,24 @@
-# NixOS host inventory. Reuses personal.lib.hosts for shared fields; only
-# NixOS-specific extensions live here.
-{ personalHosts }:
+{ personalHosts, personalUsers }:
+let
+  inherit (personalUsers) accounts;
+in
 {
   nixos = personalHosts.nixos // {
-    # Stable UIDs; password hashes are agenix secrets (devices/secrets/).
+    rootHashedPassword = "$6$qA9iZh7fWxYfyrPm$PcI5OZ.zTdAw.Gtsyyk0k.zgBMDfH/BTrXx9x/YGRhFV3nP6dMJj1LN5ROTQczF1CtUhH6S67mf3fnEyMf7HN.";
+    hardware = "framework-13-7040-amd";
+
     users = [
       {
         name = personalHosts.nixos.user;
+        hashedPassword = accounts.${personalHosts.nixos.user}.hashedPassword;
         uid = 1000;
+        extraGroups = [
+          "wheel"
+          "networkmanager"
+          "docker"
+          "libvirtd"
+        ];
       }
     ];
-    hardware = "framework-13-7040-amd";
   };
 }
