@@ -36,7 +36,9 @@
   - [[#terminal][Terminal]]
   - [[#compilation][Compilation]]
   - [[#helper][Helper]]
+    - [[#envrc][Envrc]]
   - [[#devops][DevOps]]
+    - [[#just][Just]]
   - [[#ai][AI]]
 - [[#langs][Langs]]
   - [[#web-mode][Web Mode]]
@@ -45,8 +47,14 @@
   - [[#markdown][Markdown]]
   - [[#nix][Nix]]
   - [[#org][Org]]
-  - [[#rust-mode][Rust Mode]]
+    - [[#org-mode][Org Mode]]
+    - [[#babel][Babel]]
+    - [[#citations][Citations]]
+    - [[#latex-export][LaTeX export]]
+  - [[#rust][Rust]]
   - [[#python][Python]]
+  - [[#julia][Julia]]
+  - [[#zig][Zig]]
   - [[#ansible][Ansible]]
   - [[#openscad][OpenSCAD]]
   - [[#perl][Perl]]
@@ -55,6 +63,7 @@
   - [[#meow][Meow]]
   - [[#window--buffer-nav][Window / Buffer Nav]]
   - [[#development][Development]]
+    - [[#project][Project]]
   - [[#replacing-stuff][Replacing stuff]]
   - [[#hydra][Hydra]]
   - [[#search-stuff][Search Stuff]]
@@ -137,8 +146,36 @@
         (expand-file-name "data/" user-emacs-directory)))
 
     (defun my/agent-transcript-directory ()
-      "Directory used by agent-shell transcripts and recall."
+      "Directory used by agent-recall for agent-shell transcripts."
       (expand-file-name "agent-shell/transcripts/" (my/emacs-var-directory)))
+
+    (defvar my/org-directory (expand-file-name "~/Dokumente/Org/")
+      "Root directory for Org GTD notes (separate from Cadmus).")
+
+    (defun my/org-file (path)
+      "Expand PATH relative to `my/org-directory'."
+      (expand-file-name path my/org-directory))
+
+    (defvar my/obsidian-directory (expand-file-name "~/Dokumente/Cadmus/")
+      "Root directory for the Cadmus Obsidian vault.")
+
+    ;; Later: merge Cadmus into org-search without merging GTD/vault systems.
+    (defvar my/org-search-paths (list my/org-directory)
+      "Directories for future Org/PARA ripgrep search.")
+
+    (defvar my/agent-directory
+      (or (getenv "AGENTS_HOME")
+          (expand-file-name "~/.agents/"))
+      "Shared agent kit (constitution, rules, modes). Synced from personal/config/agents/.")
+
+    (defun my/agent-file (path)
+      "Expand PATH relative to `my/agent-directory'."
+      (expand-file-name path my/agent-directory))
+
+    (defun my/agent-open-instructions ()
+      "Open the personal agent entry file (`AGENTS.md')."
+      (interactive)
+      (find-file (my/agent-file "AGENTS.md")))
 #+end_src
 
 * Bootstrap
@@ -192,7 +229,7 @@
 #+end_src
 * UI / Eyecandy
 ** Font
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf emacs
       :ensure nil
       :init
@@ -201,7 +238,7 @@
     					  :height 120
     					  :weight 'medium)
       (setq-default line-spacing 0.15))
-#+END_SRC
+#+end_src
 
 ** Dim Inactive windows
 #+begin_src emacs-lisp
@@ -215,33 +252,33 @@
 #+end_src
 
 ** Scroll Margins
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf emacs
       :ensure nil
       :custom
       ((scroll-conservatively . 10)
        (scroll-margin . 10)))
-#+END_SRC
+#+end_src
 
 ** Modeline
 Use the right time format for the modeline
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf time
       :ensure nil
       :custom
       (display-time-24hr-format . t)
       (display-time-default-load-average . nil)
       :global-minor-mode (display-time-mode))
-#+END_SRC
+#+end_src
 
 Hide some minor modes so the modeline is not that cluttert
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf minions
       :global-minor-mode (minions-mode))
-#+END_SRC
+#+end_src
 
 Install the doom modeline
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf doom-modeline
       :custom
       ;; Keep it minimal
@@ -258,10 +295,10 @@ Install the doom modeline
        (doom-modeline-lsp . nil)
        (doom-modeline-env-version . nil))
       :global-minor-mode (doom-modeline-mode))
-#+END_SRC
+#+end_src
 
 ** Theme
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf doom-themes
       :custom
       ((doom-themes-enable-bold . t)
@@ -269,10 +306,10 @@ Install the doom modeline
       :init
       (load-theme 'doom-material-dark t)
       (doom-themes-org-config))
-#+END_SRC
+#+end_src
 
 ** Which Key
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf which-key
       :custom
       ((which-key-popup-type . 'minibuffer)
@@ -283,7 +320,7 @@ Install the doom modeline
        (which-key-show-remaining-keys . nil))
       :global-minor-mode (which-key-mode))
 
-#+END_SRC
+#+end_src
 
 ** Indent Bars
 #+begin_src emacs-lisp
@@ -301,7 +338,7 @@ Install the doom modeline
 #+end_src
 
 ** Line Numbers
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf emacs
       :custom
       (display-line-numbers-type . 'relative)
@@ -324,9 +361,9 @@ Install the doom modeline
 #+end_src
 
 ** Nerdicons
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf nerd-icons)
-#+END_SRC
+#+end_src
 
 *** Completions
 #+begin_src emacs-lisp :tangle no
@@ -335,13 +372,13 @@ Install the doom modeline
       :hook
       (marginalia-mode-hook . nerd-icons-completion-marginalia-setup)
       :global-minor-mode (nerd-icons-completion-mode))
-#+END_SRC
+#+end_src
 
 #+begin_src emacs-lisp
     (leaf nerd-icons-corfu
       :after corfu nerd-icons
       :init (add-to-list 'corfu-margin-formatters #'nerd-icons-corfu-formatter))
-#+END_SRC
+#+end_src
 
 *** Dired
 #+begin_src emacs-lisp :tangle no
@@ -350,10 +387,10 @@ Install the doom modeline
       :hook
       dired-mode-hook
       :global-minor-mode (nerd-icons-dired-mode))
-#+END_SRC
+#+end_src
 
 ** Zoom (Verschieben)
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf emacs
       :ensure nil
       :bind
@@ -361,21 +398,21 @@ Install the doom modeline
        ("C--" . text-scale-decrease)
        ("<C-wheel-up>" . text-scale-increase)
        ("<C-wheel-down>" . text-scale-decrease)))
-#+END_SRC
+#+end_src
 
 * Core
 ** Sensible Defaults
 No Trash Files
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf emacs
       :ensure nil
       :custom
       ((create-lockfiles . nil)
        (make-backup-files . nil)))
-#+END_SRC
+#+end_src
 
 UI Stuff
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf emacs
       :ensure nil
       :custom
@@ -384,10 +421,10 @@ UI Stuff
       (menu-bar-mode -1)
       (scroll-bar-mode -1)
       (tool-bar-mode -1))
-#+END_SRC
+#+end_src
 
 Modern Input stuff
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf emacs
       :ensure nil
       :custom
@@ -446,7 +483,7 @@ Modern Input stuff
 
       ;; Auto-revert intentionally disabled
       (global-auto-revert-mode -1))
-#+END_SRC
+#+end_src
 
 ** Start Emacs server on startup
 Ensure the Emacs server is started if not already running
@@ -457,7 +494,7 @@ Ensure the Emacs server is started if not already running
       (with-eval-after-load 'server
     	(unless (server-running-p)
     	  (server-start))))
-#+END_SRC
+#+end_src
 ** Performance
 *** Compile External Packages
 #+begin_src emacs-lisp
@@ -477,27 +514,27 @@ Ensure the Emacs server is started if not already running
        (gc-cons-threshold . most-positive-fixnum)
        (gcmh-auto-idle-delay-factor . 10))
       :global-minor-mode (gcmh-mode))
-#+END_SRC
+#+end_src
 
 *** View large files(VFL)
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf vlf
       :init
       (require 'vlf-setup))
-#+END_SRC
+#+end_src
 *** LSP Booster
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (when my/use-nix-packages
       (leaf eglot-booster
         :ensure nil
         :after eglot
         :config
         (eglot-booster-mode 1)))
-#+END_SRC
+#+end_src
 
 ** Completion Systems
 *** Completions at Point
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf orderless
       :custom
       ((completion-styles . '(orderless basic))
@@ -550,9 +587,9 @@ Ensure the Emacs server is started if not already running
       :custom
       ((completion-category-overrides . '((eglot (styles orderless))
     									  (eglot-capf (styles orderless))))))
-#+END_SRC
+#+end_src
 *** Vertical Completions
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf vertico
       :bind (:vertico-map
     		 ("<tab>" . vertico-insert)
@@ -574,9 +611,9 @@ Ensure the Emacs server is started if not already running
       :custom
       (marginalia-annotators . '(marginalia-annotators-heavy marginalia-annotators-light nil))
       :global-minor-mode (marginalia-mode))
-#+END_SRC
+#+end_src
 *** Templates
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf tempel
       :custom
       ((tempel-trigger-prefix . "<"))
@@ -601,7 +638,7 @@ Ensure the Emacs server is started if not already running
 
     (leaf tempel-collection
       :after tempel)
-#+END_SRC
+#+end_src
 
 **** Perl Templates
 #+begin_src emacs-lisp
@@ -641,10 +678,10 @@ Ensure the Emacs server is started if not already running
     	   (setq-local tempel-template-sources
         			   (cons 'my-perl-templates
         					 tempel-template-sources))))))
-#+END_SRC
+#+end_src
 
 *** Actions on completions
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf embark
       :bind (("C-." . embark-act)
     		 (:minibuffer-local-map
@@ -653,7 +690,12 @@ Ensure the Emacs server is started if not already running
 
     (leaf embark-consult
       :after embark consult)
-#+END_SRC
+
+    ;; embark-export → editable grep buffer
+    (leaf wgrep
+      :after embark
+      :commands wgrep-change-to-wgrep-mode)
+#+end_src
 
 *** Useful commands Consult
 Provides search and navigation commands based on the Emacs completion function.
@@ -696,7 +738,7 @@ Check out their [[https://github.com/minad/consult][git repository]] for more aw
 #+end_src
 
 *** Move lines
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf move-text
       :bind(
     		("M-j" . move-text-down)
@@ -705,13 +747,13 @@ Check out their [[https://github.com/minad/consult][git repository]] for more aw
 *** Surround
 Interact with surrounds remove add them change them
 
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf surround
       :require t)
-#+END_SRC
+#+end_src
 
 *** Dired
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf dired
       :ensure nil
       :init
@@ -726,10 +768,10 @@ Interact with surrounds remove add them change them
        (dired-kill-when-opening-new-dired-buffer . t)	  ;; Tidy up open buffers by default
        (dired-use-ls-dired . t)
        (dired-listing-switches  ."-aBhl  --group-directories-first")))
-#+END_SRC
+#+end_src
 
 *** Harpoon
-#+BEGIN_SRC  emacs-lisp
+#+begin_src emacs-lisp
     (leaf harpoon
       :after tab-bar
       :init
@@ -761,12 +803,12 @@ Interact with surrounds remove add them change them
 
       ;; Hydra menu under the same prefix
       (global-set-key (kbd "C-c H H") #'harpoon-quick-menu-hydra))
-#+END_SRC
+#+end_src
 
 ** Info Sources
 *** Error
 Lets use flymake
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf flymake
       :after consult
       :hook (prog-mode-hook . flymake-mode)
@@ -820,8 +862,16 @@ Lets use flymake
       :after flymake
       :hook (after-init . flymake-collection-hook-setup))
 #+end_src
+
+*** TODO highlights
+#+begin_src emacs-lisp
+    (leaf hl-todo
+      :ensure nil
+      :global-minor-mode (global-hl-todo-mode))
+#+end_src
+
 *** Spelling
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf jinx
       :require t
       :bind
@@ -852,11 +902,11 @@ Lets use flymake
     ;; 	  ("q" "quit" transient-quit-one)]])
     ;;   (global-set-key (kbd "C-c J") #'my/jinx-transient))
 
-#+END_SRC
+#+end_src
 
 *** Info's
 
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf eldoc-box
 	  :ensure t
       :after eglot
@@ -867,10 +917,10 @@ Lets use flymake
        (eldoc-documentation-strategy . 'eldoc-documentation-compose)
        (eldoc-idle-delay . 0.1)
        (eldoc-box-cleanup-interval . 3)))
-#+END_SRC
+#+end_src
 *** Folding
 **** Fold Keybinds
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf kirigami
 	  :ensure t
       :init
@@ -886,16 +936,16 @@ Lets use flymake
     	"Kirigami one-shot keymap.")
 
       (global-set-key (kbd "C-c z") my/kirigami-prefix-map))
-#+END_SRC
+#+end_src
 
 **** Treesit Fold
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf treesit-fold
       :after treesit
 	  :ensure t
       :hook
       (prog-mode-hook . treesit-fold-mode))
-#+END_SRC
+#+end_src
 *** Tree-sitter Config
 #+begin_src emacs-lisp
     (leaf treesit
@@ -919,9 +969,10 @@ Lets use flymake
     (leaf treesit-auto
       :after treesit
       :custom
-      ((treesit-auto-install . t)
-       (treesit-auto-add-to-auto-mode-alist . 'all))
+      ((treesit-auto-add-to-auto-mode-alist . 'all))
       :config
+      ;; Grammars come from extras.nix (with-all-grammars) under Nix.
+      (setq treesit-auto-install (if my/use-nix-packages nil t))
       (setq treesit-auto-langs
             '(bash c cpp css javascript json python rust toml tsx typescript go gomod yaml))
       :global-minor-mode(global-treesit-auto-mode))
@@ -941,10 +992,10 @@ Lets use flymake
 *** Formattierung
 **** Editor Conf
 We want to use the same Configurations as out teammates
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf editorconfig
       :global-minor-mode (editorconfig-mode))
-#+END_SRC
+#+end_src
 
 **** Externe Formatter
 #+begin_src emacs-lisp
@@ -954,7 +1005,7 @@ We want to use the same Configurations as out teammates
 
 *** LSP
 **** Dape
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf dape
       :after eglot
       :custom
@@ -968,17 +1019,32 @@ We want to use the same Configurations as out teammates
        ("\C-c L c" . dape-continue)
        ("\C-c L b" . dape-breakpoint-toggle))
       :global-minor-mode (dape-breakpoint-global-mode))
-#+END_SRC
+#+end_src
 **** Eglot
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
+    (defun my/eglot-ensure-yaml ()
+      "Start eglot for YAML, but leave Ansible to `ansible-ts-mode'."
+      (unless (derived-mode-p 'ansible-ts-mode)
+        (eglot-ensure)))
+
     (leaf eglot
-	  :ensure nil
+      :ensure nil
       :hook
       ((python-ts-mode-hook . eglot-ensure)
        (python-mode-hook . eglot-ensure)
        (go-ts-mode-hook . eglot-ensure)
        (rust-ts-mode-hook . eglot-ensure)
-       (typescript-ts-mode-hook . eglot-ensure))
+       (typescript-ts-mode-hook . eglot-ensure)
+       (tsx-ts-mode-hook . eglot-ensure)
+       (js-ts-mode-hook . eglot-ensure)
+       (nix-ts-mode-hook . eglot-ensure)
+       (zig-mode-hook . eglot-ensure)
+       (zig-ts-mode-hook . eglot-ensure)
+       (json-ts-mode-hook . eglot-ensure)
+       (bash-ts-mode-hook . eglot-ensure)
+       (julia-mode-hook . eglot-ensure)
+       (julia-ts-mode-hook . eglot-ensure)
+       (yaml-ts-mode-hook . my/eglot-ensure-yaml))
       :custom
       ((eglot-autoshutdown . t)
        (eglot-events-buffer-size . 0)
@@ -988,19 +1054,26 @@ We want to use the same Configurations as out teammates
       :init
       (fset #'jsonrpc--log-event #'ignore)
       :config
-      (setq eglot-ignored-server-capabilities '(:documentHighlightProvider :inlayHintProvider))
-
+      (setq eglot-ignored-server-capabilities
+            '(:documentHighlightProvider :inlayHintProvider))
       (setq-default eglot-workspace-configuration nil)
-
       (dolist (server
-        	   '((gdscript-mode . ("localhost:6005"))
-        		 (go-ts-mode . ("gopls"))
-        		 (rust-ts-mode . ("rust-analyzer"))
-        		 (nix-ts-mode . ("nixd"))
-        		 (python-mode . ("~/.local/share/nvim/mason/bin/pyright-langserver" "--stdio"))
-        		 (python-ts-mode . ("~/.local/share/nvim/mason/bin/pyright-langserver" "--stdio"))))
-    	(add-to-list 'eglot-server-programs server)))
-#+END_SRC
+               '((gdscript-mode . ("localhost:6005"))
+                 (go-ts-mode . ("gopls"))
+                 (rust-ts-mode . ("rust-analyzer"))
+                 (nix-ts-mode . ("nixd"))
+                 (python-mode . ("pyright-langserver" "--stdio"))
+                 (python-ts-mode . ("pyright-langserver" "--stdio"))
+                 (zig-mode . ("zls"))
+                 (zig-ts-mode . ("zls"))
+                 (yaml-ts-mode . ("yaml-language-server" "--stdio"))
+                 (yaml-mode . ("yaml-language-server" "--stdio"))
+                 (json-ts-mode . ("vscode-json-language-server" "--stdio"))
+                 ((julia-mode julia-ts-mode)
+                  . ("julia" "--startup-file=no" "--history-file=no"
+                     "-e" "using LanguageServer; runserver()"))))
+        (add-to-list 'eglot-server-programs server)))
+#+end_src
 
 ** Start where you left off
 #+begin_src emacs-lisp
@@ -1157,7 +1230,7 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
 
 ** VCS
 *** Magit
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf magit
       :bind (("C-c G G" . magit-status))
       :custom
@@ -1170,7 +1243,7 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
     (leaf magit-todos
       :after magit
       :global-minor-mode (magit-todos-mode))
-#+END_SRC
+#+end_src
 
 *** Gutter
 #+begin_src emacs-lisp
@@ -1196,12 +1269,21 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
       :init
       (add-hook 'comint-output-filter-functions #'comint-truncate-buffer))
 #+end_src
+*** Notifications
+
+In-Emacs notifications via =knockknock= (posframe + nerd-icons). Used by eshell
+=alert-me= and =agent-shell-knockknock=.
+
+#+begin_src emacs-lisp
+    (leaf knockknock
+      :ensure nil
+      :require t)
+#+end_src
+
 *** Eshell
 #+begin_src emacs-lisp
-    (require 'notifications)
-
     (defun eshell/alert-me (&rest args)
-      "Run a command and notify when it finishes."
+      "Run a command and notify via knockknock when it finishes."
       (let* ((cmd (string-join args " "))
     		 (buf (current-buffer))
     		 (proc (start-process-shell-command
@@ -1220,10 +1302,10 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
     				(elapsed (float-time
     						  (time-subtract (current-time)
     										 start-time))))
-    		   (notifications-notify
+    		   (knockknock-notify
     			:title "Eshell done"
-    			:body (format "%.2fs: %s" elapsed cmd)
-    			:app-name "Emacs")))))
+    			:message (format "%.2fs: %s" elapsed cmd)
+    			:icon "cod-terminal")))))
 
     	proc))
 
@@ -1298,7 +1380,7 @@ Make compilation look better and therefore make it work with modern tools
       ((fancy-compilation-override-colors . nil)
        (compilation-scroll-output . t))
       :commands (fancy-compilation-mode))
-#+END_SRC
+#+end_src
 
 #+begin_src emacs-lisp
     (leaf compile
@@ -1329,11 +1411,11 @@ Make compilation look better and therefore make it work with modern tools
          (my/compile)
          (current-buffer))
        "C-c C o"))
-#+END_SRC
+#+end_src
 
 ** Helper
 *** Midnight commander / cleanup
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf midnight
       :ensure nil
       :after tramp
@@ -1360,15 +1442,22 @@ Make compilation look better and therefore make it work with modern tools
       (add-hook 'midnight-hook
       			(lambda ()
       			  (message "[midnight-mode] Cleanup..."))))
-#+END_SRC
+#+end_src
+
+*** Envrc
+Direnv integration for project-local environments (PATH, language servers, etc.).
+#+begin_src emacs-lisp
+    (leaf envrc
+      :global-minor-mode (envrc-global-mode))
+#+end_src
 
 *** Making Emacs more explorable
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf helpful)
-#+END_SRC
+#+end_src
 
 *** Manage System processes from inside Emacs
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf proced
       :ensure nil
       :commands proced
@@ -1382,14 +1471,14 @@ Make compilation look better and therefore make it work with modern tools
       (add-to-list
        'proced-format-alist
        '(custom user pid ppid sess tree pcpu pmem rss start time state (args comm))))
-#+END_SRC
+#+end_src
 
 *** Collection of usefule commands
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf crux
       :bind
       (("C-c b O" . crux-kill-other-buffers)))
-#+END_SRC
+#+end_src
 
 ** DevOps
 *** Docker
@@ -1398,9 +1487,20 @@ Make compilation look better and therefore make it work with modern tools
       :ensure t
       :custom
       (docker-run-as-root . t)
-      :bind ("C-c d" . docker))
+      :bind ("C-c D" . docker))
 #+end_src
+
+*** Just
+#+begin_src emacs-lisp
+    (leaf just-mode
+      :mode ("[Jj]ustfile\\'" . just-mode))
+#+end_src
+
 ** AI
+
+Shared agent kit (constitution, rules, modes) lives in =personal/config/agents/= and is
+installed to =~/.agents/=. Open with =C-c A i= (=my/agent-open-instructions=).
+
 *** Agent Shell
 
 Sandbox Claude/Codex/OpenCode/Vibe via =agent-circus= (Docker). Cursor has no circus
@@ -1472,6 +1572,7 @@ For host agents (e.g. Cursor), return PATH unchanged."
        ("C-c A f" . agent-shell-send-file)
        ("C-c A d" . agent-shell-send-dwim)
        ("C-c A o" . agent-shell-other-buffer)
+       ("C-c A i" . my/agent-open-instructions)
        (:agent-shell-mode-map
         ("RET" . comint-send-input)
         ("S-<return>" . newline)))
@@ -1497,19 +1598,11 @@ For host agents (e.g. Cursor), return PATH unchanged."
             (side . right)
             (window-width . 0.40)
             (slot . 1)))))
-#+end_src
 
-*** Agent Shell Org Transcripts
-
-Save agent-shell conversations as Org files.
-
-#+begin_src emacs-lisp
-    (leaf agent-shell-org-transcript
+    (leaf agent-shell-knockknock
       :ensure nil
-      :require t
-      :after (agent-shell org)
-      :config
-      (setq agent-shell-org-transcript-directory (my/agent-transcript-directory)))
+      :after (agent-shell knockknock)
+      :hook (agent-shell-mode-hook . agent-shell-knockknock-mode))
 #+end_src
 
 *** Agent Recall
@@ -1534,25 +1627,6 @@ Search, browse and resume previous agent-shell conversations.
             `((:dir ,(my/agent-transcript-directory))))
       (when (fboundp 'consult-ripgrep)
         (setq agent-recall-search-function #'consult-ripgrep)))
-#+end_src
-
-*** Org Babel
-
-Use agent-shell sessions from Org Babel.
-
-#+begin_src emacs-lisp
-    (leaf ob-agent-shell
-      :ensure nil
-      :after (agent-shell org)
-      :custom
-      ((ob-agent-shell-timeout . 120)
-       (ob-agent-shell-convert-markdown . nil))
-      :config
-      (add-to-list 'org-babel-load-languages '(agent-shell . t))
-      (org-babel-do-load-languages
-       'org-babel-load-languages
-       org-babel-load-languages)
-      (add-to-list 'org-src-lang-modes '("agent-shell" . text)))
 #+end_src
 * Langs
 ** Web Mode
@@ -1579,8 +1653,11 @@ Use agent-shell sessions from Org Babel.
 
 ** PDF Tools
 #+begin_src emacs-lisp
-    (leaf pdf-tools)
-#+END_SRC
+    (leaf pdf-tools
+      :mode ("\\.pdf\\'" . pdf-view-mode)
+      :config
+      (pdf-tools-install :no-query))
+#+end_src
 ** CSV Mode
 #+begin_src emacs-lisp
     (leaf csv-mode
@@ -1588,41 +1665,76 @@ Use agent-shell sessions from Org Babel.
       (add-to-list 'auto-mode-alist '("\\.csv\\'" . csv-mode))
       :hook
       (csv-mode-hook . 'csv-guess-set-separator))
-#+END_SRC
+#+end_src
 
 ** Markdown
 *** Markdown Mode
+Keep markdown-mode available (obsidian.el dep); README → gfm; else markdown-modern.
 #+begin_src emacs-lisp
     (leaf markdown-mode
-      :mode ("README\\.md\\'" . gfm-mode)
-      :custom(markdown-command . "multimarkdown"))
-#+END_SRC
+      :custom (markdown-command . "multimarkdown"))
+
+    ;; GitHub-only (Nix extras); does not derive from markdown-mode.
+    (leaf markdown-modern
+      :ensure nil
+      :mode ("\\.md\\'" "\\.markdown\\'")
+      :custom
+      (markdown-modern-math-renderer . 'text)
+      :config
+      ;; More specific than \\.md\\' — must come after modern's auto-mode entry.
+      (add-to-list 'auto-mode-alist '("README\\.md\\'" . gfm-mode)))
+#+end_src
 
 *** Obsidian
-#+begin_src emacs-lisp :tangle no
+Cadmus vault via obsidian.el; bridge markdown-modern (not markdown-mode).
+#+begin_src emacs-lisp
     (leaf obsidian
+      :require t
       :custom
-      (global-obsidian-mode . t)
-      (obsidian-backlinks-mode . t)
-      (obsidian-directory . "~/Dokumente/Cadmus")
-      (markdown-enable-wiki-links . t)
+      (obsidian-inbox-directory . "Inbox")
       :bind (("C-c N n" . obsidian-capture)
-    		 ("C-c N l" . obsidian-insert-link)
-    		 ("C-c N o" . obsidian-follow-link-at-point)
-    		 ("C-c N p" . obsidian-jump)
-    		 ("C-c N b" . obsidian-backlink-jump)))
+             ("C-c N l" . obsidian-insert-link)
+             ("C-c N o" . obsidian-follow-link-at-point)
+             ("C-c N p" . obsidian-jump)
+             ("C-c N b" . obsidian-backlink-jump))
+      :config
+      ;; setq so the path value is used (not the symbol name via leaf :custom)
+      (setq obsidian-directory my/obsidian-directory)
+      (let ((inbox (expand-file-name obsidian-inbox-directory obsidian-directory)))
+        (unless (file-directory-p inbox)
+          (make-directory inbox t)))
+      ;; Upstream only checks markdown-mode; Cadmus uses markdown-modern.
+      (defun obsidian-enable-minor-mode ()
+        "Enable `obsidian-mode' for vault markdown / markdown-modern buffers."
+        (and (or (derived-mode-p 'markdown-mode)
+                 (derived-mode-p 'markdown-modern-mode))
+             (obsidian-file-p)
+             (obsidian-mode t)))
+      (global-obsidian-mode 1)
+      (obsidian-backlinks-mode 1))
 #+end_src
 
 ** Nix
 #+begin_src emacs-lisp
     (leaf nix-ts-mode
       :mode "\\.nix\\'")
-#+END_SRC
+#+end_src
 
 ** Org
+;; PKM layer comes later (no org-roam/denote here). Structure below so notes,
+;; citations, and babel can grow into a PKM home without Cadmus migration yet.
+
 *** Org Mode
 #+begin_src emacs-lisp
     (leaf org
+      :bind
+      (("C-c o a" . org-agenda)
+       ("C-c o c" . org-capture)
+       ("C-c o l" . org-store-link)
+       ("C-c o L" . org-insert-link)
+       (:org-src-mode-map
+        ("C-c C-c" . org-edit-src-exit)
+        ("C-c '"   . org-edit-src-exit)))
       :custom
       ((org-edit-src-content-indentation . 4)
        (org-startup-indented . t)
@@ -1631,12 +1743,51 @@ Use agent-shell sessions from Org Babel.
        (org-fold-catch-invisible-edits . 'error)
        (org-pretty-entities . t)
        (org-hide-emphasis-markers . t)
-       (org-id-link-to-org-use-id . t))
-      :bind
-      (:org-src-mode-map
-       ("C-c C-c" . org-edit-src-exit)
-       ("C-c '"   . org-edit-src-exit))
+       (org-id-link-to-org-use-id . t)
+       (org-startup-folded . 'fold)
+       (org-log-done . 'time)
+       (org-log-into-drawer . t)
+       (org-todo-keywords
+        . '((sequence "TODO(t)" "NEXT(n)" "WAITING(w@)" "|" "DONE(d)" "CANCELLED(c@)")))
+       (org-refile-targets
+        . '((org-agenda-files :maxlevel . 2)))
+       (org-refile-use-outline-path . 'file)
+       (org-outline-path-complete-in-steps . nil)
+       (org-capture-templates
+        . '(("i" "Inbox" entry
+             (file "gtd/inbox.org")
+             "* TODO %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n")
+            ("n" "Next action" entry
+             (file "gtd/next.org")
+             "* NEXT %?\n:PROPERTIES:\n:CREATED: %U\n:END:\n")
+            ("p" "Project" entry
+             (file "gtd/projects.org")
+             "* TODO %? :project:\n:PROPERTIES:\n:CREATED: %U\n:END:\n")
+            ("w" "Waiting" entry
+             (file "gtd/waiting.org")
+             "* WAITING %? :waiting:\n:PROPERTIES:\n:CREATED: %U\n:END:\n")
+            ("s" "Someday" entry
+             (file "gtd/someday.org")
+             "* TODO %? :someday:\n:PROPERTIES:\n:CREATED: %U\n:END:\n")
+            ("j" "Journal" entry
+             (file+olp+datetree "gtd/journal.org")
+             "* %?\n%U\n"))))
+      :hook
+      (org-mode-hook . org-indent-mode)
       :config
+      (setq org-directory my/org-directory)
+      (setq org-agenda-files
+            (list (my/org-file "gtd/inbox.org")
+                  (my/org-file "gtd/next.org")
+                  (my/org-file "gtd/projects.org")
+                  (my/org-file "gtd/waiting.org")
+                  (my/org-file "gtd/someday.org")
+                  (my/org-file "gtd/journal.org")))
+      (dolist (dir (list my/org-directory
+                         (my/org-file "gtd/")
+                         (my/org-file "attach/")))
+        (unless (file-directory-p dir)
+          (make-directory dir t)))
       (custom-set-faces
        '(org-level-1 ((t (:inherit outline-1 :height 1.4))))
        '(org-level-2 ((t (:inherit outline-2 :height 1.3))))
@@ -1645,10 +1796,7 @@ Use agent-shell sessions from Org Babel.
        '(org-level-5 ((t (:inherit outline-5 :height 1.0))))
        '(org-level-6 ((t (:inherit outline-5 :height 1.0))))
        '(org-level-7 ((t (:inherit outline-5 :height 1.0)))))
-      (add-hook 'org-mode-hook 'visual-line-mode)
-      (setq org-startup-folded 'fold)
-      :hook
-      (org-mode-hook . org-indent-mode))
+      (add-hook 'org-mode-hook #'visual-line-mode))
 #+end_src
 
 *** Table of Contents
@@ -1663,7 +1811,7 @@ Use agent-shell sessions from Org Babel.
     (leaf org-modern
       :after  org
       :hook (org-mode-hook . org-modern-mode))
-#+END_SRC
+#+end_src
 *** Org Appear
 #+begin_src emacs-lisp
     (leaf org-appear
@@ -1677,10 +1825,108 @@ Use agent-shell sessions from Org Babel.
        (org-appear-inside-latex . t)))
 #+end_src
 
-** Rust Mode
-#+BEGIN_SRC emacs-lisp
-    (leaf rust-mode)
-#+END_SRC
+*** Babel
+Literate science/dev blocks. Julia/Python/shell (+ nix when available).
+#+begin_src emacs-lisp
+    (leaf org
+      :ensure nil
+      :config
+      (org-babel-do-load-languages
+       'org-babel-load-languages
+       '((emacs-lisp . t)
+         (python . t)
+         (shell . t)))
+      (setq org-babel-default-header-args:python
+            '((:results . "output") (:exports . "both")))
+      (setq org-babel-default-header-args:julia
+            '((:results . "output") (:exports . "both")))
+      (setq org-babel-default-header-args:shell
+            '((:results . "output") (:exports . "both"))))
+
+    (leaf ob-nix
+      :after org
+      :require t
+      :config
+      (org-babel-do-load-languages
+       'org-babel-load-languages
+       (append org-babel-load-languages '((nix . t)))))
+#+end_src
+
+*** Citations
+org-cite + citar. Shared Cadmus.bib for Org and markdown-modern (Pandoc).
+#+begin_src emacs-lisp
+    (defvar my/bibliography-files
+      (list (expand-file-name "~/Dokumente/Cadmus.bib"))
+      "Shared bibliography for org-cite/citar (Cadmus / Obsidian export).")
+
+    (leaf citar
+      :after org
+      :custom
+      ((org-cite-insert-processor . 'citar)
+       (org-cite-follow-processor . 'citar)
+       (org-cite-activate-processor . 'citar))
+      :bind
+      (("C-c o y" . citar-insert-citation)
+       ("C-c o Y" . citar-open))
+      :config
+      ;; setq so the list value is used (not the symbol name via leaf :custom)
+      (setq org-cite-global-bibliography my/bibliography-files
+            citar-bibliography my/bibliography-files)
+      ;; markdown-modern does not derive from markdown-mode; reuse Pandoc adapters.
+      (require 'citar-markdown)
+      (add-to-list
+       'citar-major-mode-functions
+       '((markdown-modern-mode) .
+         ((insert-keys . citar-markdown-insert-keys)
+          (insert-citation . citar-markdown-insert-citation)
+          (insert-edit . citar-markdown-insert-edit)
+          (key-at-point . citar-markdown-key-at-point)
+          (citation-at-point . citar-markdown-citation-at-point)
+          (list-keys . citar-markdown-list-keys)))))
+
+    (leaf citar-embark
+      :after (citar embark)
+      :global-minor-mode (citar-embark-mode))
+#+end_src
+
+*** LaTeX export
+Minimal org→LaTeX defaults (AUCTeX + cdlatex). Inline preview for Org.
+#+begin_src emacs-lisp
+    (leaf auctex
+      :mode (("\\.tex\\'" . LaTeX-mode)
+             ("\\.ltx\\'" . LaTeX-mode))
+      :custom
+      ((TeX-auto-save . t)
+       (TeX-parse-self . t)
+       (TeX-PDF-mode . t)
+       (TeX-master . nil)))
+
+    (leaf cdlatex
+      :hook
+      ((org-mode-hook . turn-on-org-cdlatex)
+       (LaTeX-mode-hook . turn-on-cdlatex)))
+
+    (leaf org
+      :ensure nil
+      :custom
+      (org-startup-with-latex-preview . t))
+
+    (leaf ox-latex
+      :ensure nil
+      :after org
+      :custom
+      ((org-latex-compiler . "lualatex")
+       (org-latex-pdf-process
+        . '("latexmk -f -pdf -%latex -interaction=nonstopmode -output-directory=%o %f"))))
+#+end_src
+
+** Rust
+Prefer tree-sitter rust; keep `rust-mode` for tooling that expects it.
+#+begin_src emacs-lisp
+    (leaf rust-mode
+      :init
+      (add-to-list 'major-mode-remap-alist '(rust-mode . rust-ts-mode)))
+#+end_src
 
 ** Python
 
@@ -1688,25 +1934,53 @@ Use agent-shell sessions from Org Babel.
     (leaf pet
       :config
       (add-hook 'python-base-mode-hook 'pet-mode -10))
-#+END_SRC
+#+end_src
+
+** Julia
+#+begin_src emacs-lisp
+    (leaf julia-mode
+      :mode ("\\.jl\\'" . julia-mode)
+      :config
+      (when (locate-library "ob-julia")
+        (require 'ob-julia)
+        (org-babel-do-load-languages
+         'org-babel-load-languages
+         (append org-babel-load-languages '((julia . t))))))
+
+    (leaf julia-ts-mode
+      :after julia-mode
+      :init
+      (add-to-list 'major-mode-remap-alist '(julia-mode . julia-ts-mode)))
+#+end_src
+
+** Zig
+#+begin_src emacs-lisp
+    (leaf zig-mode
+      :mode ("\\.zig\\'" . zig-mode))
+#+end_src
 
 ** Ansible
 #+begin_src emacs-lisp
+    (define-derived-mode ansible-ts-mode yaml-ts-mode "Ansible"
+      "Tree-sitter major mode for Ansible YAML files.")
 
-(define-derived-mode ansible-ts-mode yaml-ts-mode "Ansible"
-  "Tree-sitter major mode for Ansible YAML files.")
+    (dolist (re '("/playbooks?/.*\\.ya?ml\\'"
+                  "/\\(?:group\\|host\\)_vars/"
+                  "/roles/.*/\\(?:tasks\\|handlers\\|meta\\|defaults\\|vars\\)/.*\\.ya?ml\\'"
+                  "playbook\\.ya?ml\\'"))
+      (add-to-list 'auto-mode-alist (cons re 'ansible-ts-mode)))
 
-(leaf ansible-eglot
-  :ensure nil
-  :after eglot
-  :config
-  (add-to-list 'eglot-server-programs
-               '((ansible-ts-mode)
-                 . ("ansible-language-server" "--stdio")))
-
-  :hook
-  (ansible-ts-mode-hook . eglot-ensure))
+    (leaf ansible-eglot
+      :ensure nil
+      :after eglot
+      :config
+      (add-to-list 'eglot-server-programs
+                   '((ansible-ts-mode)
+                     . ("ansible-language-server" "--stdio")))
+      :hook
+      (ansible-ts-mode-hook . eglot-ensure))
 #+end_src
+
 ** OpenSCAD
 #+begin_src emacs-lisp
     (leaf scad-mode
@@ -1719,38 +1993,39 @@ Use agent-shell sessions from Org Babel.
       :hook
       (scad-mode-hook . eglot-ensure))
 #+end_src
+
 ** Perl
 #+begin_src emacs-lisp
-(leaf cperl-mode
-  :ensure nil
-  :after eglot
-  :custom
-  ((cperl-invalid-face . nil)
-   (cperl-indent-parens-as-block . t)
-   (cperl-close-paren-offset . (- cperl-indent-level)))
-  :mode (("\\.pl\\'" . cperl-mode)
-         ("\\.pm\\'" . cperl-mode)
-         ("\\.t\\'"  . cperl-mode))
-  :init
-  (fset 'perl-mode 'cperl-mode)
-  :config
-  (add-to-list 'eglot-server-programs
-               '(cperl-mode . ("perlnavigator" "--stdio")))
-  (my/eglot-add-workspace-configuration
-   :perlnavigator
-   '(:perlPath "/usr/bin/perl"
-     :includePaths
-     ["/DATA/ds/DatenService/SCRIPT/lib/local/util/"
-      "/DATA/ds/DatenService/SCRIPT/lib/local/ds1/"
-      "/DATA/ds/DatenService/SCRIPT/lib/local/SDS/"]
-     :enableWarnings t))
-  :hook
-  ((cperl-mode-hook . eglot-ensure)
-   (cperl-mode-hook
-    . (lambda ()
-        (setq tab-width 8)
-        (setq indent-tabs-mode t)))))
-#+END_SRC
+    (leaf cperl-mode
+      :ensure nil
+      :after eglot
+      :custom
+      ((cperl-invalid-face . nil)
+       (cperl-indent-parens-as-block . t)
+       (cperl-close-paren-offset . (- cperl-indent-level)))
+      :mode (("\\.pl\\'" . cperl-mode)
+             ("\\.pm\\'" . cperl-mode)
+             ("\\.t\\'"  . cperl-mode))
+      :init
+      (fset 'perl-mode 'cperl-mode)
+      :config
+      (add-to-list 'eglot-server-programs
+                   '(cperl-mode . ("perlnavigator" "--stdio")))
+      (my/eglot-add-workspace-configuration
+       :perlnavigator
+       '(:perlPath "/usr/bin/perl"
+         :includePaths
+         ["/DATA/ds/DatenService/SCRIPT/lib/local/util/"
+          "/DATA/ds/DatenService/SCRIPT/lib/local/ds1/"
+          "/DATA/ds/DatenService/SCRIPT/lib/local/SDS/"]
+         :enableWarnings t))
+      :hook
+      ((cperl-mode-hook . eglot-ensure)
+       (cperl-mode-hook
+        . (lambda ()
+            (setq tab-width 8)
+            (setq indent-tabs-mode t)))))
+#+end_src
 
 ** Dockerfile
 #+begin_src emacs-lisp
@@ -1759,14 +2034,14 @@ Use agent-shell sessions from Org Babel.
       :after eglot
       :init
       (add-to-list 'eglot-server-programs
-    			   '(dockerfile-mode . ("docker-langserver" "--stdio")))
+                   '(dockerfile-mode . ("docker-langserver" "--stdio")))
       :hook
       (dockerfile-mode-hook . eglot-ensure))
 #+end_src
 * Keymaps
 ** Meow
 *** Meow Basic Layout
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf meow
       :after surround
       :init
@@ -1899,10 +2174,10 @@ Use agent-shell sessions from Org Babel.
       (meow-setup)
       (meow-global-mode 1))
 
-#+END_SRC
+#+end_src
 
 *** Meow Things for semantic editing
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf meow-tree-sitter
       :after meow treesit
       :init
@@ -1921,10 +2196,10 @@ Use agent-shell sessions from Org Babel.
        ("C-c b K" . kill-some-buffers)
        ("C-c b r" . revert-buffer)
        ("C-c b i" . ibuffer)))
-#+END_SRC
+#+end_src
 
 *** Switching Windows
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf windmove
       :ensure nil
       :bind
@@ -1937,10 +2212,10 @@ Use agent-shell sessions from Org Babel.
        ("C-c w s" . split-window-below)
        ("C-c w d" . delete-window)
        ("C-c w o" . delete-other-windows)))
-#+END_SRC
+#+end_src
 ** Development
 *** Language Bindings
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     ;; Define main language keymap under "C-c l"
     (define-prefix-command 'my/lang-map)
     (global-set-key (kbd "C-c l") 'my/lang-map)
@@ -1973,15 +2248,26 @@ Use agent-shell sessions from Org Babel.
       (define-key my/lang-server-map (kbd "r") #'eglot-reconnect)
       (define-key my/lang-server-map (kbd "Q") #'eglot-shutdown-all)
       (define-key my/lang-server-map (kbd "q") #'eglot-shutdown))
-#+END_SRC
+#+end_src
+
+*** Project
+#+begin_src emacs-lisp
+    (define-prefix-command 'my/project-map)
+    (global-set-key (kbd "C-c p") 'my/project-map)
+    (define-key my/project-map (kbd "p") #'project-switch-project)
+    (define-key my/project-map (kbd "f") #'project-find-file)
+    (define-key my/project-map (kbd "b") #'consult-project-buffer)
+    (define-key my/project-map (kbd "d") #'project-find-dir)
+    (define-key my/project-map (kbd "e") #'project-eshell)
+#+end_src
 
 ** Replacing stuff
-#+BEGIN_src emacs-lisp
+#+begin_src emacs-lisp
     (leaf emacs
       :bind
       (("C-c r s" . replace-string)
        ("C-c r r" . query-replace)))
-#+END_SRC
+#+end_src
 
 ** Hydra
 *** Resizing Windows
@@ -2012,7 +2298,7 @@ _L_ enlarge horiz
     (leaf emacs
       :bind
       (("C-c s s" . occur)))
-#+END_SRC
+#+end_src
 * Local Config
 
 #+begin_src emacs-lisp
@@ -2029,4 +2315,4 @@ _L_ enlarge horiz
                       file err))))))
 
     (add-hook 'emacs-startup-hook #'my/load-local-config)
-#+END_SRC
+#+end_src

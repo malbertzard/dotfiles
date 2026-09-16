@@ -8,3 +8,5 @@
 # Editor / local
 .direnv/
 
+/personal/config/emacs/.config/emacs/config.el
+/personal/config/emacs/.config/emacs/early-init.el

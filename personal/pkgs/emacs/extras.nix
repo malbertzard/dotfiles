@@ -25,12 +25,11 @@ epkgs: with epkgs; [
   yaml
   cond-let
   jinx
-
-  # AI workflow (leaf :ensure nil — must be in the Nix closure)
   agent-shell
   agent-recall
-  ob-agent-shell
-  agent-shell-org-transcript
+  knockknock
+  agent-shell-knockknock
+  markdown-modern
   eglot-booster
   no-littering
 ]
