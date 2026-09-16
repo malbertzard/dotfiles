@@ -22,7 +22,8 @@
   };
 
   powerManagement.enable = true;
-  powerManagement.cpuFreqGovernor = lib.mkDefault "powersave";
+  # Let power-profiles-daemon own the governor on Framework AMD (nixos-hardware).
+  # A forced "powersave" governor fights PPD and can worsen USB runtime PM under docks.
 
   environment.systemPackages = with pkgs; [
     powertop
