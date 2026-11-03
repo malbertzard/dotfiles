@@ -11,6 +11,7 @@
 
     ../../nixos/features/application/steam.nix
     ../../nixos/features/application/virtualisation.nix
+    ../../nixos/features/application/flipperzero.nix
   ];
 
   networking.hostName = host.hostname;
