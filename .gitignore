@@ -4,9 +4,12 @@
 /result-vm
 **/result-vm
 *.qcow2
+.nixos-vm/
+*.fd
 
 # Editor / local
 .direnv/
+.agent-shell/
 
 /personal/config/emacs/.config/emacs/config.el
 /personal/config/emacs/.config/emacs/early-init.el
