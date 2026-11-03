@@ -8,6 +8,15 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+    disko = {
+      url = "github:nix-community/disko";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+    impermanence = {
+      url = "github:nix-community/impermanence";
+      inputs.nixpkgs.follows = "";
+      inputs.home-manager.follows = "";
+    };
     personal = {
       url = "path:../personal";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -21,11 +30,14 @@
       nixpkgs,
       home-manager,
       nixos-hardware,
+      disko,
+      impermanence,
       personal,
       ...
     }:
     let
       inherit (nixpkgs) lib;
+
       hosts = import ./hosts.nix {
         personalHosts = personal.lib.hosts;
         personalUsers = personal.lib.users;
@@ -40,7 +52,8 @@
           };
           modules = [
             ./hosts/${host.dir}/configuration.nix
-            nixos-hardware.nixosModules.${host.hardware}
+            disko.nixosModules.disko
+            impermanence.nixosModules.impermanence
             { nixpkgs.overlays = [ personal.overlays.default ]; }
             home-manager.nixosModules.home-manager
             {
@@ -53,7 +66,8 @@
                 imports = [ personal.homeManagerModules.${host.dir} ];
               };
             }
-          ];
+          ]
+          ++ lib.optional (host.hardware != null) nixos-hardware.nixosModules.${host.hardware};
         };
 
       nixosConfigurations = lib.mapAttrs' (

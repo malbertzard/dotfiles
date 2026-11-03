@@ -24,6 +24,14 @@ in
     user = users.default;
   };
 
+  # QEMU test guest: disko + LUKS + impermanence (not a real machine).
+  nixos-vm = {
+    hostname = "nixos-vm";
+    dir = "nixos-vm";
+    arch = "x86_64-linux";
+    user = users.default;
+  };
+
   debian = {
     hostname = "debian";
     dir = "debian";
