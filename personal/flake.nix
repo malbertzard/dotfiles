@@ -11,10 +11,6 @@
       url = "github:nix-community/emacs-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    rust-overlay = {
-      url = "github:oxalica/rust-overlay";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
@@ -23,7 +19,6 @@
       nixpkgs,
       home-manager,
       emacs-overlay,
-      rust-overlay,
       ...
     }:
     let
@@ -57,7 +52,6 @@
       overlays.default = lib.composeManyExtensions [
         (import ./overlays/pkgs.nix)
         emacs-overlay.overlays.default
-        rust-overlay.overlays.default
         # After emacs-overlay so our recipes land in its package set.
         (import ./overlays/emacs-packages.nix)
       ];
