@@ -1,25 +1,12 @@
-{ pkgs, ... }:
+{ ... }:
 {
-  home.packages = with pkgs; [
-    libreoffice
-    qemu
-    spotify
-    gimp
-    inkscape
-    krita
-    zotero
-    obsidian
-    firefox-bin
-    chromium
-    blender
-    orca-slicer
-    freecad
-    openscad
-    openscad-lsp
-    audacity
-    signal-desktop
-    code-cursor
-    cursor-cli
-    kdePackages.filelight
+  imports = [
+    ../../features/application/office.nix
+    ../../features/application/creative.nix
+    ../../features/application/cad.nix
+    ../../features/application/media.nix
+    ../../features/application/messaging.nix
+    ../../features/application/ai-desktop.nix
+    ../../features/application/peripherals.nix
   ];
 }
