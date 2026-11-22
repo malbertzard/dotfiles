@@ -33,6 +33,9 @@
       homeConfigurations = personal.homeConfigurations;
       nixosConfigurations = devices.nixosConfigurations;
       overlays = personal.overlays;
+      packages = personal.packages;
+      devShells = personal.devShells;
+      formatter = personal.formatter;
       homeManagerModules = personal.homeManagerModules;
       inherit (personal) lib;
 

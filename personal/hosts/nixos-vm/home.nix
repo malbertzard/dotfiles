@@ -1,7 +1,14 @@
-{ ... }:
+{ profile ? null, ... }:
 {
   imports = [
-    ../../home/base.nix
-    ../../home/flavors/minimal
-  ];
+    (
+      if profile == null
+      then ../../home/base.nix
+      else ../../home/profiles/${profile}.nix
+    )
+  ] ++ (
+    if profile == null
+    then [ ../../home/flavors/minimal ]
+    else [ ]
+  );
 }
