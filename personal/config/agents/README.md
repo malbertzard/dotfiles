@@ -1,8 +1,8 @@
 # Agents config
 
-Program config for coding agents (Cursor, Claude Code, Codex, OpenCode, agent-shell, …), same layout idea as `config/emacs`, `config/git`, etc.
+Program config for coding agents (Cursor, Codex, OpenCode, agent-shell, …), same layout idea as `config/emacs`, `config/git`, etc.
 
-Home Manager installs these under `~/.agents/` (and a thin Claude entry at `~/.claude/CLAUDE.md`).
+Home Manager installs these under `~/.agents/` only.
 
 | File | Role |
 |------|------|

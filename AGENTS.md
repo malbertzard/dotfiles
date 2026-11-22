@@ -40,7 +40,7 @@ nix run -L '.#nixosConfigurations.nixos-vm.config.system.build.vmWithDisko'
 ```
 
 
-Password hashes: `mkpasswd -m sha-512` → `personal/users.nix` (users) or `devices/hosts.nix` (root).
+Password hashes: `mkpasswd -m sha-512` → local flake input `../dotfiles-secrets/secrets.nix` (template: `personal/secrets.example.nix`), outside this repo. VM-only hash stays in `devices/hosts.nix`.
 
 ## Conventions
 

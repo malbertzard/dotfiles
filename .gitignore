@@ -10,6 +10,7 @@
 # Editor / local
 .direnv/
 .agent-shell/
+.serena/
 
 /personal/config/emacs/.config/emacs/config.el
 /personal/config/emacs/.config/emacs/early-init.el

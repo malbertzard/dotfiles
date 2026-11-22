@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Personal agent entry point for Mathis. Installed at `~/.agents/AGENTS.md` so
-Cursor, Claude Code, Codex, OpenCode, and Emacs agent-shell share one kit.
+Cursor, Codex, OpenCode, and Emacs agent-shell share one kit.
 
 ## Read order
 
@@ -23,8 +23,8 @@ If the user does not name a mode: use **plan** for questions / design; use
 ## Machine defaults
 
 - Dotfiles monorepo: `~/code/proj/dotfiles` (see that repo's root `AGENTS.md`)
-- Agent skills: `~/.agents/skills` (and `~/.claude/skills`) — emacs-skills plus
-  personal skills from `config/agents/skills/` (e.g. `locus`)
+- Agent skills: `~/.agents/skills` — emacs-skills plus personal skills from
+  `config/agents/skills/` (e.g. `locus`)
 - Prefer `emacsclient` over `emacs` when the Emacs server is up
 
 ## Token hygiene
