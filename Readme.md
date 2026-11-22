@@ -13,6 +13,24 @@ sudo nixos-rebuild switch --flake .#private-nixos-host
 nix flake check
 ```
 
+## Setups
+
+Names follow `who-what-where`: whose setup, system/desktop flavor, and where it runs.
+
+| Name | What it is |
+|------|------------|
+| `private-linux-host` | x86_64 Linux, user-space Nix, full private desktop + development tools (Home Manager only) |
+| `private-minimal-host` | aarch64 Linux, portable language toolchain (Home Manager only) |
+| `private-mac-host` | Apple Silicon macOS, portable language toolchain (Home Manager only) |
+| `work-linux-host` | x86_64 Linux work desktop (Home Manager only) |
+| `work-minimal-host` | x86_64 Linux work account, CLI and git only (Home Manager only) |
+| `private-nixos-host` | Framework laptop, NixOS with Hyprland, real machine |
+| `test-hypr-vm` | Throwaway Hyprland GUI VM, no persistence |
+| `test-minimal-disko` | Headless disko + dual LUKS + impermanence VM, persistent qcow |
+| `test-hypr-disko` | Hyprland GUI on disko + dual LUKS + impermanence, persistent qcow |
+
+Both disko test VMs use the throwaway LUKS passphrase **`disko`** for `cryptsystem` and `crypthome`. Real host passwords stay outside the repo.
+
 ## Lock updates
 
 Prefer updating from the **repo root** so the facade lock stays authoritative:
