@@ -1,16 +1,20 @@
-{ pkgs, ... }:
+{ pkgs, config, lib, ... }:
+let
+  sign = config.dotfiles.gitSigning;
+in
 {
   programs.git = {
     enable = true;
 
-	signing.format = null;
+	signing.format = if sign then "ssh" else null;
 
 	settings = {
 	  github.user = "malbertzard";
 	  user = {
-        signingKey = "~/.ssh/id_ed25519";
 		email = "malbertzard@gmail.com";
 		name = "Mathis Albertzard";
+	  } // lib.optionalAttrs sign {
+        signingKey = "~/.ssh/id_ed25519";
 	  };
 
       alias = {
@@ -61,15 +65,18 @@
       push = {
         autoSetupRemote = true;
       };
-      
+
+      commit = {
+        gpgsign = sign;
+      };
+
+
       rerere = {
         enabled = true;
         autoUpdate = true;
       };
 
-      credential = {
-        helper = "!/home/malbertzard/.nix-profile/bin/gh auth git-credential";
-      };
+      # programs.gh adds correct scoped credential helpers; no global override.
 
 	};
   };

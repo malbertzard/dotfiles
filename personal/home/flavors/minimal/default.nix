@@ -1,7 +1,8 @@
 { ... }:
 {
   imports = [
-    ../../features/cli
+    ../../features/cli/programs.nix
+    ../../features/cli/packages.nix
     ../../features/cli/git.nix
   ];
 

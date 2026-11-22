@@ -1,12 +1,14 @@
+# Full desktop: a bundle of composable workstation sub-flavors.
 { ... }:
 {
   imports = [
-    ../../features/application/office.nix
-    ../../features/application/creative.nix
-    ../../features/application/cad.nix
-    ../../features/application/media.nix
-    ../../features/application/messaging.nix
-    ../../features/application/ai-desktop.nix
-    ../../features/application/peripherals.nix
+    ../3d-modelling
+    ../graphics
+    ../av-production
+    ../office
+    ../media
+    ../messaging
+    ../ai
+    ../peripherals
   ];
 }
