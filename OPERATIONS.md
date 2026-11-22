@@ -150,6 +150,13 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
   `hyprctl reload` or `SUPER + R`.
 - The German keyboard layout now lives in `hyprland.lua`
   (`input.kb_layout = "de"`), not in the system locale module.
+- Mixed DPI: `hyprland.lua` sets `eDP-1` (laptop) to scale 1 and uses a fallback
+  rule of scale 2 for any external display. Change those numbers if you plug in
+  a non-HiDPI monitor. `SUPER + Left/Right` moves focus and windows across
+  monitors, so workspaces stay global across screens.
+- `SUPER + P` makes the active window float and pin it, so it stays visible on
+  every workspace (for example Firefox on two screens). Press it again on that
+  window to unpin and tile it again.
 - Lock with `SUPER + L`. Fingerprint needs `fprintd` (enabled by the framework
   hardware flavor) and a real enroll: `fprintd-enroll`.
 - If SDDM offers several sessions, pick `Hyprland`. If the session will not

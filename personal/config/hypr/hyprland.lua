@@ -11,6 +11,12 @@ hl.config({
   },
 })
 
+-- Laptop panel at 1x, any external display at 2x (the usual HiDPI case here).
+-- The empty-output rule is the fallback for monitors with no explicit rule.
+-- If you plug in a non-HiDPI external, change its scale in the matching rule.
+hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 1 })
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 2 })
+
 -- Windows.
 hl.bind("SUPER + Q", hl.dsp.window.close())
 hl.bind("SUPER + F", hl.dsp.window.fullscreen({ action = "toggle" }))
@@ -32,6 +38,23 @@ hl.bind("SUPER + R", hl.dsp.reload_config())
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region"))
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("cliphist list | wofi --dmenu | cliphist decode | wl-copy"))
+
+-- Show one window (e.g. Firefox) on every workspace/monitor. Pinning only
+-- applies to floating windows, so float it on the way in and tile it on exit.
+local function sticky_toggle()
+  local w = hl.get_active_window()
+  if not w then return end
+  if w.pinned then
+    hl.dispatch(hl.dsp.window.pin({ window = w }))
+    hl.dispatch(hl.dsp.window.float({ window = w, action = "disable" }))
+  else
+    if not w.floating then
+      hl.dispatch(hl.dsp.window.float({ window = w, action = "enable" }))
+    end
+    hl.dispatch(hl.dsp.window.pin({ window = w }))
+  end
+end
+hl.bind("SUPER + P", sticky_toggle())
 
 -- Multimedia and brightness keys (Plasma used to handle these).
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ +5%"))
