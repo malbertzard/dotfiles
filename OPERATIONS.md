@@ -154,6 +154,12 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
   rule of scale 2 for any external display. Change those numbers if you plug in
   a non-HiDPI monitor. `SUPER + Left/Right` moves focus and windows across
   monitors, so workspaces stay global across screens.
+- For a TV or a monitor you only plug in sometimes, run `nwg-displays`. Arrange
+  the outputs and press Apply: it applies the layout immediately and saves
+  `~/.config/hypr/monitors.lua` and `workspaces.lua`, which `hyprland.lua`
+  loads on every start (the `require` calls are guarded so a fresh install
+  still boots). The saved layout is therefore permanent until you change it in
+  the GUI again; it lives in your home, not in this repo.
 - `SUPER + P` makes the active window float and pin it, so it stays visible on
   every workspace (for example Firefox on two screens). Press it again on that
   window to unpin and tile it again.

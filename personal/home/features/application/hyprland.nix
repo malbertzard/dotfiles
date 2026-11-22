@@ -11,6 +11,7 @@
     cliphist
     wl-clipboard
     ghostty # SUPER + Return; not part of desktop-minimal on the test VM
+    nwg-displays # GUI to re-arrange monitors and save Lua rules
   ];
 
   xdg.configFile."hypr/hyprland.lua".source = ../../../config/hypr/hyprland.lua;

@@ -17,6 +17,19 @@ hl.config({
 hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 1 })
 hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 2 })
 
+-- nwg-displays writes these files when you apply a layout in its GUI. Load
+-- them after our fallback rules so the saved layout wins. Keep the pcall so a
+-- fresh install boots before the files exist.
+for _, mod in ipairs({ "monitors", "workspaces" }) do
+  local ok, err = pcall(require, mod)
+  if not ok and not tostring(err):find("not found") then
+    hl.notification.create({
+      text = mod .. ".lua: " .. tostring(err),
+      timeout = 8000,
+    })
+  end
+end
+
 -- Windows.
 hl.bind("SUPER + Q", hl.dsp.window.close())
 hl.bind("SUPER + F", hl.dsp.window.fullscreen({ action = "toggle" }))
