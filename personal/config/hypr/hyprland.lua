@@ -67,7 +67,7 @@ local function sticky_toggle()
     hl.dispatch(hl.dsp.window.pin({ window = w }))
   end
 end
-hl.bind("SUPER + P", sticky_toggle())
+hl.bind("SUPER + P", sticky_toggle)
 
 -- Multimedia and brightness keys (Plasma used to handle these).
 hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ +5%"))
