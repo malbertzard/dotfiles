@@ -2,7 +2,7 @@
 { pkgs, ... }:
 {
   imports = [
-    ../../features/application/opencode.nix
+    ../../features/application/ai/opencode.nix
   ];
 
   home.packages = with pkgs; [

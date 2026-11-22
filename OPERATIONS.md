@@ -172,7 +172,7 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
   every workspace (for example Firefox on two screens). Press it again on that
   window to unpin and tile it again.
 - `SUPER + Return` opens WezTerm. Its full config is generated from Nix in
-  `personal/home/features/application/wezterm.nix` (simple settings as Nix
+  `personal/home/features/application/terminal/wezterm.nix` (simple settings as Nix
   attributes, keybindings as Lua in `extraConfig`). `yazi` is configured in the
   shared `tools.nix`; `zathura` is enabled in `desktop-minimal`.
 - The desktop stack is stable C/C++ tools: `waybar` (bar, config in
@@ -241,7 +241,7 @@ For the encrypted/impermanence guest use the `test-hypr-disko` command above; `t
 `opencode` (CLI) and `opencode-desktop` (GUI) are installed by the `ai` flavor
 from nixpkgs. Run `opencode-desktop` after a rebuild; no AppImage download or
 `appimage-run` is needed. Its config is generated from
-`personal/home/features/application/opencode.nix` into
+`personal/home/features/application/ai/opencode.nix` into
 `~/.config/opencode/opencode.jsonc`.
 
 nixpkgs' launcher passes a broken `${NIXOS_OZONE_WL:+...}` argument to Electron,
@@ -272,7 +272,7 @@ Plain `nix run nixpkgs#opencode-desktop` still has the bug.
 ## VSCodium
 
 `programs.vscodium` replaces VS Code. Extensions are declared in
-`personal/home/features/application/vscodium.nix` and come from
+`personal/home/features/application/editors/vscodium.nix` and come from
 `pkgs.vscode-extensions`, so no overlay is needed. Add extensions there and
 rebuild Home Manager; do not install them from the marketplace at runtime.
 

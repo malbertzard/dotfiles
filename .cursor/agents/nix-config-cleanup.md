@@ -49,7 +49,7 @@ Move into a new feature when a block is:
 
 ### Desktop (Hyprland)
 - System: Hyprland, hyprlock/hypridle, SDDM → `devices/nixos/flavors/hyprland`.
-- User session config: `personal/config/hypr/` → deployed by `personal/home/features/application/hyprland.nix`.
+- User session config: `personal/config/hypr/` → deployed by `personal/home/features/application/desktop/hyprland.nix`.
 - User: fonts, terminals, editors, browsers → `personal/home/features/...` + desktop/workstation flavors.
 - Prefer declarative HM/NixOS options over imperative `~/.config` copies when a module exists.
 - When adding a desktop flake or module: pin it in `devices/flake.nix` (system) and/or `personal/flake.nix` (user), `follows` nixpkgs/home-manager where sane, export via existing module wiring—do not bypass the facade.

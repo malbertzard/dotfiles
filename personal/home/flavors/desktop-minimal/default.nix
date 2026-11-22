@@ -4,7 +4,7 @@
     ../minimal
     ../../features/fonts
     ../../features/cli/editors.nix
-    ../../features/application/wezterm.nix
+    ../../features/application/terminal/wezterm.nix
   ];
 
   # PDF viewer; yazi lives in the shared CLI tools module.

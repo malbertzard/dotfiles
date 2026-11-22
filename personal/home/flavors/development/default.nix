@@ -1,12 +1,12 @@
 { ... }:
 {
   imports = [
-    ../../features/application/emacs.nix
-    ../../features/application/agent-tools.nix
-    ../../features/application/agent-kit.nix
-    ../../features/application/agent-circus.nix
-    ../../features/application/vscodium.nix
-    ../../features/application/dev-apps.nix
+    ../../features/application/editors/emacs.nix
+    ../../features/application/agents/agent-tools.nix
+    ../../features/application/agents/agent-kit.nix
+    ../../features/application/agents/agent-circus.nix
+    ../../features/application/editors/vscodium.nix
+    ../../features/application/development/dev-apps.nix
 
     ../../features/development/languages.nix
     ../../features/development/devops.nix

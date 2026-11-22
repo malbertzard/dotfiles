@@ -13,6 +13,6 @@ in
 {
   imports = base ++ [
     # Hyprland user config (system side: devices/nixos/flavors/hyprland).
-    ../../home/features/application/hyprland.nix
+    ../../home/features/application/desktop/hyprland.nix
   ];
 }

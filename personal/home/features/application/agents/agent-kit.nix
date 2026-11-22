@@ -1,7 +1,7 @@
 # Shared agent instructions and skills under ~/.agents for all agents.
 { pkgs, config, ... }:
 let
-  agents = ../../../config/agents;
+  agents = ../../../../config/agents;
   skills = pkgs.symlinkJoin {
     name = "agent-skills";
     paths = [
