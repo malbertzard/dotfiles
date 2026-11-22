@@ -45,7 +45,7 @@ for i = 1, 9 do
 end
 
 -- Apps, launcher, screenshots, clipboard.
-hl.bind("SUPER + Return", hl.dsp.exec_cmd("ghostty"))
+hl.bind("SUPER + Return", hl.dsp.exec_cmd("wezterm"))
 hl.bind("SUPER + D", hl.dsp.exec_cmd("wofi --show drun"))
 hl.bind("SUPER + R", hl.dsp.reload_config())
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
