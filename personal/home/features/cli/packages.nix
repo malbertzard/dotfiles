@@ -10,6 +10,13 @@
     tree
     ncdu
     bottom
+    # Rust replacements for core Unix tools.
+    fd
+    bat
+    eza
+    zoxide
+    duf
+    tealdeer
   ] ++ lib.optionals stdenv.hostPlatform.isLinux [
     inetutils
     tcpdump

@@ -131,6 +131,11 @@ The `cli` feature also installs Nix helpers: `nix-search`, `nix-locate` (from
 `nix-fast-build`, `deadnix`, `statix` and `nix-update`. Run `nix-index` once to
 build its database before using `nix-locate`.
 
+The shared CLI list also installs Rust replacements for common Unix tools:
+`fd`, `bat`, `eza`, `zoxide`, `duf` and `tealdeer` (`tldr`). `~/.bashrc` aliases
+`ls`/`ll`/`la` to `eza`, `cat` to `bat`, `df` to `duf`, and initialises `zoxide`
+(`z`). Git diffs use `delta` through the `programs.delta` module.
+
 Builds stay on the overlay commits recorded in `flake.lock`. Run
 `scripts/update-overlays.sh` only when you want to move them; it updates
 `emacs-overlay` and `rust-overlay` in the root, personal and device locks in one

@@ -80,10 +80,13 @@ if [ -x /usr/bin/dircolors ]; then
     alias egrep='egrep --color=auto'
 fi
 
-alias ll='ls -alF'
-alias la='ls -A'
-alias l='ls -CF'
+alias ll='eza -la'
+alias la='eza -a'
+alias l='eza'
 alias c='clear'
+alias cat='bat'
+alias df='duf'
+eval "$(zoxide init bash)"
 
 if [ -f ~/.bash_aliases ]; then
     . ~/.bash_aliases
