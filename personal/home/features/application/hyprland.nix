@@ -12,9 +12,6 @@
     wl-clipboard
     ghostty # SUPER + Return; not part of desktop-minimal on the test VM
     nwg-displays # GUI to re-arrange monitors and save Lua rules
-    ironbar # Rust status bar, started with its built-in desktop config
-    awww # Rust wallpaper daemon; set a solid colour, no image file needed
-    satty # Rust screenshot annotation fallback
   ];
 
   xdg.configFile."hypr/hyprland.lua".source = ../../../config/hypr/hyprland.lua;
