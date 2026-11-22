@@ -176,6 +176,19 @@ nix run -L '.#nixosConfigurations.nixos-vm.config.system.build.vmWithDisko'
 - Hibernate smoke test: `touch ~/hiber-marker && sync && systemctl hibernate`,
   reboot the guest, unlock again, and check the marker is still there.
 
+## Hyprland + impermanence VM
+
+For testing desktop changes against disko, dual LUKS and root rollback together:
+
+```bash
+nix run -L '.#nixosConfigurations.hyprland-impermanence-vm.config.system.build.vmWithDisko'
+```
+
+Unlock `cryptsystem` and `crypthome` with `disko`. It boots into the Hyprland
+session as `malbertzard`. The qcow lives in `./.nixos-vm/` and survives QEMU
+restarts; delete that directory to reset. The root subvolume rolls back on each
+cold boot, while `/home` lives in the separate LUKS volume.
+
 ## Hyprland test VM
 
 Use this before switching the laptop after a desktop change. It is a throwaway
