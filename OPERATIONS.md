@@ -206,7 +206,9 @@ For the encrypted/impermanence guest use the `test-minimal-disko` command above 
 
 ## OpenCode
 
-`opencode` is installed by the `ai` flavor. Its config is generated from
+`opencode` (CLI) and `opencode-desktop` (GUI) are installed by the `ai` flavor
+from nixpkgs. Run `opencode-desktop` after a rebuild; no AppImage download or
+`appimage-run` is needed. Its config is generated from
 `personal/home/features/application/opencode.nix` into
 `~/.config/opencode/opencode.jsonc`.
 

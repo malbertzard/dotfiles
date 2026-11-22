@@ -10,5 +10,6 @@
     cursor-cli
     ollama
     opencode
+    opencode-desktop
   ];
 }
