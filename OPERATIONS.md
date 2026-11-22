@@ -131,7 +131,10 @@ The `cli` feature also installs Nix helpers: `nix-search`, `nix-locate` (from
 `nix-fast-build`, `deadnix`, `statix` and `nix-update`. Run `nix-index` once to
 build its database before using `nix-locate`.
 
-The shared CLI list also installs Rust replacements for common Unix tools:
+All CLI packages and the `yazi` module live in
+`personal/home/features/cli/tools.nix`, imported by the `minimal` flavor, so
+every setup (including `development` and `workstation`) gets them. The shared
+list also installs Rust replacements for common Unix tools:
 `fd`, `bat`, `eza`, `zoxide`, `duf` and `tealdeer` (`tldr`). `~/.bashrc` aliases
 `ls`/`ll`/`la` to `eza`, `cat` to `bat`, `df` to `duf`, and initialises `zoxide`
 (`z`). Git diffs use `delta` through the `programs.delta` module.
@@ -168,10 +171,10 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
 - `SUPER + P` makes the active window float and pin it, so it stays visible on
   every workspace (for example Firefox on two screens). Press it again on that
   window to unpin and tile it again.
-- `SUPER + Return` opens WezTerm (Lua config in `personal/config/wezterm/`).
-  `yazi` is the terminal file manager and `zathura` the PDF viewer; both are
-  enabled through Home Manager modules in the `desktop-minimal` flavor, so
-  their settings live in Nix.
+- `SUPER + Return` opens WezTerm. Its full config is generated from Nix in
+  `personal/home/features/application/wezterm.nix` (simple settings as Nix
+  attributes, keybindings as Lua in `extraConfig`). `yazi` is configured in the
+  shared `tools.nix`; `zathura` is enabled in `desktop-minimal`.
 - The desktop stack is stable C/C++ tools: `waybar` (bar, config in
   `personal/config/hypr/waybar/`), `hyprpaper` (wallpaper from
   `personal/config/hypr/wallpaper.png`), `pavucontrol` (audio mixer),
