@@ -28,15 +28,15 @@ nix flake update devices
 
 # QEMU guest (disko + dual LUKS + LVM swap + impermanence).
 # First run builds a qcow (slow); unlock passphrase for both LUKS: disko
-# Disk state persists in ./.nixos-vm/ (override with NIXOS_VM_STATE=...)
+# Disk state persists in ./.nixos-vm/<hostname>/ (override with NIXOS_VM_STATE=...)
 nix run -L '.#nixosConfigurations.test-minimal-disko.config.system.build.vmWithDisko'
 
-# Hibernate smoke test (same .nixos-vm disk):
+# Hibernate smoke test (same .nixos-vm/<hostname> disk):
 #   1. Boot, unlock cryptsystem + crypthome (passphrase: disko)
 #   2. touch ~/hiber-marker && sync && systemctl hibernate
 #   3. Re-run the same nix run command
 #   4. Unlock again; ~/hiber-marker should still exist (session resumed)
-# Reset guest disk: rm -rf .nixos-vm
+# Reset guest disk: rm -rf .nixos-vm/<hostname>
 ```
 
 

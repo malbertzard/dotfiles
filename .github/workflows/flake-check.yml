@@ -30,6 +30,8 @@ jobs:
           nix eval --raw '.#homeConfigurations.malbertzard@private-nixos-host.config.xdg.configFile."hypr/hyprpaper.conf".text' > /tmp/hyprpaper.conf
           grep -q 'wallpaper {' /tmp/hyprpaper.conf
           ! grep -q 'preload' /tmp/hyprpaper.conf
+          nix eval --raw '.#homeConfigurations.malbertzard@private-nixos-host.config.xdg.configFile."wezterm/wezterm.lua".text' > /tmp/wezterm.lua
+          nix develop .#default --command luac -p /tmp/wezterm.lua
       - run: nix flake check --no-build --all-systems
         if: github.event_name == 'push'
       - run: nix flake check --print-build-logs

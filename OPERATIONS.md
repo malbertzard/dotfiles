@@ -126,18 +126,15 @@ nix flake update personal                      # one child, then propagate from 
 ./scripts/update-overlays.sh                   # pull newest overlays into all three locks
 ```
 
-The `cli` feature also installs Nix helpers: `nix-search`, `nix-locate` (from
-`nix-index`), `nix-diff`, `nix-tree`, `nom` (`nix-output-monitor`),
-`nix-fast-build`, `deadnix`, `statix` and `nix-update`. Run `nix-index` once to
-build its database before using `nix-locate`.
-
-All CLI packages and the `yazi` module live in
-`personal/home/features/cli/tools.nix`, imported by the `minimal` flavor, so
-every setup (including `development` and `workstation`) gets them. The shared
-list also installs Rust replacements for common Unix tools:
-`fd`, `bat`, `eza`, `zoxide`, `duf` and `tealdeer` (`tldr`). `~/.bashrc` aliases
-`ls`/`ll`/`la` to `eza`, `cat` to `bat`, `df` to `duf`, and initialises `zoxide`
-(`z`). Git diffs use `delta` through the `programs.delta` module.
+All CLI packages live in `personal/home/features/cli/tools.nix`, imported by
+the `minimal` flavor, so every setup (including `development` and
+`workstation`) gets them: core tools, Nix helpers (`nix-search`, `nix-locate`
+from `nix-index`, `nix-diff`, `nix-tree`, `nom`, `nix-fast-build`, `deadnix`,
+`statix`, `nix-update`), Rust replacements (`fd`, `bat`, `eza`, `zoxide`, `duf`,
+`tealdeer`) and the `yazi` file manager. Run `nix-index` once before using
+`nix-locate`. `~/.bashrc` aliases `ls`/`ll`/`la` to `eza`, `cat` to `bat`,
+`df` to `duf`, and initialises `zoxide` (`z`). Git diffs use `delta` through
+the `programs.delta` module.
 
 Builds stay on the overlay commits recorded in `flake.lock`. Run
 `scripts/update-overlays.sh` only when you want to move them; it updates
@@ -204,7 +201,7 @@ nix run -L '.#nixosConfigurations.test-minimal-disko.config.system.build.vmWithD
 ```
 
 - Unlock both `cryptsystem` and `crypthome` with passphrase `disko`.
-- Disk state lives in `./.nixos-vm/`; delete that directory to reset.
+- Disk state lives in `./.nixos-vm/<hostname>/`; delete that directory to reset.
 - Hibernate smoke test: `touch ~/hiber-marker && sync && systemctl hibernate`,
   reboot the guest, unlock again, and check the marker is still there.
 
@@ -217,7 +214,7 @@ nix run -L '.#nixosConfigurations.test-hypr-disko.config.system.build.vmWithDisk
 ```
 
 Unlock `cryptsystem` and `crypthome` with `disko`. It boots into the Hyprland
-session as `malbertzard`. The qcow lives in `./.nixos-vm/` and survives QEMU
+session as `malbertzard`. The qcow lives in `./.nixos-vm/<hostname>/` and survives QEMU
 restarts; delete that directory to reset. The root subvolume rolls back on each
 cold boot, while `/home` lives in the separate LUKS volume.
 

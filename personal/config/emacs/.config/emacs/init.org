@@ -1546,7 +1546,7 @@ For host agents (e.g. Cursor), return PATH unchanged."
                   (error "Resolves to path outside of working directory: %s" path))))
              (t (error "Unexpected path outside of workspace folder: %s" path)))))))
 
-    ;; Under Nix, AI packages come from home/features/application/emacs.nix.
+    ;; Under Nix, AI packages come from home/features/application/editors/emacs.nix.
     ;; :ensure nil avoids leaf calling package.el for GitHub-only packages.
     (leaf agent-shell
       :ensure nil

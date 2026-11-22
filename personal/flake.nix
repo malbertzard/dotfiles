@@ -143,6 +143,7 @@
               ripgrep
               fzf
               nixfmt
+              lua
             ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
               hyprland
               hyprpaper
