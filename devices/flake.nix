@@ -62,9 +62,25 @@
               home-manager.extraSpecialArgs = {
                 inherit host personal;
               };
-              home-manager.users.${host.user} = {
-                imports = [ personal.homeManagerModules.${host.dir} ];
-              };
+              home-manager.users = lib.genAttrs (map (u: u.name) host.users) (
+                name:
+                let
+                  account = lib.findFirst (u: u.name == name) { } host.users;
+                in
+                {
+                  # Call the module with this user's profile so host extras stay.
+                  imports = [
+                    (personal.homeManagerModules.${host.dir} {
+                      profile = account.profile or null;
+                    })
+                  ];
+                  config.dotfiles = {
+                    user = name;
+                    inherit (host) arch hostname;
+                    gitSigning = name == host.user && (host.gitSigning or false);
+                  };
+                }
+              );
             }
           ]
           ++ lib.optional (host.hardware != null) nixos-hardware.nixosModules.${host.hardware};

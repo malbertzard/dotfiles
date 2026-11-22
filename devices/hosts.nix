@@ -1,10 +1,12 @@
 { personalHosts, personalUsers }:
 let
   inherit (personalUsers) accounts;
+  # Throwaway VM hash (passphrase: disko). Unchanged; shared by both VM guests.
+  vmHash = "$6$62Gl1clhGKlloGnF$1Viy6e6rZnezRDfLaR8de8CtNzLmsQVF3azQEMMRCWl0eCw.LRpUN6mBxBNoPjyjtAU7h.NQ9WbXfSnjpBgAQ0";
 in
 {
   nixos = personalHosts.nixos // {
-    rootHashedPassword = "$6$qA9iZh7fWxYfyrPm$PcI5OZ.zTdAw.Gtsyyk0k.zgBMDfH/BTrXx9x/YGRhFV3nP6dMJj1LN5ROTQczF1CtUhH6S67mf3fnEyMf7HN.";
+    rootHashedPassword = personalUsers.rootHashedPassword;
     hardware = "framework-13-7040-amd";
 
     users = [
@@ -16,7 +18,6 @@ in
           "wheel"
           "networkmanager"
           "docker"
-          "libvirtd"
         ];
       }
     ];
@@ -24,13 +25,49 @@ in
 
   # VM-only passwords (plaintext: disko) — keep real-host hashes in personal/users.nix.
   nixos-vm = personalHosts.nixos-vm // {
-    rootHashedPassword = "$6$62Gl1clhGKlloGnF$1Viy6e6rZnezRDfLaR8de8CtNzLmsQVF3azQEMMRCWl0eCw.LRpUN6mBxBNoPjyjtAU7h.NQ9WbXfSnjpBgAQ0";
+    rootHashedPassword = vmHash;
     hardware = null;
 
     users = [
       {
         name = personalHosts.nixos-vm.user;
-        hashedPassword = "$6$62Gl1clhGKlloGnF$1Viy6e6rZnezRDfLaR8de8CtNzLmsQVF3azQEMMRCWl0eCw.LRpUN6mBxBNoPjyjtAU7h.NQ9WbXfSnjpBgAQ0";
+        hashedPassword = vmHash;
+        uid = 1000;
+        extraGroups = [
+          "wheel"
+          "networkmanager"
+        ];
+      }
+    ];
+  };
+
+  # GUI guest with disko + LUKS + impermanence. Throwaway passwords (disko).
+  hyprland-impermanence-vm = personalHosts.hyprland-impermanence-vm // {
+    rootHashedPassword = vmHash;
+    hardware = null;
+
+    users = [
+      {
+        name = personalHosts.hyprland-impermanence-vm.user;
+        hashedPassword = vmHash;
+        uid = 1000;
+        extraGroups = [
+          "wheel"
+          "networkmanager"
+        ];
+      }
+    ];
+  };
+
+  # Throwaway desktop VM for testing Hyprland changes without switching the laptop.
+  hyprland-vm = personalHosts.hyprland-vm // {
+    rootHashedPassword = vmHash;
+    hardware = null;
+
+    users = [
+      {
+        name = personalHosts.hyprland-vm.user;
+        hashedPassword = vmHash;
         uid = 1000;
         extraGroups = [
           "wheel"
