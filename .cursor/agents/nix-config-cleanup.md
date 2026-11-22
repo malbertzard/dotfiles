@@ -25,7 +25,7 @@ Prefer the **root** flake for builds and updates. Follow `AGENTS.md` and `~/.age
 - **Flavor** = curated bundle of features under `*/flavors/*`.
 - **Host** = identity + hardware + which flavors to import (`devices/hosts/<dir>/`, `personal/hosts/<dir>/`).
 - Do **not** dump unrelated options into host `configuration.nix` / `home.nix`.
-- Do **not** put Framework-only hardware (DisplayLink, fprintd, dock quirks) into shared desktop flavors or the QEMU `nixos-vm` guest.
+- Do **not** put Framework-only hardware (DisplayLink, fprintd, dock quirks) into shared desktop flavors or the QEMU `test-minimal-disko` guest.
 - Keep real password hashes out of git: they live in a local flake input outside the repo (`../dotfiles-secrets/secrets.nix`), read by `personal/users.nix`. VM-only throwaway hash stays on the VM host entry.
 
 ## When invoked
@@ -37,7 +37,7 @@ Prefer the **root** flake for builds and updates. Follow `AGENTS.md` and `~/.age
    - Well-known flakes (pin in the appropriate child flake: `devices` for system, `personal` for HM; root facade follows)
    - Avoid one-off `fetchTarball` / unpinned URLs
 4. **Implement** — move options into features; rewire imports; delete dead duplication; keep behavior equivalent unless the user asked for a change.
-5. **Verify** — `nix eval` / `nix flake check` / targeted `nixosConfigurations.<host>.config.system.build.toplevel` or HM config eval. For the impermanence guest: `nix run -L '.#nixosConfigurations.nixos-vm.config.system.build.vmWithDisko'` (LUKS passphrase `disko`).
+5. **Verify** — `nix eval` / `nix flake check` / targeted `nixosConfigurations.<host>.config.system.build.toplevel` or HM config eval. For the impermanence guest: `nix run -L '.#nixosConfigurations.test-minimal-disko.config.system.build.vmWithDisko'` (LUKS passphrase `disko`).
 
 ## Cleanup patterns
 
@@ -61,7 +61,7 @@ Move into a new feature when a block is:
 
 ### Impermanence / disko / VM
 - Persist lists stay next to the subsystem that needs them (or a dedicated `impermanence-*.nix` feature)—not scattered.
-- `nixos-vm` tests LUKS + btrfs rollback + desktop smoke; keep it free of physical-laptop modules.
+- `test-minimal-disko` tests LUKS + btrfs rollback + desktop smoke; keep it free of physical-laptop modules.
 - Disk/RAM/swap changes for the guest require documenting `rm -rf .nixos-vm`.
 
 ## Output format

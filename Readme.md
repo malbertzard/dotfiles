@@ -8,8 +8,8 @@ Monorepo with two flakes behind a root facade (prefer the root flake):
 
 ```bash
 # From repo root
-home-manager switch --flake .#malbertzard@debian
-sudo nixos-rebuild switch --flake .#nixos
+home-manager switch --flake .#malbertzard@work-minimal-host
+sudo nixos-rebuild switch --flake .#private-nixos-host
 nix flake check
 ```
 
@@ -27,7 +27,7 @@ Working inside a child (`cd personal` / `cd devices`) is fine for isolated build
 
 ## Adding a host
 
-**Home Manager only** (`debian`, `pop-os`, …):
+**Home Manager only** (`work-minimal-host`, `work-linux-host`, …):
 
 1. Add an entry to [`personal/hosts.nix`](personal/hosts.nix) (`hostname`, `dir`, `arch`, `user`).
 2. Either give the host `accounts` with a `profile` from `personal/home/profiles/`, or add `personal/hosts/<dir>/home.nix` that imports `home/base.nix` plus flavors (and any host-only extras). Profiles replace the flavor list; host files keep their extras.
@@ -49,7 +49,7 @@ Host / flavor / feature:
 ## NixOS
 
 ```bash
-sudo nixos-rebuild switch --flake .#nixos
+sudo nixos-rebuild switch --flake .#private-nixos-host
 ```
 
 Normal-user and root password hashes live in a local flake input at `../dotfiles-secrets/secrets.nix` (template: [`personal/secrets.example.nix`](personal/secrets.example.nix)), outside this repo. [`personal/users.nix`](personal/users.nix) reads them. Each NixOS host in [`devices/hosts.nix`](devices/hosts.nix) imports the accounts into a `users` list and sets `extraGroups` / `uid` per device. The throwaway VM hash stays in `devices/hosts.nix`.
@@ -62,14 +62,14 @@ mkpasswd -m sha-512   # paste into ../dotfiles-secrets/secrets.nix
 
 ```bash
 cd devices
-nix build -L .#nixosConfigurations.nixos.config.system.build.vm
+nix build -L .#nixosConfigurations.private-nixos-host.config.system.build.vm
 ./result/bin/run-nixos-vm
 ```
 
 ## Home Manager
 
 ```bash
-home-manager switch --flake .#malbertzard@debian
+home-manager switch --flake .#malbertzard@work-minimal-host
 ```
 
 ## Layout
@@ -85,6 +85,6 @@ Agent kit (constitution, rules, modes): [`personal/config/agents/`](personal/con
 
 Home Manager profiles (`private`, `work`, `minimal` and portable variants) are exported as `homeManagerModules.<name>` and can be imported by another flake. See [OPERATIONS.md](OPERATIONS.md).
 
-To set up Nix for your user on a new machine, run [`scripts/setup-nix.sh`](scripts/setup-nix.sh). It installs Nix, enables flakes and applies the current user's portable `<user>@generic-<arch>` Home Manager config.
+To set up Nix for your user on a new machine, run [`scripts/setup-nix.sh`](scripts/setup-nix.sh). It installs Nix, enables flakes and applies the current user's portable `<user>@private-linux-host` (or `private-minimal-host` / `private-mac-host`) Home Manager config.
 
 For passwords, rebuilds, the Hyprland session, the VM and impermanence, see [OPERATIONS.md](OPERATIONS.md).

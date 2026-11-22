@@ -26,14 +26,14 @@ cd ~/code/proj/dotfiles
 ```
 
 On NixOS, do not run the script's Home Manager step: the host's `nixos-rebuild`
-already manages it. Use `sudo nixos-rebuild switch --flake .#nixos`; the script
+already manages it. Use `sudo nixos-rebuild switch --flake .#private-nixos-host`; the script
 detects NixOS and exits with that message.
 
 The script detects the package manager (`apt`, `dnf`, `yum`, `pacman`, `zypper`,
 `apk`, `brew`) and installs the few tools the Nix installer needs. It then
 installs Nix in single-user mode, enables `nix-command flakes`, adds the Nix
 profile line to your shell files, and applies the current user's
-`<user>@generic-<arch>` config from this flake. That user needs an entry in
+`<user>@<host>` config (for example `private-linux-host`, `private-minimal-host` or `private-mac-host`) from this flake. That user needs an entry in
 `personal/hosts.nix`. On NixOS it skips installation because Nix is already
 there.
 
@@ -50,7 +50,7 @@ define two accounts: `malbertzard` uses the `private` profile and `work` uses
 the `work` profile. Switch between them with:
 
 ```bash
-home-manager switch --flake ~/code/proj/dotfiles#work@generic-linux
+home-manager switch --flake ~/code/proj/dotfiles#work@private-linux-host
 ```
 
 Profiles live in `personal/home/profiles/` and are exported as
@@ -101,8 +101,8 @@ chmod 600 ../dotfiles-secrets/secrets.nix
 
 | Account | Field in `../dotfiles-secrets/secrets.nix` | Then run |
 |---------|--------------------------------|----------|
-| `malbertzard` (all hosts) | `userHashedPassword` | `sudo nixos-rebuild switch --flake .#nixos` on NixOS, or `home-manager switch --flake .#malbertzard@debian` on other hosts |
-| `root` (Framework laptop) | `rootHashedPassword` | `sudo nixos-rebuild switch --flake .#nixos` |
+| `malbertzard` (all hosts) | `userHashedPassword` | `sudo nixos-rebuild switch --flake .#private-nixos-host` on NixOS, or `home-manager switch --flake .#malbertzard@work-minimal-host` on other hosts |
+| `root` (Framework laptop) | `rootHashedPassword` | `sudo nixos-rebuild switch --flake .#private-nixos-host` |
 | `root` + user (QEMU guests) | hardcoded throwaway `vmHash` in `devices/hosts.nix` | next VM start; passphrase is `disko` |
 
 Important: `users.mutableUsers = false` (`devices/nixos/features/system/users.nix`).
@@ -118,8 +118,8 @@ Never copy that secrets directory into the repo. Do not reuse these passwords el
 Always use the root flake.
 
 ```bash
-sudo nixos-rebuild switch --flake .#nixos      # NixOS laptop / VM host
-home-manager switch --flake .#malbertzard@debian  # Debian / Pop!_OS
+sudo nixos-rebuild switch --flake .#private-nixos-host      # NixOS laptop / VM host
+home-manager switch --flake .#malbertzard@work-minimal-host  # Home Manager-only host
 nix flake check                                # evaluate all checks
 nix flake update                               # all inputs
 nix flake update personal                      # one child, then propagate from root
@@ -137,7 +137,7 @@ Builds stay on the overlay commits recorded in `flake.lock`. Run
 go. Other inputs are left alone.
 
 Check a system build without switching first when changing a desktop or boot
-option: `sudo nixos-rebuild build --flake .#nixos`.
+option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
 
 ## Hyprland session
 
@@ -168,7 +168,7 @@ desktop change.
 ## QEMU guest (disko + LUKS + impermanence)
 
 ```bash
-nix run -L '.#nixosConfigurations.nixos-vm.config.system.build.vmWithDisko'
+nix run -L '.#nixosConfigurations.test-minimal-disko.config.system.build.vmWithDisko'
 ```
 
 - Unlock both `cryptsystem` and `crypthome` with passphrase `disko`.
@@ -181,7 +181,7 @@ nix run -L '.#nixosConfigurations.nixos-vm.config.system.build.vmWithDisko'
 For testing desktop changes against disko, dual LUKS and root rollback together:
 
 ```bash
-nix run -L '.#nixosConfigurations.hyprland-impermanence-vm.config.system.build.vmWithDisko'
+nix run -L '.#nixosConfigurations.test-hypr-disko.config.system.build.vmWithDisko'
 ```
 
 Unlock `cryptsystem` and `crypthome` with `disko`. It boots into the Hyprland
@@ -196,13 +196,13 @@ guest with the same Hyprland session, SDDM autologin and user config, but no
 disko, LUKS or persistence:
 
 ```bash
-nix run -L '.#nixosConfigurations.hyprland-vm.config.system.build.vm'
+nix run -L '.#nixosConfigurations.test-hypr-vm.config.system.build.vm'
 ```
 
 It boots straight into the Hyprland session as `malbertzard` (password `disko`
 if autologin fails). The guest state is not saved; quit QEMU to discard it.
 Edit `personal/config/hypr/`, run `nix flake check`, then start the VM again.
-For the encrypted/impermanence guest use the `nixos-vm` command above instead.
+For the encrypted/impermanence guest use the `test-minimal-disko` command above instead.
 
 ## OpenCode
 
