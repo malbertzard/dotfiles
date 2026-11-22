@@ -163,6 +163,11 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
 - `SUPER + P` makes the active window float and pin it, so it stays visible on
   every workspace (for example Firefox on two screens). Press it again on that
   window to unpin and tile it again.
+- The bar is `ironbar` (Rust), started with its built-in `desktop` config; there
+  is no local config file yet. The wallpaper is `awww` (Rust), set to a solid
+  `0x1a1b26` on start. Replace the `awww img` command in `hyprland.lua` with an
+  image path if you want a real wallpaper. `satty` is available for annotating
+  screenshots.
 - Lock with `SUPER + L`. Fingerprint needs `fprintd` (enabled by the framework
   hardware flavor) and a real enroll: `fprintd-enroll`.
 - If SDDM offers several sessions, pick `Hyprland`. If the session will not
