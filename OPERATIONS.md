@@ -215,7 +215,7 @@ nix run -L '.#nixosConfigurations.test-hypr-vm.config.system.build.vm'
 It boots straight into the Hyprland session as `malbertzard` (password `disko`
 if autologin fails). The guest state is not saved; quit QEMU to discard it.
 Edit `personal/config/hypr/`, run `nix flake check`, then start the VM again.
-For the encrypted/impermanence guest use the `test-minimal-disko` command above instead.
+For the encrypted/impermanence guest use the `test-hypr-disko` command above; `test-minimal-disko` is the headless variant.
 
 ## OpenCode
 

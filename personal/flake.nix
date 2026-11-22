@@ -98,7 +98,7 @@
       homeManagerModules =
         (lib.mapAttrs' (
           _: host: lib.nameValuePair host.dir (import ./hosts/${host.dir}/home.nix)
-        ) (lib.filterAttrs (_: host: host.dir != "generic") hosts))
+        ) (lib.filterAttrs (_: host: builtins.pathExists ./hosts/${host.dir}/home.nix) hosts))
         // (lib.mapAttrs' (name: path: lib.nameValuePair name (import path)) profiles);
 
       inherit homeConfigurations;

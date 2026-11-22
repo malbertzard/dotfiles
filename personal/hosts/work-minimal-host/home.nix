@@ -3,16 +3,8 @@
   imports = [
     (
       if profile == null
-      then ../../home/base.nix
+      then ../../home/profiles/minimal.nix
       else ../../home/profiles/${profile}.nix
     )
-  ] ++ (
-    if profile == null
-    then [
-      ../../home/flavors/desktop-minimal
-      ../../home/flavors/development
-      ../../home/flavors/workstation
-    ]
-    else [ ]
-  );
+  ];
 }
