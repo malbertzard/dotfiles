@@ -23,6 +23,13 @@ jobs:
           # The runner's file differs from the committed lock; refresh it.
           nix flake update personal/secrets
       - run: bash devices/tests/impermanence-rollback.sh
+      - name: Verify desktop configs
+        run: |
+          nix develop .#default --command hyprland \
+            --config "$PWD/personal/config/hypr/hyprland.lua" --verify-config
+          nix eval --raw '.#homeConfigurations.malbertzard@private-nixos-host.config.xdg.configFile."hypr/hyprpaper.conf".text' > /tmp/hyprpaper.conf
+          grep -q 'wallpaper {' /tmp/hyprpaper.conf
+          ! grep -q 'preload' /tmp/hyprpaper.conf
       - run: nix flake check --no-build --all-systems
         if: github.event_name == 'push'
       - run: nix flake check --print-build-logs
