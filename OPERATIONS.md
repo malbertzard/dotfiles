@@ -169,10 +169,12 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
   every workspace (for example Firefox on two screens). Press it again on that
   window to unpin and tile it again.
 - The desktop stack is stable C/C++ tools: `waybar` (bar, config in
-  `personal/config/hypr/waybar/`), `hyprpaper` (generated gradient wallpaper),
-  `pavucontrol` (audio mixer), `nm-applet` (network), a polkit GNOME agent, and
-  `grim` + `slurp` for scripted screenshots. They start from `hyprland.start`
-  in `hyprland.lua`; edit the config files there and reload with `SUPER + R`.
+  `personal/config/hypr/waybar/`), `hyprpaper` (wallpaper from
+  `personal/config/hypr/wallpaper.png`), `pavucontrol` (audio mixer),
+  `nm-applet` (network) and a polkit GNOME agent. Screenshots use `hyprshot`.
+  They start from `hyprland.start` in `hyprland.lua`; edit the config files
+  there and reload with `SUPER + R`. Replace the PNG in the repo to change the
+  wallpaper.
 - Lock with `SUPER + L`. Fingerprint needs `fprintd` (enabled by the framework
   hardware flavor) and a real enroll: `fprintd-enroll`.
 - If SDDM offers several sessions, pick `Hyprland`. If the session will not

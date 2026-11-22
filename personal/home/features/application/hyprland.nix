@@ -1,14 +1,7 @@
 # User config for the Hyprland session. System wiring lives in
 # devices/nixos/flavors/hyprland.
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 let
-  # Stable, generated gradient so hyprpaper needs no image file in the repo.
-  wallpaper = pkgs.runCommand "hyprland-wallpaper.png" {
-    nativeBuildInputs = [ pkgs.imagemagick ];
-  } ''
-    magick -size 1920x1080 gradient:'#1a1b26-#2a2e45' $out
-  '';
-
   # polkit-gnome installs its agent outside bin/; give it a stable command name.
   polkitAgent = pkgs.writeShellScriptBin "polkit-agent" ''
     exec ${pkgs.polkit_gnome}/libexec/polkit-gnome-authentication-agent-1
@@ -16,11 +9,8 @@ let
 in
 {
   home.packages = with pkgs; [
-    wofi # app launcher
-    rofi # alternative launcher
-    hyprshot # screenshots
-    grim # scripted screenshots
-    slurp # region selection for grim
+    wofi # launcher (SUPER + D, also the cliphist picker)
+    hyprshot # screenshots (Print)
     mako # notifications
     pavucontrol # audio device and per-app mixer
     networkmanagerapplet # nm-applet
@@ -39,9 +29,10 @@ in
   xdg.configFile."hypr/hyprlock.conf".source = ../../../config/hypr/hyprlock.conf;
   xdg.configFile."hypr/hypridle.conf".source = ../../../config/hypr/hypridle.conf;
   xdg.configFile."hypr/waybar".source = ../../../config/hypr/waybar;
+  xdg.configFile."hypr/wallpaper.png".source = ../../../config/hypr/wallpaper.png;
   xdg.configFile."hypr/hyprpaper.conf".text = ''
-    preload = ${wallpaper}
-    wallpaper = ,${wallpaper}
+    preload = ${config.xdg.configHome}/hypr/wallpaper.png
+    wallpaper = ,${config.xdg.configHome}/hypr/wallpaper.png
     splash = false
   '';
 }
