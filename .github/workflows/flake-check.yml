@@ -1,0 +1,29 @@
+name: flake check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: Provide the local secrets input for evaluation
+        run: |
+          sudo mkdir -p /home/malbertzard/code/proj/dotfiles-secrets
+          sudo chown -R "$(id -un)" /home/malbertzard
+          hash=$(grep -o '\$6\$[^"]*' devices/hosts.nix | head -1)
+          printf '{ userHashedPassword = "%s"; rootHashedPassword = "%s"; }\n' \
+            "$hash" "$hash" > /home/malbertzard/code/proj/dotfiles-secrets/secrets.nix
+          # The runner's file differs from the committed lock; refresh it.
+          nix flake update personal/secrets
+      - run: bash devices/tests/impermanence-rollback.sh
+      - run: nix flake check --no-build --all-systems
+        if: github.event_name == 'push'
+      - run: nix flake check --print-build-logs
+        if: github.event_name == 'pull_request'
