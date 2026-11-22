@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Install Nix for this user, then apply the dotfiles flake.
+# Usage: setup-nix.sh [--nix-only]
+set -euo pipefail
+
+FLAKE="${NIX_FLAKE:-$(cd "$(dirname "$0")/.." && pwd)}"
+WITH_HOME=1
+[ "${1:-}" = "--nix-only" ] && WITH_HOME=0
+
+if [ -e /etc/NIXOS ]; then
+  echo "This is NixOS. Use: sudo nixos-rebuild switch --flake $FLAKE#nixos" >&2
+  exit 0
+fi
+
+case "$(uname -s):$(uname -m)" in
+  Linux:x86_64)           HOST=generic-linux ;;
+  Linux:aarch64|Linux:arm64) HOST=generic-linux-aarch64 ;;
+  Darwin:arm64|Darwin:aarch64) HOST=generic-macos ;;
+  Darwin:x86_64)
+    echo "Pinned nixpkgs has dropped x86_64-darwin; use an Apple Silicon Mac or Linux." >&2
+    exit 1
+    ;;
+  *)
+    echo "Unsupported system: $(uname -s) $(uname -m)" >&2
+    exit 1
+    ;;
+esac
+
+if command -v nix >/dev/null 2>&1; then
+  echo "Nix is already installed: $(nix --version)"
+else
+  # Install only the deps the installer needs, using whichever package manager exists.
+  missing=()
+  for cmd in curl xz tar bzip2 gzip; do
+    command -v "$cmd" >/dev/null 2>&1 || missing+=("$cmd")
+  done
+  if [ "${#missing[@]}" -gt 0 ]; then
+    echo "Installing prerequisites: ${missing[*]}"
+    if command -v apt-get >/dev/null 2>&1; then
+      sudo apt-get update && sudo apt-get install -y curl xz-utils bzip2 gzip tar git
+    elif command -v dnf >/dev/null 2>&1; then
+      sudo dnf install -y curl xz bzip2 gzip tar git
+    elif command -v yum >/dev/null 2>&1; then
+      sudo yum install -y curl xz bzip2 gzip tar git
+    elif command -v pacman >/dev/null 2>&1; then
+      sudo pacman -S --noconfirm curl xz bzip2 gzip tar git
+    elif command -v zypper >/dev/null 2>&1; then
+      sudo zypper --non-interactive install curl xz bzip2 gzip tar git
+    elif command -v apk >/dev/null 2>&1; then
+      sudo apk add curl xz bzip2 gzip tar git
+    elif command -v brew >/dev/null 2>&1; then
+      brew install curl xz bzip2 git
+    else
+      echo "No known package manager. Install curl, xz, tar, bzip2 and gzip, then rerun." >&2
+      exit 1
+    fi
+  fi
+
+  echo "Installing Nix in single-user mode (no daemon)..."
+  INSTALLER=$(mktemp)
+  curl -fL https://nixos.org/nix/install -o "$INSTALLER"
+  sh "$INSTALLER" --no-daemon
+  rm -f "$INSTALLER"
+fi
+
+export PATH="$HOME/.nix-profile/bin:$PATH"
+
+mkdir -p "$HOME/.config/nix"
+CONF="$HOME/.config/nix/nix.conf"
+grep -q '^experimental-features' "$CONF" 2>/dev/null || printf 'experimental-features = nix-command flakes\n' >> "$CONF"
+
+# New shells pick up the profile; this shell gets the PATH export above.
+LINE='. "$HOME/.nix-profile/etc/profile.d/nix.sh"'
+for rc in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.zprofile"; do
+  [ -f "$rc" ] || continue
+  # Home Manager files are read-only symlinks into the store; never write to them.
+  if [ -L "$rc" ]; then
+    continue
+  fi
+  grep -Fq "$LINE" "$rc" || printf '\n%s\n' "$LINE" >> "$rc"
+done
+echo "If your shell does not load ~/.nix-profile, add this line yourself: $LINE"
+
+if [ "$WITH_HOME" -eq 1 ]; then
+  echo "Applying Home Manager configuration..."
+  ACCOUNT="${USER:-malbertzard}"
+  nix run "$FLAKE#home-manager" -- switch --flake "$FLAKE#$ACCOUNT@$HOST"
+fi
+
+echo "Done. Dev shell: nix develop $FLAKE#default"
