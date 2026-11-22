@@ -1,6 +1,6 @@
 # Hyprland on disko + dual LUKS + btrfs impermanence.
 # Boot: nix run -L '.#nixosConfigurations.test-hypr-disko.config.system.build.vmWithDisko'
-# Passphrase for both LUKS volumes: disko. Disk state is ./nixos-vm/.
+# Passphrase for both LUKS volumes: disko. Disk state is ./.nixos-vm/.
 {
   host,
   ...

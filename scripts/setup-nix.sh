@@ -8,7 +8,7 @@ WITH_HOME=1
 [ "${1:-}" = "--nix-only" ] && WITH_HOME=0
 
 if [ -e /etc/NIXOS ]; then
-  echo "This is NixOS. Use: sudo nixos-rebuild switch --flake $FLAKE#nixos" >&2
+  echo "This is NixOS. Use: sudo nixos-rebuild switch --flake $FLAKE#private-nixos-host" >&2
   exit 0
 fi
 
