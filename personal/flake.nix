@@ -108,10 +108,21 @@
         (import nixpkgs { inherit system; }).nixfmt
       );
 
-      # Used by scripts/setup-nix.sh: nix run FLAKE#home-manager
-      packages = lib.genAttrs systems (system: {
-        home-manager = home-manager.packages.${system}.home-manager;
-      });
+      # Used by scripts/setup-nix.sh and: nix run FLAKE#opencode-desktop
+      packages = lib.genAttrs systems (
+        system:
+        let
+          pkgs = import nixpkgs {
+            inherit system;
+            config.allowUnfree = true;
+            overlays = [ self.overlays.default ];
+          };
+        in
+        {
+          home-manager = home-manager.packages.${system}.home-manager;
+          opencode-desktop = pkgs.opencode-desktop;
+        }
+      );
 
       # nix develop FLAKE#default
       devShells = lib.genAttrs systems (

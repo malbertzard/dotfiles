@@ -212,6 +212,16 @@ from nixpkgs. Run `opencode-desktop` after a rebuild; no AppImage download or
 `personal/home/features/application/opencode.nix` into
 `~/.config/opencode/opencode.jsonc`.
 
+nixpkgs' launcher passes a broken `${NIXOS_OZONE_WL:+...}` argument to Electron,
+which opens a blank window. Our overlay replaces only that launcher, so use the
+flake package to get the fixed one:
+
+```bash
+nix run .#opencode-desktop          # first run downloads ~1 GB from cache.nixos.org
+```
+
+Plain `nix run nixpkgs#opencode-desktop` still has the bug.
+
 - The `@dietrichgebert/ponytail` plugin is enabled there; it supplies the
   ponytail skills and modes. The version is pinned to `@5.3.3` in the Nix file;
   bump it there, not in the generated config.
