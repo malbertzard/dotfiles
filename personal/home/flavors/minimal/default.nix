@@ -2,7 +2,7 @@
 {
   imports = [
     ../../features/cli/programs.nix
-    ../../features/cli/packages.nix
+    ../../features/cli/tools.nix
     ../../features/cli/git.nix
   ];
 

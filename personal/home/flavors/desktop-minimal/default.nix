@@ -7,7 +7,6 @@
     ../../features/application/wezterm.nix
   ];
 
-  # Lua-configured terminal file manager and PDF viewer, configured in Nix.
-  programs.yazi.enable = true;
+  # PDF viewer; yazi lives in the shared CLI tools module.
   programs.zathura.enable = true;
 }

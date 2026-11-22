@@ -9,7 +9,6 @@
     ../../features/application/dev-apps.nix
 
     ../../features/development/languages.nix
-    ../../features/cli/nix-tools.nix
     ../../features/development/devops.nix
 
     ../../features/development/perl/perl.nix
