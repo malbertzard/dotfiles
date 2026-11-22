@@ -2,10 +2,7 @@
 {
   time.timeZone = "Europe/Berlin";
 
-  services.xserver.xkb = {
-    layout = "de";
-    variant = "";
-  };
+  # Keyboard layout moved to the desktop session (personal/config/hypr/hyprland.lua).
 
   i18n.extraLocaleSettings = {
     LC_ADDRESS = "de_DE.UTF-8";

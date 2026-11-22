@@ -14,9 +14,9 @@
     boot.initrd.kernelModules = lib.mkForce [ ];
     boot.initrd.systemd.enable = lib.mkForce false;
 
-    # Skip graphical DisplayLink / SDDM for a headless multi-user smoke test.
+    # Skip graphical DisplayLink / SDDM / Hyprland for a headless smoke test.
     services.displayManager.sddm.enable = lib.mkForce false;
-    services.desktopManager.plasma6.enable = lib.mkForce false;
+    programs.hyprland.enable = lib.mkForce false;
     systemd.services.dlm.enable = lib.mkForce false;
   };
 }

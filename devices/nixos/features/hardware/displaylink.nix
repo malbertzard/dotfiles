@@ -7,12 +7,8 @@
     displaylink
   ];
 
-  services.xserver.videoDrivers = [
-    "displaylink"
-    "modesetting"
-  ];
-
-  # Start at boot (KDE/Wayland); udev also pulls this in when a 17e9 device appears.
+  # Start at boot on Wayland; udev also pulls this in when a 17e9 device appears.
+  # No services.xserver.videoDrivers: Hyprland does not use the X11 driver list.
   systemd.services.dlm.wantedBy = [ "multi-user.target" ];
 
   boot = {

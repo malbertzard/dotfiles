@@ -2,6 +2,7 @@
 { ... }:
 {
   imports = [
+    ../../features/hardware/kernel.nix
     ../../features/hardware/bluetooth.nix
     ../../features/hardware/fprintd.nix
     ../../features/hardware/cups.nix
