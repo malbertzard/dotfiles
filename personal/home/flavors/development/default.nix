@@ -7,7 +7,6 @@
     ../../features/application/agent-circus.nix
     ../../features/application/vscodium.nix
     ../../features/application/wezterm.nix
-    ../../features/application/ghostty.nix
     ../../features/application/dev-apps.nix
 
     ../../features/development/languages.nix
