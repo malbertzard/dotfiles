@@ -9,32 +9,17 @@ vim.opt.foldlevelstart = 99
 
 vim.o.foldtext = 'v:lua.CustomFoldText()'
 
--- Define the IndentLevel function
-function IndentLevel(lnum)
-  return vim.fn.indent(lnum) / vim.o.shiftwidth
-end
-
--- Define the NextNonBlankLine function
-function NextNonBlankLine(lnum)
-  local numlines = vim.fn.line('$')
-  local current = lnum + 1
-
-  while current <= numlines do
-    if vim.fn.getline(current):match('%S') then
-      return current
-    end
-    current = current + 1
-  end
-
-  return -2
-end
-
--- Define the CustomFoldText function
 function CustomFoldText()
   local fs = vim.v.foldstart
 
   while vim.fn.getline(fs):match('^%s*$') do
-    fs = vim.fn.nextnonblank(fs + 1)
+    local next = vim.fn.nextnonblank(fs + 1)
+    if next == 0 then
+      -- No non-blank line left; fall back to the fold start instead of looping.
+      fs = vim.v.foldstart
+      break
+    end
+    fs = next
   end
 
   local line
@@ -48,6 +33,6 @@ function CustomFoldText()
   local foldSize = 1 + vim.v.foldend - vim.v.foldstart
   local foldSizeStr = " " .. foldSize .. " lines "
   local foldLevelStr = string.rep("+--", vim.v.foldlevel)
-  local expansionString = string.rep(" ", w - vim.fn.strwidth(foldSizeStr .. line .. foldLevelStr))
+  local expansionString = string.rep(" ", math.max(0, w - vim.fn.strwidth(foldSizeStr .. line .. foldLevelStr)))
   return line .. expansionString .. foldSizeStr .. foldLevelStr
 end

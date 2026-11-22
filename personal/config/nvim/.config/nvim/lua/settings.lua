@@ -78,8 +78,12 @@ M.lsp_servers = {
 M.tools = {
     "glow",
 
-    -- Formatters
-    "stylua"
+    -- Formatters used by conform.nvim
+    "stylua",
+    "isort",
+    "black",
+    "prettierd",
+    "rustfmt",
 }
 
 -- enable greping in hidden files
@@ -139,7 +143,6 @@ M.icons = {
     diagnostics = {
         Error = " ",
         Hint = " ",
-        Information = " ",
         Info = " ",
         Question = " ",
         Warning = " ",

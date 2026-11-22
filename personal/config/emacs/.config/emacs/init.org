@@ -36,9 +36,7 @@
   - [[#terminal][Terminal]]
   - [[#compilation][Compilation]]
   - [[#helper][Helper]]
-    - [[#envrc][Envrc]]
   - [[#devops][DevOps]]
-    - [[#just][Just]]
   - [[#ai][AI]]
 - [[#langs][Langs]]
   - [[#web-mode][Web Mode]]
@@ -47,10 +45,6 @@
   - [[#markdown][Markdown]]
   - [[#nix][Nix]]
   - [[#org][Org]]
-    - [[#org-mode][Org Mode]]
-    - [[#babel][Babel]]
-    - [[#citations][Citations]]
-    - [[#latex-export][LaTeX export]]
   - [[#rust][Rust]]
   - [[#python][Python]]
   - [[#julia][Julia]]
@@ -63,7 +57,6 @@
   - [[#meow][Meow]]
   - [[#window--buffer-nav][Window / Buffer Nav]]
   - [[#development][Development]]
-    - [[#project][Project]]
   - [[#replacing-stuff][Replacing stuff]]
   - [[#hydra][Hydra]]
   - [[#search-stuff][Search Stuff]]
@@ -100,7 +93,7 @@
 
 * Helper Libary
 #+begin_src emacs-lisp
-            (defvar my/managed-buffer-last-buffer nil)
+            (defvar my/managed-buffer-last-buffers (make-hash-table :test 'equal))
 
             (defun my/tab-name ()
               (alist-get 'name (tab-bar--current-tab)))
@@ -114,13 +107,14 @@
                    (defun ,fn ()
                      (interactive)
                      (let* ((buf-name (my/managed-buffer-name ,name))
-                            (buf (get-buffer buf-name)))
+                            (buf (get-buffer buf-name))
+                            (last (gethash ,name my/managed-buffer-last-buffers)))
 
                        (if (and buf (eq (current-buffer) buf))
-                           (when my/managed-buffer-last-buffer
-                             (pop-to-buffer my/managed-buffer-last-buffer))
+                           (when last
+                             (pop-to-buffer last))
 
-                         (setq my/managed-buffer-last-buffer (current-buffer))
+                         (puthash ,name (current-buffer) my/managed-buffer-last-buffers)
 
                          (if buf
                              (pop-to-buffer buf)
@@ -178,16 +172,12 @@
       (find-file (my/agent-file "AGENTS.md")))
 #+end_src
 
-* Bootstrap
-#+begin_src emacs-lisp
-    ;;; -*- lexical-binding: t -*-
-    (setq lexical-binding t)
-#+end_src
 * Package Manager
 ** Leaf
 #+begin_src emacs-lisp
     (defvar my/use-nix-packages
-      (or (getenv "IN_NIX_SHELL")
+      (or (let ((nix-shell (getenv "IN_NIX_SHELL")))
+            (and nix-shell (not (string-empty-p nix-shell))))
           (file-in-directory-p invocation-directory "/nix/store"))
       "Non-nil when Emacs packages are provided by Nix.")
 
@@ -1086,111 +1076,111 @@ We want to use the same Configurations as out teammates
 ** Layout
 *** Display buffer alist
 #+begin_src emacs-lisp
-    (leaf emacs
-      :ensure nil
-      :custom
-      ((window-sides-slots . '(1 2 3 4))
-       (split-width-threshold . 0)
-       (split-height-threshold . nil)
-       (window-combination-resize . t)
-       (display-buffer-alist .
-            				 '(
-            				   ;; -----------------------------
-            				   ;; Bottom tool panel (shared)
-            				   ;; -----------------------------
+       (leaf emacs
+         :ensure nil
+         :custom
+         ((window-sides-slots . '(1 2 3 4))
+          (split-width-threshold . 0)
+          (split-height-threshold . nil)
+          (window-combination-resize . t)
+          (display-buffer-alist .
+               				 '(
+               				   ;; -----------------------------
+               				   ;; Bottom tool panel (shared)
+               				   ;; -----------------------------
 
-            				   ;; vterm
-            				   ("\\*vterm.*\\*"
-            					(display-buffer-reuse-window
-            					 display-buffer-in-side-window)
-            					(side . bottom)
-            					(window-height . 0.30)
-            					(slot . -1))
+               				   ;; vterm
+               				   ("\\*vterm.*\\*"
+               					(display-buffer-reuse-window
+               					 display-buffer-in-side-window)
+               					(side . bottom)
+               					(window-height . 0.30)
+               					(slot . -1))
 
-            				   ("\\*eshell.*\\*"
-            					(display-buffer-reuse-window
-            					 display-buffer-in-side-window)
-            					(side . bottom)
-            					(window-height . 0.30)
-            					(slot . 0))
+               				   ("\\*eshell.*\\*"
+               					(display-buffer-reuse-window
+               					 display-buffer-in-side-window)
+               					(side . bottom)
+               					(window-height . 0.30)
+               					(slot . 0))
 
-            				   ;; compilation
-            				   ("\\*compilation\\*"
-            					(display-buffer-reuse-window
-            					 display-buffer-in-side-window)
-            					(side . bottom)
-            					(window-height . 0.30)
-            					(slot . 0))
+               				   ;; compilation
+               				   ("\\*compilation\\*"
+               					(display-buffer-reuse-window
+               					 display-buffer-in-side-window)
+               					(side . bottom)
+               					(window-height . 0.30)
+               					(slot . 0))
 
-            				   ;; async shell commands
-            				   ("\\*Async Shell Command\\*"
-            					(display-buffer-reuse-window
-            					 display-buffer-in-side-window)
-            					(side . bottom)
-            					(window-height . 0.30)
-            					(slot . 1))
+               				   ;; async shell commands
+               				   ("\\*Async Shell Command\\*"
+               					(display-buffer-reuse-window
+               					 display-buffer-in-side-window)
+               					(side . bottom)
+               					(window-height . 0.30)
+               					(slot . 1))
 
-            				   ;; shell / ansi-term
-            				   ("\\*shell\\*"
-            					(display-buffer-reuse-window
-            					 display-buffer-in-side-window)
-            					(side . bottom)
-            					(window-height . 0.30)
-            					(slot . 2))
+               				   ;; shell / ansi-term
+               				   ("\\*shell\\*"
+               					(display-buffer-reuse-window
+               					 display-buffer-in-side-window)
+               					(side . bottom)
+               					(window-height . 0.30)
+               					(slot . 2))
 
-            				   ("\\*ansi-term\\*"
-            					(display-buffer-reuse-window
-            					 display-buffer-in-side-window)
-            					(side . bottom)
-            					(window-height . 0.30)
-            					(slot . 2))
+               				   ("\\*ansi-term\\*"
+               					(display-buffer-reuse-window
+               					 display-buffer-in-side-window)
+               					(side . bottom)
+               					(window-height . 0.30)
+               					(slot . 2))
 
-            				   ;; agent-shell (title-case or kebab-case buffer names)
-            				   ("\\(?:\\*\\)?\\(?:.*[Aa]gent.*@.*\\|agent-shell.*\\)"
-            					(display-buffer-reuse-window
-            					 display-buffer-in-side-window)
-            					(side . right)
-            					(window-width . 0.40)
-            					(slot . 1))
+               				   ;; agent-shell (title-case or kebab-case buffer names)
+               				   ("\\(?:\\*\\)?\\(?:.*[Aa]gent.*@.*\\|agent-shell.*\\)"
+               					(display-buffer-reuse-window
+               					 display-buffer-in-side-window)
+               					(side . right)
+               					(window-width . 0.40)
+               					(slot . 1))
 
-            				   ;; -----------------------------
-            				   ;; Left side tools
-            				   ;; -----------------------------
+               				   ;; -----------------------------
+               				   ;; Left side tools
+               				   ;; -----------------------------
 
-            				   ("\\*grep\\*"
-            					(display-buffer-in-side-window)
-            					(side . left)
-            					(window-width . 0.25))
+               				   ("\\*grep\\*"
+               					(display-buffer-in-side-window)
+               					(side . left)
+               					(window-width . 0.25))
 
-            				   ("\\*dired\\*"
-            					(display-buffer-reuse-window
-            					 display-buffer-in-side-window)
-            					(side . left)
-            					(window-width . 0.25))
+               				   ("\\*dired\\*"
+               					(display-buffer-reuse-window
+               					 display-buffer-in-side-window)
+               					(side . left)
+               					(window-width . 0.25))
 
-            				   ;; -----------------------------
-            				   ;; Right side help/info
-            				   ;; -----------------------------
+               				   ;; -----------------------------
+               				   ;; Right side help/info
+               				   ;; -----------------------------
 
-            				   ("\\*Help\\*"
-            					(display-buffer-in-side-window)
-            					(side . right)
-            					(window-width . 0.30))
+               				   ("\\*Help\\*"
+               					(display-buffer-in-side-window)
+               					(side . right)
+               					(window-width . 0.30))
 
-            				   ("\\*Messages\\*"
-            					(display-buffer-in-side-window)
-            					(side . right)
-            					(window-width . 0.20))
+               				   ("\\*Messages\\*"
+               					(display-buffer-in-side-window)
+               					(side . right)
+               					(window-width . 0.20))
 
-            				   ("\\*Apropos\\*"
-            					(display-buffer-in-side-window)
-            					(side . right)
-            					(window-width . 0.25))
+               				   ("\\*Apropos\\*"
+               					(display-buffer-in-side-window)
+               					(side . right)
+               					(window-width . 0.25))
 
-            				   ("\\*info\\*"
-            					(display-buffer-in-side-window)
-            					(side . right)
-            					(window-width . 0.35))))))
+               				   ("\\*info\\*"
+               					(display-buffer-in-side-window)
+               					(side . right)
+    (window-width . 0.35))))))
 
 #+end_src
 
@@ -1284,10 +1274,10 @@ In-Emacs notifications via =knockknock= (posframe + nerd-icons). Used by eshell
 #+begin_src emacs-lisp
     (defun eshell/alert-me (&rest args)
       "Run a command and notify via knockknock when it finishes."
+      (unless args (error "alert-me needs a command"))
       (let* ((cmd (string-join args " "))
     		 (buf (current-buffer))
-    		 (proc (start-process-shell-command
-    				"eshell-alert-me" buf cmd)))
+    		 (proc (apply #'start-process "eshell-alert-me" buf args)))
 
     	;; store metadata on the process (this is the key fix)
     	(process-put proc 'cmd cmd)
@@ -1503,7 +1493,7 @@ installed to =~/.agents/=. Open with =C-c A i= (=my/agent-open-instructions=).
 
 *** Agent Shell
 
-Sandbox Claude/Codex/OpenCode/Vibe via =agent-circus= (Docker). Cursor has no circus
+Sandbox Codex/OpenCode/Vibe via =agent-circus= (Docker). Cursor has no circus
 service yet, so it stays on the host. Prefer region/error context and smaller embeds
 to cut tokens; use =emacs-skills= (=/open=, =/dired=, =/describe=, …) and =lean-ctx=
 for focused reads instead of dumping whole trees into prompts.
@@ -1522,7 +1512,6 @@ for focused reads instead of dumping whole trees into prompts.
     (defun my/agent-shell--circus-service (identifier)
       "Return agent-circus service name for IDENTIFIER, or nil if unsupported."
       (pcase identifier
-        ('claude-code "claude-code")
         ('codex "codex")
         ('mistral-vibe "mistral-vibe")
         ('opencode "opencode")
@@ -1544,7 +1533,7 @@ For host agents (e.g. Cursor), return PATH unchanged."
              (service (and cfg (my/agent-shell--circus-service (map-elt cfg :identifier)))))
         (if (not service)
             path
-          (let ((cwd (agent-shell-cwd)))
+          (let ((cwd (file-name-as-directory (agent-shell-cwd))))
             (cond
              ((string-prefix-p cwd path)
               (string-replace cwd my/agent-shell-container-workspace path))

@@ -100,10 +100,6 @@ if ! shopt -oq posix; then
   fi
 fi
 
-PS1='\[\033[0;32m\]\[\033[0m\033[0;32m\]\u\[\033[0;36m\] @ \w\[\033[0;32m\] [$(git symbolic-ref HEAD --short 2> /dev/null)\[\033[0;32m\]]\[\033[0m\033[0;32m\] \$\[\033[0m\033[0;32m\]\[\033[0m\] '
-#PS1='\[\033[0;36m\]@ \w\[\033[0;32m\] [$(git symbolic-ref HEAD --short 2> /dev/null)\[\033[0;32m\]]\[\033[0m\033[0;32m\] \$\[\033[0m\033[0;32m\]\[\033[0m\] '
-
-# Key bindings, up/down arrow searches through history
 bind '"\e[A": history-search-backward'
 bind '"\e[B": history-search-forward'
 bind '"\eOA": history-search-backward'

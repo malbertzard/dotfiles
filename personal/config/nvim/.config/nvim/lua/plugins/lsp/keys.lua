@@ -4,7 +4,7 @@ M._keys = {
   { "<leader>lD", "<cmd>lua vim.lsp.buf.declaration()<cr>",   desc = "Goto Declaration" },
   { "<leader>ll", "<cmd>lua vim.diagnostic.open_float()<cr>", desc = "Line Diagnostics" },
   {
-    "<leader>lr",
+    "<leader>lR",
     function()
       require("inc_rename")
       return ":IncRename " .. vim.fn.expand("<cword>")
@@ -34,12 +34,15 @@ M._keys = {
 }
 
 function M.on_attach(client, buffer)
-  local opts = {}
-  for _, keys in pairs(M._keys) do
-    opts.has = nil
-    opts.silent = true
-    opts.buffer = buffer
-    vim.keymap.set(keys.mode or "n", keys[1], keys[2], opts)
+  for _, keys in ipairs(M._keys) do
+    if not keys.has or client.supports_method("textDocument/" .. keys.has) then
+      vim.keymap.set(keys.mode or "n", keys[1], keys[2], {
+        buffer = buffer,
+        silent = true,
+        expr = keys.expr or false,
+        desc = keys.desc,
+      })
+    end
   end
 end
 

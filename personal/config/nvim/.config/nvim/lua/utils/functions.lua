@@ -1,118 +1,4 @@
-local cmd = vim.cmd
-local fn = vim.fn
-
 local M = {}
-
--- Check if running on Darwin or Linux
-M.getOS = function()
-  local handle = io.popen("uname -s")
-  if handle == nil then
-    vim.notify("Error while opening handler", vim.log.levels.ERROR)
-    return
-  end
-  local uname = handle:read("*a")
-  handle:close()
-  uname = uname:gsub("%s+", "")
-  if uname == "Darwin" then
-    return "Darwin"
-  elseif uname == "Linux" then
-    return "Linux"
-  elseif package.config:sub(1, 1) == '\\' then
-    return "Windows"
-  else
-    return "Unknown"
-  end
-end
-
---- Check if the minimum Neovim version is satisfied
---- Expects only the minor version, e.g. "9" for 0.9.1
----@param version number
----@return boolean
-M.isNeovimVersionsatisfied = function(version)
-  return version <= tonumber(vim.version().minor)
-end
-
----checks if a command is available
----@param command string
----@return boolean
-M.isExecutableAvailable = function(command)
-  return vim.fn.executable(command) == 1
-end
-
-M.notify = function(message, level, title)
-  local notify_options = {
-    title = title,
-    timeout = 2000,
-  }
-  vim.api.nvim_notify(message, level, notify_options)
-end
-
--- Check if a variable is not empty nor nil
-M.isNotEmpty = function(s)
-  return s ~= nil and s ~= ""
-end
-
---- Check if path exists
-M.path_exists = function(path)
-  return vim.loop.fs_stat(path)
-end
-
--- toggle quickfixlist
-M.toggle_qf = function()
-  local windows = fn.getwininfo()
-  local qf_exists = false
-  for _, win in pairs(windows) do
-    if win["quickfix"] == 1 then
-      qf_exists = true
-    end
-  end
-  if qf_exists == true then
-    cmd("cclose")
-    return
-  end
-  if M.isNotEmpty(fn.getqflist()) then
-    cmd("copen")
-  end
-end
-
--- toggle colorcolumn
-M.toggle_colorcolumn = function()
-  local value = vim.api.nvim_get_option_value("colorcolumn", {})
-  if value == "" then
-    M.notify("Enable colocolumn", 1, "functions.lua")
-    vim.api.nvim_set_option_value("colorcolumn", "79", {})
-  else
-    M.notify("Disable colocolumn", 1, "functions.lua")
-    vim.api.nvim_set_option_value("colorcolumn", "", {})
-  end
-end
-
--- move over a closing element in insert mode
-M.escapePair = function()
-  local closers = { ")", "]", "}", ">", "'", '"', "`", "," }
-  local line = vim.api.nvim_get_current_line()
-  local row, col = unpack(vim.api.nvim_win_get_cursor(0))
-  local after = line:sub(col + 1, -1)
-  local closer_col = #after + 1
-  local closer_i = nil
-  for i, closer in ipairs(closers) do
-    local cur_index, _ = after:find(closer)
-    if cur_index and (cur_index < closer_col) then
-      closer_col = cur_index
-      closer_i = i
-    end
-  end
-  if closer_i then
-    vim.api.nvim_win_set_cursor(0, { row, col + closer_col })
-  else
-    vim.api.nvim_win_set_cursor(0, { row, col + 1 })
-  end
-end
-
-function M.map(mode, l, r, opts)
-  opts = opts or {}
-  vim.keymap.set(mode, l, r, opts)
-end
 
 ---@param on_attach fun(client, buffer)
 function M.on_attach(on_attach)
@@ -125,26 +11,14 @@ function M.on_attach(on_attach)
   })
 end
 
--- Define a list of languages for spell checking
 local spell_langs = { 'en', 'de' }
 
--- Function to switch between spell languages
 function M.switch_spell_lang()
   local current_lang = vim.api.nvim_get_option_value("spelllang", {})
-  -- Find the index of the current language in the list
-  local idx = vim.fn.index(spell_langs, current_lang)+1
-
-  -- Calculate the index for the next language
-  local next_idx = (idx + 1)
-  if (next_idx > #spell_langs) then
-    next_idx = next_idx - #spell_langs
-  end
-
-  -- Get the next language from the list
-  local next_lang = spell_langs[next_idx]
+  local idx = vim.fn.index(spell_langs, current_lang)
+  local next_lang = spell_langs[(idx + 1) % #spell_langs + 1]
 
   vim.api.nvim_set_option_value("spelllang", next_lang, {})
-
   vim.api.nvim_out_write('Spell checking language switched to ' .. next_lang .. '\n')
 end
 

@@ -27,7 +27,7 @@ vim.diagnostic.config {
             [vim.diagnostic.severity.ERROR] = settings.icons.diagnostics.Error,
             [vim.diagnostic.severity.WARN]  = settings.icons.diagnostics.Warn,
             [vim.diagnostic.severity.HINT]  = settings.icons.diagnostics.Hint,
-            [vim.diagnostic.severity.INFO]  = settings.icons.diagnostics.INFO,
+            [vim.diagnostic.severity.INFO]  = settings.icons.diagnostics.Info,
         }
     },
     underline = true,
@@ -36,11 +36,14 @@ vim.diagnostic.config {
 }
 
 for _, lsp in ipairs(settings.lsp_servers) do
-    nvim_lsp[lsp].setup({
-        capabilities = require('blink.cmp').get_lsp_capabilities(),
-        flags = { debounce_text_changes = 150 },
-        settings = {
-        },
-    })
-    ::continue::
+    local ok, err = pcall(function()
+        nvim_lsp[lsp].setup({
+            capabilities = require('blink.cmp').get_lsp_capabilities(),
+            flags = { debounce_text_changes = 150 },
+            settings = {},
+        })
+    end)
+    if not ok then
+        vim.notify("LSP setup failed for " .. lsp .. ": " .. tostring(err), vim.log.levels.WARN)
+    end
 end

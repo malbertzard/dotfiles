@@ -13,7 +13,6 @@ return {
             -- File search
             { "<leader>f",  "",                                                   desc = "+Find" },
             { "<leader>ff", function() Snacks.picker.git_files() end,             desc = "Project Files" },
-            { "<leader>ff", function() Snacks.picker.files() end,                 desc = "All Files" },
 
             -- Search
             { "<leader>s",  "",                                                   desc = "+Search" },
@@ -23,8 +22,8 @@ return {
 
             -- Git
             { "<leader>g",  "",                                                   desc = "+Git" },
-            { "<leader>gh", function() Snacks.picker.git_branches() end,          desc = "Undo" },
-            { "<leader>gm", function() Snacks.picker.git_log() end,               desc = "Undo" },
+            { "<leader>gh", function() Snacks.picker.git_branches() end,          desc = "Git Branches" },
+            { "<leader>gm", function() Snacks.picker.git_log() end,               desc = "Git Log" },
 
             -- Buffer
             { "<leader>bb", function() Snacks.picker.buffers() end,               desc = "Buffers" },

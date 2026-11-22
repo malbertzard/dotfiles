@@ -20,8 +20,8 @@ local M = {
             { "<leader>h",  "",                                                        desc = "+Harpoon" },
             { "<leader>ha", "<cmd>:lua require('harpoon.mark').add_file()<cr>",        desc = "Add Mark" },
             { "<leader>hl", "<cmd>:lua require('harpoon.ui').toggle_quick_menu()<cr>", desc = "List Marks" },
-            { "<leader>hn", "<cmd>:lua require('harpoon.ui').nav_next()<cr>",          desc = "Prev Mark" },
-            { "<leader>hp", "<cmd>:lua require('harpoon.ui').nav_prev()<cr>",          desc = "Next Mark" },
+            { "<leader>hn", "<cmd>:lua require('harpoon.ui').nav_next()<cr>",          desc = "Next Mark" },
+            { "<leader>hp", "<cmd>:lua require('harpoon.ui').nav_prev()<cr>",          desc = "Prev Mark" },
 
             { "<leader>1", "<cmd>:lua require('harpoon.ui').nav_file(1)<cr>",         desc = "which_key_ignore" },
             { "<leader>2", "<cmd>:lua require('harpoon.ui').nav_file(2)<cr>",         desc = "which_key_ignore" },
