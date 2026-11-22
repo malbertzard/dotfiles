@@ -13,9 +13,9 @@ if [ -e /etc/NIXOS ]; then
 fi
 
 case "$(uname -s):$(uname -m)" in
-  Linux:x86_64)           HOST=generic-linux ;;
-  Linux:aarch64|Linux:arm64) HOST=generic-linux-aarch64 ;;
-  Darwin:arm64|Darwin:aarch64) HOST=generic-macos ;;
+  Linux:x86_64)           HOST=private-linux-host ;;
+  Linux:aarch64|Linux:arm64) HOST=private-minimal-host ;;
+  Darwin:arm64|Darwin:aarch64) HOST=private-mac-host ;;
   Darwin:x86_64)
     echo "Pinned nixpkgs has dropped x86_64-darwin; use an Apple Silicon Mac or Linux." >&2
     exit 1

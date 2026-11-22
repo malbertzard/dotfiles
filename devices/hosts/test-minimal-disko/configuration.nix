@@ -1,5 +1,5 @@
 # QEMU test guest: disko GPT, dual LUKS, btrfs impermanence, hibernation.
-# Boot: nix run -L '.#nixosConfigurations.nixos-vm.config.system.build.vmWithDisko'
+# Boot: nix run -L '.#nixosConfigurations.test-minimal-disko.config.system.build.vmWithDisko'
 # LUKS passphrase (vmWithDisko image build): disko
 {
   pkgs,

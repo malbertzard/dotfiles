@@ -134,7 +134,7 @@
               nixfmt
             ];
             shellHook = ''
-              echo "Dev shell ready. Home Manager: nix run .#home-manager -- switch --flake .#malbertzard@generic"
+              echo "Dev shell ready. Home Manager: nix run .#home-manager -- switch --flake .#malbertzard@private-linux-host"
             '';
           };
         }

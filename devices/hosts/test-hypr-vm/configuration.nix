@@ -1,4 +1,4 @@
-# Throwaway desktop guest: `nix run -L '.#nixosConfigurations.hyprland-vm.config.system.build.vm'`
+# Throwaway desktop guest: `nix run -L '.#nixosConfigurations.test-hypr-vm.config.system.build.vm'`
 { host, ... }:
 {
   imports = [

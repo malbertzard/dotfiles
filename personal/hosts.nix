@@ -1,5 +1,9 @@
 # Shared host inventory (devices extends via personal.lib.hosts).
 #
+# Names follow <who>-<what>-<where>:
+#   who   – private, work, test (whose setup / profile)
+#   what  – nixos, linux, mac, hypr, minimal (system or desktop flavor)
+#   where – host, vm, disko (real, throwaway, persistent encrypted)
 # hostname – NixOS networking / flake attr; HM key is "${user}@${hostname}"
 # dir      – hosts/<dir>/
 # arch     – e.g. "x86_64-linux"
@@ -13,8 +17,8 @@ let
 in
 {
   # Portable Home Manager setups for machines with user-space Nix.
-  generic-linux = {
-    hostname = "generic-linux";
+  private-linux-host = {
+    hostname = "private-linux-host";
     dir = "generic";
     arch = "x86_64-linux";
     user = users.default;
@@ -23,8 +27,8 @@ in
       { name = "work"; profile = "work"; }
     ];
   };
-  generic-linux-aarch64 = {
-    hostname = "generic-linux-aarch64";
+  private-minimal-host = {
+    hostname = "private-minimal-host";
     dir = "generic";
     arch = "aarch64-linux";
     user = users.default;
@@ -33,8 +37,8 @@ in
       { name = "work"; profile = "private-portable"; }
     ];
   };
-  generic-macos = {
-    hostname = "generic-macos";
+  private-mac-host = {
+    hostname = "private-mac-host";
     dir = "generic";
     arch = "aarch64-darwin";
     user = users.default;
@@ -44,50 +48,50 @@ in
     ];
   };
 
-  popos = {
-    hostname = "pop-os";
-    dir = "popos";
+  work-linux-host = {
+    hostname = "work-linux-host";
+    dir = "work-linux-host";
     arch = "x86_64-linux";
     user = users.default;
     gitSigning = true;
   };
 
-  nixos = {
-    hostname = "nixos";
-    dir = "nixos";
+  private-nixos-host = {
+    hostname = "private-nixos-host";
+    dir = "private-nixos-host";
     arch = "x86_64-linux";
     user = users.default;
     gitSigning = true;
   };
 
   # Throwaway GUI guest for testing Hyprland without switching the laptop.
-  hyprland-vm = {
-    hostname = "hyprland-vm";
-    dir = "hyprland-vm";
+  test-hypr-vm = {
+    hostname = "test-hypr-vm";
+    dir = "test-hypr-vm";
     arch = "x86_64-linux";
     user = users.default;
   };
 
   # QEMU test guest: disko + LUKS + impermanence (not a real machine).
-  nixos-vm = {
-    hostname = "nixos-vm";
-    dir = "nixos-vm";
+  test-minimal-disko = {
+    hostname = "test-minimal-disko";
+    dir = "test-minimal-disko";
     arch = "x86_64-linux";
     user = users.default;
   };
 
-  debian = {
-    hostname = "debian";
-    dir = "debian";
+  work-minimal-host = {
+    hostname = "work-minimal-host";
+    dir = "work-minimal-host";
     arch = "x86_64-linux";
     user = users.default;
     gitSigning = true;
   };
 
   # Throwaway GUI guest with disko + LUKS + impermanence and the Hyprland session.
-  hyprland-impermanence-vm = {
-    hostname = "hyprland-impermanence-vm";
-    dir = "hyprland-impermanence-vm";
+  test-hypr-disko = {
+    hostname = "test-hypr-disko";
+    dir = "test-hypr-disko";
     arch = "x86_64-linux";
     user = users.default;
   };

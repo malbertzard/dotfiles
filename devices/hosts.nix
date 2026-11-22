@@ -1,18 +1,18 @@
 { personalHosts, personalUsers }:
 let
   inherit (personalUsers) accounts;
-  # Throwaway VM hash (passphrase: disko). Unchanged; shared by both VM guests.
+  # Throwaway VM hash (passphrase: disko). Unchanged; shared by all VM guests.
   vmHash = "$6$62Gl1clhGKlloGnF$1Viy6e6rZnezRDfLaR8de8CtNzLmsQVF3azQEMMRCWl0eCw.LRpUN6mBxBNoPjyjtAU7h.NQ9WbXfSnjpBgAQ0";
 in
 {
-  nixos = personalHosts.nixos // {
+  private-nixos-host = personalHosts.private-nixos-host // {
     rootHashedPassword = personalUsers.rootHashedPassword;
     hardware = "framework-13-7040-amd";
 
     users = [
       {
-        name = personalHosts.nixos.user;
-        hashedPassword = accounts.${personalHosts.nixos.user}.hashedPassword;
+        name = personalHosts.private-nixos-host.user;
+        hashedPassword = accounts.${personalHosts.private-nixos-host.user}.hashedPassword;
         uid = 1000;
         extraGroups = [
           "wheel"
@@ -24,13 +24,13 @@ in
   };
 
   # VM-only passwords (plaintext: disko) — keep real-host hashes in personal/users.nix.
-  nixos-vm = personalHosts.nixos-vm // {
+  test-minimal-disko = personalHosts.test-minimal-disko // {
     rootHashedPassword = vmHash;
     hardware = null;
 
     users = [
       {
-        name = personalHosts.nixos-vm.user;
+        name = personalHosts.test-minimal-disko.user;
         hashedPassword = vmHash;
         uid = 1000;
         extraGroups = [
@@ -42,13 +42,13 @@ in
   };
 
   # GUI guest with disko + LUKS + impermanence. Throwaway passwords (disko).
-  hyprland-impermanence-vm = personalHosts.hyprland-impermanence-vm // {
+  test-hypr-disko = personalHosts.test-hypr-disko // {
     rootHashedPassword = vmHash;
     hardware = null;
 
     users = [
       {
-        name = personalHosts.hyprland-impermanence-vm.user;
+        name = personalHosts.test-hypr-disko.user;
         hashedPassword = vmHash;
         uid = 1000;
         extraGroups = [
@@ -60,13 +60,13 @@ in
   };
 
   # Throwaway desktop VM for testing Hyprland changes without switching the laptop.
-  hyprland-vm = personalHosts.hyprland-vm // {
+  test-hypr-vm = personalHosts.test-hypr-vm // {
     rootHashedPassword = vmHash;
     hardware = null;
 
     users = [
       {
-        name = personalHosts.hyprland-vm.user;
+        name = personalHosts.test-hypr-vm.user;
         hashedPassword = vmHash;
         uid = 1000;
         extraGroups = [
