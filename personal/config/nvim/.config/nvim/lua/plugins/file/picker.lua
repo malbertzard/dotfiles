@@ -35,7 +35,7 @@ return {
             { "gI",         function() Snacks.picker.lsp_implementations() end,   desc = "Goto Implementation" },
             { "gt",         function() Snacks.picker.lsp_type_definitions() end,  desc = "Goto Type Definition" },
             { "<leader>ls", function() Snacks.picker.lsp_symbols() end,           desc = "LSP Symbols" },
-            { "<leader>lS", function() Snacks.picker.lsp_workspace_symbols() end, desc = "LSP Workspace Symbols" },
+            { "<leader>lW", function() Snacks.picker.lsp_workspace_symbols() end, desc = "LSP Workspace Symbols" },
 
             { "<leader>eS", function() Snacks.picker.diagnostics() end,           desc = "Diagnostics" },
             { "<leader>es", function() Snacks.picker.diagnostics_buffer() end,    desc = "Diagnostics Buffer" },

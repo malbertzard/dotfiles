@@ -18,7 +18,6 @@ in
     brightnessctl # brightness keys
     cliphist
     wl-clipboard
-    ghostty # SUPER + Return; not part of desktop-minimal on the test VM
     nwg-displays # GUI to re-arrange monitors and save Lua rules
     waybar
     hyprpaper
@@ -31,8 +30,11 @@ in
   xdg.configFile."hypr/waybar".source = ../../../config/hypr/waybar;
   xdg.configFile."hypr/wallpaper.png".source = ../../../config/hypr/wallpaper.png;
   xdg.configFile."hypr/hyprpaper.conf".text = ''
-    preload = ${config.xdg.configHome}/hypr/wallpaper.png
-    wallpaper = ,${config.xdg.configHome}/hypr/wallpaper.png
+    wallpaper {
+      monitor =
+      path = ${config.xdg.configHome}/hypr/wallpaper.png
+      fit_mode = cover
+    }
     splash = false
   '';
 }
