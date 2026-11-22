@@ -168,6 +168,10 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
 - `SUPER + P` makes the active window float and pin it, so it stays visible on
   every workspace (for example Firefox on two screens). Press it again on that
   window to unpin and tile it again.
+- `SUPER + Return` opens WezTerm (Lua config in `personal/config/wezterm/`).
+  `yazi` is the terminal file manager and `zathura` the PDF viewer; both are
+  enabled through Home Manager modules in the `desktop-minimal` flavor, so
+  their settings live in Nix.
 - The desktop stack is stable C/C++ tools: `waybar` (bar, config in
   `personal/config/hypr/waybar/`), `hyprpaper` (wallpaper from
   `personal/config/hypr/wallpaper.png`), `pavucontrol` (audio mixer),
