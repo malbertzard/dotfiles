@@ -51,7 +51,7 @@
             inherit host personal;
           };
           modules = [
-            ./hosts/${host.dir}/configuration.nix
+            (host.configuration or ./hosts/${host.dir}/configuration.nix)
             disko.nixosModules.disko
             impermanence.nixosModules.impermanence
             { nixpkgs.overlays = [ personal.overlays.default ]; }
@@ -101,7 +101,7 @@
           _: host:
           lib.nameValuePair "nixos-${host.hostname}"
             self.nixosConfigurations.${host.hostname}.config.system.build.toplevel
-        ) (lib.filterAttrs (_: h: h.arch == system) hosts)
+        ) (lib.filterAttrs (_: h: h.arch == system && ((h.configuration or null) == null)) hosts)
       );
     };
 }

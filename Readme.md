@@ -28,6 +28,7 @@ Names follow `who-what-where`: whose setup, system/desktop flavor, and where it 
 | `test-hypr-vm` | Throwaway Hyprland GUI VM, no persistence |
 | `test-minimal-disko` | Headless disko + dual LUKS + impermanence VM, persistent qcow |
 | `test-hypr-disko` | Hyprland GUI on disko + dual LUKS + impermanence, persistent qcow |
+| `framework-live` | Throwaway live ISO of the Framework stack, auto-login to Hyprland, no disk install |
 
 Both disko test VMs use the throwaway LUKS passphrase **`disko`** for `cryptsystem` and `crypthome`. Real host passwords stay outside the repo.
 

@@ -23,6 +23,28 @@ in
     ];
   };
 
+  # Throwaway live ISO for testing the Framework stack without touching the real disk.
+  # Reuses the real host's dir for Home Manager, but boots the ISO config below.
+  framework-live = personalHosts.private-nixos-host // {
+    hostname = "framework-live";
+    dir = "private-nixos-host";
+    configuration = ./hosts/framework-live/configuration.nix;
+    rootHashedPassword = vmHash;
+    hardware = "framework-13-7040-amd";
+
+    users = [
+      {
+        name = personalHosts.private-nixos-host.user;
+        hashedPassword = vmHash;
+        uid = 1000;
+        extraGroups = [
+          "wheel"
+          "networkmanager"
+        ];
+      }
+    ];
+  };
+
   # VM-only passwords (plaintext: disko) — keep real-host hashes in personal/users.nix.
   test-minimal-disko = personalHosts.test-minimal-disko // {
     rootHashedPassword = vmHash;
