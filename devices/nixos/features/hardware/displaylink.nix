@@ -12,10 +12,8 @@
   systemd.services.dlm.wantedBy = [ "multi-user.target" ];
 
   boot = {
-    # Keep hubs/docks from racing USB runtime suspend during enumeration.
-    # Framework AMD left-side xHCI (c3:00.3) was looping Cypress 04b4:6504/6506
-    # with hub_ext_port_status / error -71 until the device gave up.
-    kernelParams = [ "usbcore.autosuspend=-1" ];
+    # USB autosuspend stays globally enabled for battery life. The dock-specific
+    # wake rules below keep the AMD xHCI and Cypress hubs active when needed.
     extraModulePackages = [ config.boot.kernelPackages.evdi ];
     kernelModules = [ "evdi" ];
     initrd.kernelModules = [ "evdi" ];

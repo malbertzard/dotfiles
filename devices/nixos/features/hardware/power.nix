@@ -3,7 +3,7 @@
   # Framework 13 AMD 7040 only exposes s2idle (not S3/deep). Do not set
   # mem_sleep_default=deep — that mode is unavailable on this machine.
 
-  # Hibernation resume: boot.resumeDevice in hosts/nixos/hardware-configuration.nix.
+  # Hibernation resume: boot.resumeDevice in hosts/private-nixos-host/hardware-configuration.nix.
 
   systemd.sleep.settings.Sleep = {
     AllowSuspend = "yes";
@@ -21,9 +21,28 @@
     IdleActionSec = "30min";
   };
 
-  powerManagement.enable = true;
-  # Let power-profiles-daemon own the governor on Framework AMD (nixos-hardware).
-  # A forced "powersave" governor fights PPD and can worsen USB runtime PM under docks.
+  # Let PPD own CPU/platform tuning. Do not add TLP or powertop auto-tune on AMD 7040.
+  services.power-profiles-daemon.enable = true;
+
+  # PPD 0.30 can switch profile from battery/AC state on its own.
+  systemd.services.ppd-battery-aware = {
+    description = "Enable PPD battery-aware profile switching";
+    after = [ "power-profiles-daemon.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      ExecStart = "${lib.getExe pkgs.power-profiles-daemon} configure-battery-aware --enable";
+    };
+  };
+
+  # Compress swap pages before writing to the NVMe; lower swappiness for an SSD.
+  boot.zswap = {
+    enable = true;
+    compressor = "zstd";
+    maxPoolPercent = 20;
+  };
+  boot.kernel.sysctl."vm.swappiness" = 10;
 
   environment.systemPackages = with pkgs; [
     powertop
