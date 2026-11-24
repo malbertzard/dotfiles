@@ -204,30 +204,22 @@ Power tuning lives in `devices/nixos/features/hardware/power.nix`: zswap (zstd,
 powertop auto-tune. Bluetooth powers down at boot (`bluetooth.nix`) until
 Blueman or a device enables it. Docker and CUPS are intentionally left on.
 
-## Framework live ISO and Ventoy USB
+## Framework live ISO
 
-Build the throwaway live ISO (excluded from CI checks because it is expensive):
+The `framework-live` ISO boots into Hyprland as `malbertzard`; the throwaway
+password is `disko` if autologin fails. It uses the real host's `dir` for Home
+Manager but none of the LUKS/disko layout, and is excluded from CI checks.
 
-```bash
-nix build .#nixosConfigurations.framework-live.config.system.build.isoImage
-```
-
-It boots into Hyprland as `malbertzard`; the throwaway password is `disko` if
-autologin fails. It uses the real host's `dir` for Home Manager but none of the
-LUKS/disko layout.
-
-To turn the SanDisk USB into a Ventoy drive while keeping the ISOs already on
-it, get its serial and run:
+To build the ISO and export it into a mounted Ventoy folder:
 
 ```bash
-lsblk -dno SERIAL /dev/sda
-VENTOY_SERIAL=<serial> sudo ./scripts/ventoy-usb.sh install
+./scripts/update-ventoy-iso.sh --dir /mnt/ventoy-iso
 ```
 
-`add FILE.iso` and `list` do not need the serial. The script backs ISOs up to
-`~/ventoy-iso-backup`, verifies copies byte-for-byte, mounts the data partition
-by UUID (never by label), and refuses to erase a disk whose serial does not
-match.
+The script replaces only `<host>.iso` in that folder and prints the ISOs now
+available there. Use `--host NAME` or `VENTOY_HOST` to build a different host.
+Preparing the Ventoy drive itself is a one-off task and is not kept in this
+repo.
 
 ## QEMU guest (disko + LUKS + impermanence)
 

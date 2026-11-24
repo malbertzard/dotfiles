@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Build the framework-live ISO and export it into a folder (e.g. a mounted Ventoy drive).
+# Usage: scripts/update-ventoy-iso.sh --dir /mnt/ventoy-iso [--host framework-live]
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/.." && pwd)
+HOST="${VENTOY_HOST:-framework-live}"
+DIR=""
+
+die() { echo "ERROR: $*" >&2; exit 1; }
+
+while (($#)); do
+  case "$1" in
+    --dir)  DIR="${2:-}"; shift 2 ;;
+    --host) HOST="${2:-}"; shift 2 ;;
+    *) die "usage: $0 --dir FOLDER [--host NAME]" ;;
+  esac
+done
+
+[[ -n "$DIR" ]] || die "usage: $0 --dir FOLDER [--host NAME]"
+[[ -d "$DIR" ]] || die "folder does not exist: $DIR"
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+echo "Building $HOST ISO..."
+nix build "$ROOT#nixosConfigurations.$HOST.config.system.build.isoImage" \
+  --out-link "$work/result"
+
+iso=$(find "$work/result/iso" -maxdepth 1 -type f -name '*.iso' -print -quit)
+[[ -n "$iso" ]] || die "no ISO produced by $HOST"
+
+# Replace only this host's ISO; leave every other profile on the drive alone.
+echo "Exporting to $DIR/${HOST}.iso"
+cp -f "$iso" "$DIR/${HOST}.iso"
+sync
+
+echo "ISOs now in $DIR:"
+find "$DIR" -maxdepth 1 -type f -iname '*.iso' -printf '%f  %s bytes\n' | sort
