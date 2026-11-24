@@ -184,8 +184,9 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
 - If SDDM offers several sessions, pick `Hyprland`. If the session will not
   start, check `journalctl --user -u hyprland` and that
   `~/.config/hypr/hyprland.lua` exists.
-- Suspend is handled by logind after 30 min (`power.nix`); hypridle locks at
-  5 min and blanks the panel at 10 min. Do not add a second suspend timer.
+- Suspend is handled by logind after 30 min (`power.nix`); hypridle locks after
+  1 hour and blanks the panel after 10 min only in the `power-saver` or
+  `balanced` profile (never in `performance`). Do not add a second suspend timer.
 - `SUPER + B` opens Blueman (Bluetooth manager). `SUPER + SHIFT + P` opens a
   wofi menu to set the PPD profile (`power-saver`, `balanced`, `performance`).
   PPD also switches automatically on battery/AC via its battery-aware mode.
