@@ -49,6 +49,7 @@
           system = host.arch;
           specialArgs = {
             inherit host personal;
+            displaylink = host.displaylink or true;
           };
           modules = [
             (host.configuration or ./hosts/${host.dir}/configuration.nix)

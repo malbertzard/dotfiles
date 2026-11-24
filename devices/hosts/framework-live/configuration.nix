@@ -19,6 +19,7 @@
   boot.loader.efi.canTouchEfiVariables = lib.mkForce false;
   # The framework flavor enables zswap for the real swap partition; live media has none.
   boot.zswap.enable = lib.mkForce false;
+  boot.zfs.forceImportRoot = lib.mkForce false;
 
   # SDDM + defaultSession=hyprland come from the hyprland flavor.
   services.displayManager.autoLogin = {

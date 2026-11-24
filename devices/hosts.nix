@@ -29,6 +29,7 @@ in
     hostname = "framework-live";
     dir = "private-nixos-host";
     configuration = ./hosts/framework-live/configuration.nix;
+    displaylink = false;
     rootHashedPassword = vmHash;
     hardware = "framework-13-7040-amd";
 
