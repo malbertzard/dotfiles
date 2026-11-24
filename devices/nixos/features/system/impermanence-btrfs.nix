@@ -55,6 +55,8 @@
       "/var/log"
       "/var/lib/nixos"
       "/var/lib/systemd/coredump"
+      "/var/lib/systemd/random-seed"
+      "/var/lib/systemd/timesync"
       "/etc/NetworkManager/system-connections"
       "/etc/ssh"
     ];

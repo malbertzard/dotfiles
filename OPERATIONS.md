@@ -304,9 +304,10 @@ rebuild Home Manager; do not install them from the marketplace at runtime.
 
 The root subvolume is reset on every cold boot. Only paths listed in
 `devices/nixos/features/system/impermanence-btrfs.nix` survive under
-`/persist` (`/var/log`, `/var/lib/nixos`, coredumps, NetworkManager
-connections, `/etc/ssh`, `/etc/machine-id`). Do not put data you want to keep
-anywhere else. Old root snapshots are moved to `@old_roots` and deleted after
+`/persist` (`/var/log`, `/var/lib/nixos`, coredumps, the systemd random seed and
+timesync state, NetworkManager connections, `/etc/ssh`, `/etc/machine-id`).
+`/nix`, `/home` (separate LUKS) and `/boot` are separate filesystems and also
+survive. Do not put data you want to keep anywhere else. Old root snapshots are moved to `@old_roots` and deleted after
 30 days.
 
 ## Agent kit
