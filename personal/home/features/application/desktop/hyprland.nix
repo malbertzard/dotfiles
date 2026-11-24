@@ -19,6 +19,7 @@ in
     cliphist
     wl-clipboard
     nwg-displays # GUI to re-arrange monitors and save Lua rules
+    power-profiles-daemon # powerprofilesctl for the profile menu
     waybar
     hyprpaper
     polkitAgent

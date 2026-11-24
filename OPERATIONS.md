@@ -184,15 +184,24 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
 - If SDDM offers several sessions, pick `Hyprland`. If the session will not
   start, check `journalctl --user -u hyprland` and that
   `~/.config/hypr/hyprland.lua` exists.
-- Suspend is handled by logind after 30 min (`power.nix`); hypridle only locks
-  the screen. Do not add a second suspend timer.
+- Suspend is handled by logind after 30 min (`power.nix`); hypridle locks at
+  5 min and blanks the panel at 10 min. Do not add a second suspend timer.
+- `SUPER + B` opens Blueman (Bluetooth manager). `SUPER + SHIFT + P` opens a
+  wofi menu to set the PPD profile (`power-saver`, `balanced`, `performance`).
+  PPD also switches automatically on battery/AC via its battery-aware mode.
 
 ## DisplayLink dock
 
 The dock still needs the evdi module, the `dlm` service and the udev rules in
 `devices/nixos/features/hardware/displaylink.nix`. There is no X11
-`videoDrivers` list any more. Test with the dock attached after a kernel or
-desktop change.
+`videoDrivers` list any more. USB autosuspend is now globally enabled again;
+the dock-specific udev rules keep the AMD xHCI, Cypress hubs and DisplayLink
+endpoints awake. Test with the dock attached after a kernel or desktop change.
+
+Power tuning lives in `devices/nixos/features/hardware/power.nix`: zswap (zstd,
+20% pool), `vm.swappiness = 10`, PPD battery-aware switching, and no TLP or
+powertop auto-tune. Bluetooth powers down at boot (`bluetooth.nix`) until
+Blueman or a device enables it. Docker and CUPS are intentionally left on.
 
 ## QEMU guest (disko + LUKS + impermanence)
 

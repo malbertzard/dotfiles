@@ -51,6 +51,8 @@ hl.bind("SUPER + R", hl.dsp.reload_config())
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region"))
 hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("cliphist list | wofi --dmenu | cliphist decode | wl-copy"))
+hl.bind("SUPER + B", hl.dsp.exec_cmd("blueman-manager"))
+hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd("printf 'power-saver\\nbalanced\\nperformance\\n' | wofi --dmenu | xargs -r powerprofilesctl set"))
 
 -- Show one window (e.g. Firefox) on every workspace/monitor. Pinning only
 -- applies to floating windows, so float it on the way in and tile it on exit.
