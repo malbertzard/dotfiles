@@ -28,10 +28,12 @@ jobs:
           nix develop .#default --command hyprland \
             --config "$PWD/personal/config/hypr/hyprland.lua" --verify-config
           nix eval --raw '.#homeConfigurations.malbertzard@private-nixos-host.config.xdg.configFile."hypr/hyprpaper.conf".text' > /tmp/hyprpaper.conf
-          grep -q 'wallpaper {' /tmp/hyprpaper.conf
+          grep -q '^wallpaper' /tmp/hyprpaper.conf
+          grep -q 'path =' /tmp/hyprpaper.conf
           ! grep -q 'preload' /tmp/hyprpaper.conf
           nix eval --raw '.#homeConfigurations.malbertzard@private-nixos-host.config.xdg.configFile."wezterm/wezterm.lua".text' > /tmp/wezterm.lua
           nix develop .#default --command luac -p /tmp/wezterm.lua
+          for key in font_size color_scheme scrollback_lines window_padding; do grep -q "$key" /tmp/wezterm.lua; done
       - run: nix flake check --no-build --all-systems
         if: github.event_name == 'push'
       - run: nix flake check --print-build-logs
