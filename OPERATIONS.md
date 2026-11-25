@@ -176,7 +176,8 @@ option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
 - The default palette is black and white. To change it, set `dotfiles.theme` in
   `personal/home/profiles/private-daedalus.nix` to `nord` or `catppuccin` from
   `personal/home/features/application/desktop/themes.nix`, or add your own
-  palette there. It drives Waybar, Rofi and swaync.
+  palette there. It drives Waybar, Rofi and swaync only; hyprlock, wlogout
+  and the SDDM theme keep their own colours.
 - `SUPER + D` (or `SUPER + Space`) opens the launcher, `SUPER + S` the swaync
   control center, `SUPER + SHIFT + V` the clipboard, `ALT + TAB` the window
   switcher and `SUPER + SHIFT + P` wlogout. Replace
@@ -191,9 +192,10 @@ option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
 - Suspend is handled by logind after 30 min (`power.nix`); hypridle locks after
   1 hour and blanks the panel after 10 min only in the `power-saver` or
   `balanced` profile (never in `performance`). Do not add a second suspend timer.
-- `SUPER + B` opens Blueman (Bluetooth manager). The PPD profile
-  (`power-saver`, `balanced`, `performance`) is set with `powerprofilesctl`;
-  PPD also switches automatically on battery/AC.
+- `SUPER + B` opens Blueman (Bluetooth manager). The PPD profile is set in a
+  terminal with `powerprofilesctl set balanced` (or `power-saver` /
+  `performance`); PPD also switches automatically on battery/AC. The session
+  menu (`SUPER + SHIFT + P`) is for logout/reboot/shutdown, not PPD.
 
 ## DisplayLink dock
 

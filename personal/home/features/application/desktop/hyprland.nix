@@ -82,7 +82,11 @@ in
         border: none;
         min-width: 0;
       }
-      #waybar { background: ${p.background}; color: ${p.foreground}; }
+      #waybar {
+        background: ${p.background};
+        color: ${p.foreground};
+        border: 1px solid ${p.border};
+      }
       #workspaces button { padding: 0 8px; color: ${p.dim}; }
       #workspaces button.active { color: ${p.accent}; }
       #window { color: ${p.foreground}; }
@@ -132,6 +136,7 @@ in
         color: @foreground;
         border: 1px solid @border;
       }
+      .notification .summary { color: @dim; }
       #control-center, .control-center {
         background-color: @background;
         color: @foreground;

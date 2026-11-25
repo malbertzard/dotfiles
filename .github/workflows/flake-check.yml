@@ -25,8 +25,18 @@ jobs:
       - run: bash devices/tests/impermanence-rollback.sh
       - name: Verify desktop configs
         run: |
+          expected=$(nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.dotfiles.theme.background')
           nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."waybar/style.css".text' > /tmp/waybar.css
-          grep -q 'background: #000000;' /tmp/waybar.css
+          grep -q "background: $expected;" /tmp/waybar.css
+          nix eval --impure --expr '
+            let
+              themes = import ./personal/home/features/application/desktop/themes.nix;
+              keys = [ "background" "surface" "foreground" "dim" "accent" "border" ];
+              ok = builtins.all (t: builtins.all (k:
+                let v = t.${k} or null; in builtins.isString v && builtins.match "#[0-9A-Fa-f]{6}" v != null
+              ) keys) (builtins.attrValues themes);
+            in if ok then true else throw "bad theme palette"
+          '
           nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."wezterm/wezterm.lua".text' > /tmp/wezterm.lua
           nix develop .#default --command luac -p /tmp/wezterm.lua
           for key in font_size color_scheme scrollback_lines window_padding; do grep -q "$key" /tmp/wezterm.lua; done
