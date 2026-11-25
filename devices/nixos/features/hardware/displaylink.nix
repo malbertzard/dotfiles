@@ -9,7 +9,22 @@
 
   # Start at boot on Wayland; udev also pulls this in when a 17e9 device appears.
   # No services.xserver.videoDrivers: KDE runs on Wayland here.
-  systemd.services.dlm.wantedBy = [ "multi-user.target" ];
+  systemd.services.dlm = {
+    description = "DisplayLink Manager Service";
+    requires = [ "systemd-udevd.service" ];
+    after = [ "systemd-udevd.service" ];
+    conflicts = [ "getty@tty7.service" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "simple";
+      ExecStart = "${pkgs.displaylink}/bin/DisplayLinkManager";
+      User = "root";
+      Group = "root";
+      Restart = "on-failure";
+      RestartSec = 5;
+      LogsDirectory = "displaylink";
+    };
+  };
 
   boot = {
     # USB autosuspend stays globally enabled for battery life. The dock-specific
