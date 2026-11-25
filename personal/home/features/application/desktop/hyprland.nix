@@ -143,6 +143,10 @@ in
       }
     '';
 
+    xdg.configFile."hypr/hyprland.lua".source = ../../../../config/hypr/hyprland.lua;
+    xdg.configFile."hypr/hyprlock.conf".source = ../../../../config/hypr/hyprlock.conf;
+    xdg.configFile."hypr/hypridle.conf".source = ../../../../config/hypr/hypridle.conf;
+
     xdg.configFile."hypr/hyprpaper.conf".text = ''
       wallpaper {
         monitor =

@@ -25,6 +25,8 @@ jobs:
       - run: bash devices/tests/impermanence-rollback.sh
       - name: Verify desktop configs
         run: |
+          nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."hypr/hyprland.lua".source' > /dev/null
+          grep -q 'SUPER + Return' personal/config/hypr/hyprland.lua
           expected=$(nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.dotfiles.theme.background')
           nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."waybar/style.css".text' > /tmp/waybar.css
           grep -q "background: $expected;" /tmp/waybar.css
