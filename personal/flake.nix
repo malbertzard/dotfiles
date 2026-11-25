@@ -15,15 +15,6 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    noctalia = {
-      url = "github:noctalia-dev/noctalia";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Plugin sources have no flake.nix; flake.lock pins their revision.
-    noctalia-plugins = {
-      url = "github:noctalia-dev/official-plugins";
-      flake = false;
-    };
     # Local password hashes. Keep outside this repo; see secrets.example.nix.
     secrets = {
       url = "path:/home/malbertzard/code/proj/dotfiles-secrets";
@@ -38,8 +29,6 @@
       home-manager,
       emacs-overlay,
       rust-overlay,
-      noctalia,
-      noctalia-plugins,
       secrets,
       ...
     }:
@@ -57,7 +46,7 @@
             overlays = [ self.overlays.default ];
           };
           extraSpecialArgs = {
-            inherit host noctalia noctalia-plugins;
+            inherit host;
             user = account.name;
           };
           modules = [

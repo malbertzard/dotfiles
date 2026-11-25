@@ -16,26 +16,6 @@ hl.config({
   },
 })
 
--- Noctalia animates its own surfaces; disable Hyprland's layer animations and
--- blur its bar, panels, dock and OSD.
-hl.layer_rule({
-  name = "noctalia-no-anim",
-  match = { namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$" },
-  no_anim = true,
-})
-hl.layer_rule({
-  name = "noctalia-blur",
-  match = { namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$" },
-  ignore_alpha = 0.5,
-  blur = true,
-  blur_popups = true,
-})
-hl.window_rule({
-  match = { class = "dev.noctalia.Noctalia" },
-  float = true,
-  size = "monitor_w*0.5625 monitor_h*0.85",
-})
-
 -- Laptop panel at 1x, any external display at 2x (the usual HiDPI case here).
 -- The empty-output rule is the fallback for monitors with no explicit rule.
 -- If you plug in a non-HiDPI external, change its scale in the matching rule.
@@ -69,18 +49,14 @@ for i = 1, 9 do
   hl.bind("SUPER + SHIFT + " .. i, function() hl.dispatch(hl.dsp.window.move({ workspace = tostring(i) })) end)
 end
 
--- Apps and Noctalia shell overlays.
-local noctalia = "noctalia msg "
+-- Apps, launcher, notification center and session menu.
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("wezterm"))
-hl.bind("SUPER + D", hl.dsp.exec_cmd(noctalia .. "panel-toggle launcher"))
-hl.bind("SUPER + Space", hl.dsp.exec_cmd(noctalia .. "panel-toggle launcher"))
-hl.bind("SUPER + S", hl.dsp.exec_cmd(noctalia .. "panel-toggle control-center"))
-hl.bind("SUPER + comma", hl.dsp.exec_cmd(noctalia .. "settings-toggle"))
-hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd(noctalia .. "panel-toggle clipboard"))
-hl.bind("SUPER + W", hl.dsp.exec_cmd(noctalia .. "panel-toggle wallpaper"))
-hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd(noctalia .. "panel-toggle session"))
-hl.bind("ALT + TAB", hl.dsp.exec_cmd(noctalia .. "window-switcher hold"))
-hl.bind("ALT + SHIFT + TAB", hl.dsp.exec_cmd(noctalia .. "window-switcher hold reverse"))
+hl.bind("SUPER + D", hl.dsp.exec_cmd("rofi -show drun"))
+hl.bind("SUPER + Space", hl.dsp.exec_cmd("rofi -show drun"))
+hl.bind("SUPER + S", hl.dsp.exec_cmd("swaync-client -t"))
+hl.bind("ALT + TAB", hl.dsp.exec_cmd("rofi -show window"))
+hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("cliphist list | rofi -dmenu | cliphist decode | wl-copy"))
+hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd("wlogout"))
 hl.bind("SUPER + R", hl.dsp.reload_config())
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock"))
 hl.bind("Print", hl.dsp.exec_cmd("hyprshot -m region"))
@@ -103,23 +79,25 @@ local function sticky_toggle()
 end
 hl.bind("SUPER + P", sticky_toggle)
 
--- Multimedia and brightness keys: route volume/brightness through the shell OSD.
-hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd(noctalia .. "volume-up"))
-hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd(noctalia .. "volume-down"))
-hl.bind("XF86AudioMute", hl.dsp.exec_cmd(noctalia .. "volume-mute"))
+-- Multimedia and brightness keys.
+hl.bind("XF86AudioRaiseVolume", hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ +5%"))
+hl.bind("XF86AudioLowerVolume", hl.dsp.exec_cmd("pactl set-sink-volume @DEFAULT_SINK@ -5%"))
+hl.bind("XF86AudioMute", hl.dsp.exec_cmd("pactl set-sink-mute @DEFAULT_SINK@ toggle"))
 hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"))
 hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"))
 hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"))
-hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd(noctalia .. "brightness-up"))
-hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(noctalia .. "brightness-down"))
+hl.bind("XF86MonBrightnessUp", hl.dsp.exec_cmd("brightnessctl set +5%"))
+hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("brightnessctl set 5%-"))
 
 -- Mouse: move and resize windows.
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Session services. Start the shell in the foreground so it stays tied to the session.
+-- Session services.
 hl.on("hyprland.start", function()
-  hl.exec_cmd("noctalia")
+  hl.exec_cmd("waybar")
+  hl.exec_cmd("swaync")
+  hl.exec_cmd("hyprpaper")
   hl.exec_cmd("nm-applet --indicator")
   hl.exec_cmd("polkit-agent")
 end)

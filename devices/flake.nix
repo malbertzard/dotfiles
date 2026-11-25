@@ -8,14 +8,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
-    noctalia = {
-      url = "github:noctalia-dev/noctalia";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    noctalia-plugins = {
-      url = "github:noctalia-dev/official-plugins";
-      flake = false;
-    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -38,8 +30,6 @@
       nixpkgs,
       home-manager,
       nixos-hardware,
-      noctalia,
-      noctalia-plugins,
       disko,
       impermanence,
       personal,
@@ -58,12 +48,11 @@
         nixpkgs.lib.nixosSystem {
           system = host.arch;
           specialArgs = {
-            inherit host personal noctalia;
+            inherit host personal;
             displaylink = host.displaylink or true;
           };
           modules = [
             (host.configuration or ./hosts/${host.hostname}/configuration.nix)
-            noctalia.nixosModules.default
             disko.nixosModules.disko
             impermanence.nixosModules.impermanence
             { nixpkgs.overlays = [ personal.overlays.default ]; }
@@ -72,7 +61,7 @@
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
               home-manager.extraSpecialArgs = {
-                inherit host personal noctalia noctalia-plugins;
+                inherit host personal;
               };
               home-manager.users = lib.genAttrs (map (u: u.name) host.users) (
                 name:

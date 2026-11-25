@@ -119,7 +119,7 @@ home-manager switch --flake .#malbertzard@private-daedalus-host
 nix flake check                                # evaluate and build all checks
 nix flake update                               # all inputs
 nix flake update personal                      # one child, then propagate from root
-./scripts/update-overlays.sh                   # pull newest overlays + Noctalia + plugins into all three locks
+./scripts/update-overlays.sh                   # pull newest overlays into all three locks
 ```
 
 All CLI packages live in `personal/home/features/cli/tools.nix`, imported by
@@ -134,8 +134,8 @@ the `programs.delta` module.
 
 Builds stay on the pinned commits recorded in `flake.lock`. Run
 `scripts/update-overlays.sh` only when you want to move them; it updates
-`emacs-overlay`, `rust-overlay`, `noctalia` and `noctalia-plugins` in the root,
-personal and device locks in one go. Other inputs are left alone.
+`emacs-overlay` and `rust-overlay` in the root, personal and device locks in
+one go. Other inputs are left alone.
 
 Check a system build without switching first when changing a desktop or boot
 option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
@@ -168,23 +168,21 @@ option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
   `personal/home/features/application/terminal/wezterm.nix` (simple settings as Nix
   attributes, keybindings as Lua in `extraConfig`). `yazi` is configured in the
   shared `tools.nix`; `zathura` is enabled in `desktop-minimal`.
-- The shell is [Noctalia](https://docs.noctalia.dev/): bar, dock, launcher,
-  notifications, wallpaper, clipboard, control center and OSD. Settings live in
-  `personal/home/profiles/private-daedalus.nix` under
-  `programs.noctalia.settings` and use the built-in `Catppuccin` dark palette.
-  The compositor starts it from `hyprland.start` with `noctalia`. The real host
-  uses Noctalia Greeter through greetd; the Hyprland VM and ISO keep SDDM with
-  the `sddm-astronaut` theme.
-
-- Plugins are pinned by the `noctalia-plugins` input and enabled in
-  `personal/home/profiles/private-daedalus.nix` as a read-only `path` source.
-  `timer` and `world_clock` are on the bar; their versions follow `flake.lock`.
-  `SUPER + D` opens the launcher, `SUPER + S` the control center,
-  `SUPER + comma` Noctalia's settings, `SUPER + SHIFT + V` the clipboard,
-  `SUPER + W` the wallpaper picker and `SUPER + SHIFT + P` the session menu.
-  Replace `personal/config/hypr/wallpaper.png` to change the wallpaper.
-  Screenshots still use `hyprshot` (Print); `pavucontrol`, `nm-applet` and a
-  polkit agent start from `hyprland.start`. Reload Hyprland with `SUPER + R`.
+- The shell is native Hyprland tooling: Waybar (bar), Rofi (launcher, window
+  switcher and clipboard picker), swaync (notifications, control center and
+  OSD), hyprpaper (wallpaper) and wlogout (session menu). They start from
+  `hyprland.start` in `hyprland.lua`. SDDM uses the simple dark `sugar-dark`
+  theme on all Hyprland hosts.
+- The default palette is black and white. To change it, set `dotfiles.theme` in
+  `personal/home/profiles/private-daedalus.nix` to `nord` or `catppuccin` from
+  `personal/home/features/application/desktop/themes.nix`, or add your own
+  palette there. It drives Waybar, Rofi and swaync.
+- `SUPER + D` (or `SUPER + Space`) opens the launcher, `SUPER + S` the swaync
+  control center, `SUPER + SHIFT + V` the clipboard, `ALT + TAB` the window
+  switcher and `SUPER + SHIFT + P` wlogout. Replace
+  `personal/config/hypr/wallpaper.png` to change the wallpaper. Screenshots use
+  `hyprshot` (Print); `nm-applet` and a polkit agent also start from
+  `hyprland.start`. Reload Hyprland with `SUPER + R`.
 - Lock with `SUPER + L`. Fingerprint needs `fprintd` (enabled by the framework
   hardware flavor) and a real enroll: `fprintd-enroll`.
 - If SDDM offers several sessions, pick `Hyprland`. If the session will not
@@ -194,8 +192,8 @@ option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
   1 hour and blanks the panel after 10 min only in the `power-saver` or
   `balanced` profile (never in `performance`). Do not add a second suspend timer.
 - `SUPER + B` opens Blueman (Bluetooth manager). The PPD profile
-  (`power-saver`, `balanced`, `performance`) is set in Noctalia's control
-  center; PPD also switches automatically on battery/AC.
+  (`power-saver`, `balanced`, `performance`) is set with `powerprofilesctl`;
+  PPD also switches automatically on battery/AC.
 
 ## DisplayLink dock
 

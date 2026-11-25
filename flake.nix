@@ -8,8 +8,6 @@
       inputs.personal.follows = "personal";
       inputs.nixpkgs.follows = "personal/nixpkgs";
       inputs.home-manager.follows = "personal/home-manager";
-      inputs.noctalia.follows = "personal/noctalia";
-      inputs.noctalia-plugins.follows = "personal/noctalia-plugins";
     };
   };
 

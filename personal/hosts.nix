@@ -9,7 +9,6 @@
 # arch      – e.g. "x86_64-linux"
 # user      – primary account (users.nix)
 # gitSigning – set only on hosts that have ~/.ssh/id_ed25519
-# greeter    – use Noctalia Greeter/greetd instead of SDDM (real host only)
 #
 # Devices may add: users (name + groups + imported hash), rootHashedPassword, hardware
 secretsPath:
@@ -33,7 +32,6 @@ in
     arch = "x86_64-linux";
     user = users.default;
     gitSigning = true;
-    greeter = true; # greetd + Noctalia Greeter on the real machine
   };
 
   # New live session as a GUI QEMU guest.

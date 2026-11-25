@@ -66,7 +66,6 @@ in
     hostname = "framework-daedalus-live";
     configuration = ./hosts/framework-daedalus-live/configuration.nix;
     displaylink = false;
-    greeter = false;
     rootHashedPassword = vmHash;
     hardware = "framework-13-7040-amd";
     users = [ vmUser ];

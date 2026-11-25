@@ -25,12 +25,11 @@ jobs:
       - run: bash devices/tests/impermanence-rollback.sh
       - name: Verify desktop configs
         run: |
-          theme=$(nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.programs.noctalia.settings.theme.builtin')
-          [ "$theme" = "Catppuccin" ]
+          nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."waybar/style.css".text' > /tmp/waybar.css
+          grep -q 'background: #000000;' /tmp/waybar.css
           nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."wezterm/wezterm.lua".text' > /tmp/wezterm.lua
           nix develop .#default --command luac -p /tmp/wezterm.lua
           for key in font_size color_scheme scrollback_lines window_padding; do grep -q "$key" /tmp/wezterm.lua; done
-          nix build --no-link '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."noctalia/config.toml".source'
       - name: Verify live ISOs evaluate
         run: |
           for host in framework-hermes-live framework-daedalus-live; do
