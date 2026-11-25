@@ -21,8 +21,8 @@ Names follow `who-name-where`: whose setup, a Greek figure fitting the machine's
 |------|------------|
 | `private-prometheus-host` | Current live session: KDE on the real Framework laptop |
 | `framework-hermes-live` | Live ISO of the current KDE session |
-| `private-daedalus-host` | New live session: Hyprland on the same laptop |
-| `framework-daedalus-live` | Live ISO of the new Hyprland session |
+| `private-daedalus-host` | New live session: KDE on the same laptop |
+| `framework-daedalus-live` | Live ISO of the new KDE session |
 | `private-daedalus-vm` | GUI QEMU guest of the new session |
 | `test-momus-vm` | Minimal headless QEMU guest |
 
@@ -93,4 +93,4 @@ Home Manager profiles, named `<who>-<greek-name>` (`private-prometheus`, `privat
 
 To set up Nix for your user on a new machine, run [`scripts/setup-nix.sh`](scripts/setup-nix.sh). It installs Nix, enables flakes and applies `malbertzard@private-daedalus-host`.
 
-For passwords, rebuilds, the Hyprland session and the VMs, see [OPERATIONS.md](OPERATIONS.md).
+For passwords, rebuilds, the KDE session and the VMs, see [OPERATIONS.md](OPERATIONS.md).

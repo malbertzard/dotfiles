@@ -53,7 +53,7 @@ home-manager switch --flake ~/code/proj/dotfiles#malbertzard@private-daedalus-ho
 
 Profiles live in `personal/home/profiles/`, are named `<who>-<greek-name>` and
 are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>`:
-`private-prometheus` (current KDE session), `private-daedalus` (new Hyprland
+`private-prometheus` (current KDE session), `private-daedalus` (new KDE
 session) and `minimal`. Each host picks one with the `profile` field in
 `personal/hosts.nix`. On NixOS, add the matching OS user in
 `devices/hosts.nix` with its own hash; do not reuse a password.
@@ -114,7 +114,7 @@ Always use the root flake.
 
 ```bash
 sudo nixos-rebuild switch --flake .#private-prometheus-host  # current KDE session
-sudo nixos-rebuild switch --flake .#private-daedalus-host    # new Hyprland session
+sudo nixos-rebuild switch --flake .#private-daedalus-host    # new KDE session
 home-manager switch --flake .#malbertzard@private-daedalus-host
 nix flake check                                # evaluate and build all checks
 nix flake update                               # all inputs
@@ -140,63 +140,36 @@ one go. Other inputs are left alone.
 Check a system build without switching first when changing a desktop or boot
 option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
 
-## Hyprland session
+## KDE session
 
-- System wiring: `devices/nixos/flavors/hyprland/default.nix` (compositor,
-  lock, idle, SDDM).
-- User config: `personal/config/hypr/` — `hyprland.lua` (keys, keyboard,
-  gaps), `hyprlock.conf` (fingerprint unlock), `hypridle.conf` (lock on idle
-  and before sleep).
-- Edit the files in the repo, then rebuild Home Manager. Reload live with
-  `hyprctl reload` or `SUPER + R`.
-- The German keyboard layout now lives in `hyprland.lua`
-  (`input.kb_layout = "de"`), not in the system locale module.
-- Mixed DPI: `hyprland.lua` sets `eDP-1` (laptop) to scale 1 and uses a fallback
-  rule of scale 2 for any external display. Change those numbers if you plug in
-  a non-HiDPI monitor. `SUPER + Left/Right` moves focus and windows across
-  monitors, so workspaces stay global across screens.
-- For a TV or a monitor you only plug in sometimes, run `nwg-displays`. Arrange
-  the outputs and press Apply: it applies the layout immediately and saves
-  `~/.config/hypr/monitors.lua` and `workspaces.lua`, which `hyprland.lua`
-  loads on every start (the `require` calls are guarded so a fresh install
-  still boots). The saved layout is therefore permanent until you change it in
-  the GUI again; it lives in your home, not in this repo.
-- `SUPER + P` makes the active window float and pin it, so it stays visible on
-  every workspace (for example Firefox on two screens). Press it again on that
-  window to unpin and tile it again.
-- `SUPER + Return` opens WezTerm. Its full config is generated from Nix in
-  `personal/home/features/application/terminal/wezterm.nix` (simple settings as Nix
-  attributes, keybindings as Lua in `extraConfig`). `yazi` is configured in the
-  shared `tools.nix`; `zathura` is enabled in `desktop-minimal`.
-- The shell is native Hyprland tooling: Waybar (bar), Rofi (launcher, window
-  switcher and clipboard picker), swaync (notifications, control center and
-  OSD), hyprpaper (wallpaper) and wlogout (session menu). They start from
-  `hyprland.start` in `hyprland.lua`. The Hyprland hosts use greetd with
-  ReGreet (black background, repo wallpaper, `Adwaita-dark` theme) through
-  cage; the KDE hosts keep SDDM with the dark `sugar-dark` theme.
-- The default palette is black and white. To change it, set `dotfiles.theme` in
-  `personal/home/profiles/private-daedalus.nix` to `nord` or `catppuccin` from
-  `personal/home/features/application/desktop/themes.nix`, or add your own
-  palette there. It drives Waybar, Rofi and swaync only; hyprlock, wlogout
-  and ReGreet keep their own colours.
-- `SUPER + D` (or `SUPER + Space`) opens the launcher, `SUPER + S` the swaync
-  control center, `SUPER + SHIFT + V` the clipboard, `ALT + TAB` the window
-  switcher and `SUPER + SHIFT + P` wlogout. Replace
-  `personal/config/hypr/wallpaper.png` to change the wallpaper. Screenshots use
-  `hyprshot` (Print); `nm-applet` and a polkit agent also start from
-  `hyprland.start`. Reload Hyprland with `SUPER + R`.
-- Lock with `SUPER + L`. Fingerprint needs `fprintd` (enabled by the framework
-  hardware flavor) and a real enroll: `fprintd-enroll`.
-- If ReGreet offers several sessions, pick `Hyprland`. If the session will not
-  start, check `journalctl --user -u hyprland` and that
-  `~/.config/hypr/hyprland.lua` exists.
-- Suspend is handled by logind after 30 min (`power.nix`); hypridle locks after
-  1 hour and blanks the panel after 10 min only in the `power-saver` or
-  `balanced` profile (never in `performance`). Do not add a second suspend timer.
-- `SUPER + B` opens Blueman (Bluetooth manager). The PPD profile is set in a
-  terminal with `powerprofilesctl set balanced` (or `power-saver` /
-  `performance`); PPD also switches automatically on battery/AC. The session
-  menu (`SUPER + SHIFT + P`) is for logout/reboot/shutdown, not PPD.
+Both real hosts use the same KDE setup. It is configured with NixOS modules in
+`devices/nixos/flavors/kde/default.nix`:
+
+- `services.desktopManager.plasma6.enable = true` installs Plasma.
+- `services.displayManager.sddm = { enable = true; wayland.enable = true; }`
+  and `services.displayManager.defaultSession = "plasma"` handle login.
+- `environment.variables.KWIN_DRM_PREFER_COLOR_DEPTH = "24"` keeps 24-bit
+  colour on the DisplayLink dock.
+
+The two Home Manager profiles are plain desktop profiles: no compositor files
+or shell-specific bar. Personal apps still come from `desktop-minimal`,
+`development`, `workstation` and `pentesting`.
+
+- Pick `plasma` in SDDM if it offers several sessions. If the session will not
+  start, check `journalctl -u sddm` and `journalctl --user`.
+- Keyboard layout and monitor layout are set in KDE's display settings, not in
+  the system locale module.
+- WezTerm is configured from Nix in
+  `personal/home/features/application/terminal/wezterm.nix` (simple settings as
+  Nix attributes, keybindings as Lua in `extraConfig`). `yazi` is configured in
+  the shared `tools.nix`; `zathura` is enabled in `desktop-minimal`.
+- Screenshots use Spectacle from Plasma. Lock with `SUPER + L`; fingerprint
+  needs `fprintd` (enabled by the framework hardware flavor) and a real enroll:
+  `fprintd-enroll`.
+- Suspend is handled by logind after 30 min (`power.nix`). Do not add a second
+  suspend timer.
+- PPD switches automatically on battery/AC. To set it manually, run
+  `powerprofilesctl set balanced` (or `power-saver` / `performance`).
 
 ## DisplayLink dock
 
@@ -222,7 +195,7 @@ Blueman or a device enables it. Docker and CUPS are intentionally left on.
 Two ISOs share the Framework hardware setup but not the desktop session:
 
 - `framework-hermes-live` — current KDE session (`private-prometheus` profile).
-- `framework-daedalus-live` — new Hyprland session (`private-daedalus` profile).
+- `framework-daedalus-live` — new KDE session (`private-daedalus` profile).
 
 Both boot as `malbertzard` with the throwaway password `disko` if autologin
 fails. Neither uses the real disk layout, and both are excluded from CI checks.
@@ -253,7 +226,7 @@ nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
 - Hibernate smoke test: `touch ~/hiber-marker && sync && systemctl hibernate`,
   reboot the guest, unlock again, and check the marker is still there.
 
-## Hyprland test VM
+## KDE test VM
 
 `private-daedalus-vm` is a throwaway GUI guest for testing desktop changes
 before switching the laptop. It has no disko, LUKS or persistence:
@@ -265,9 +238,10 @@ nix run -L '.#nixosConfigurations.private-daedalus-vm.config.system.build.vm'
 Run that from a temporary directory: the VM writes `<hostname>.qcow2` into the
 current folder and `.gitignore` hides it. Remove the file when done.
 
-It boots straight into the new Hyprland session as `malbertzard` (password
-`disko` if autologin fails). Guest state is not saved; quit QEMU to discard it.
-Edit `personal/config/hypr/`, run `nix flake check`, then start the VM again.
+It boots straight into the new KDE session as `malbertzard` (password `disko`
+if autologin fails). Guest state is not saved; quit QEMU to discard it. Edit
+the profiles in `personal/home/profiles/`, run `nix flake check`, then start
+the VM again.
 
 ## OpenCode
 

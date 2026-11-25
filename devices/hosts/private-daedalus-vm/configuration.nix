@@ -3,7 +3,7 @@
 {
   imports = [
     ../../nixos/flavors/minimal
-    ../../nixos/flavors/hyprland
+    ../../nixos/flavors/kde
     ../../nixos/features/system/vm-gui.nix
   ];
 

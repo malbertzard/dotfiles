@@ -48,7 +48,7 @@ in
     users = [ vmUser ];
   };
 
-  # New live session (Hyprland) on the real Framework laptop.
+  # New live session (KDE) on the real Framework laptop.
   private-daedalus-host = personalHosts.private-daedalus-host // {
     rootHashedPassword = personalUsers.rootHashedPassword;
     hardware = "framework-13-7040-amd";
@@ -61,7 +61,7 @@ in
     ];
   };
 
-  # Live ISO of the new Hyprland session.
+  # Live ISO of the new KDE session.
   framework-daedalus-live = personalHosts.private-daedalus-host // {
     hostname = "framework-daedalus-live";
     configuration = ./hosts/framework-daedalus-live/configuration.nix;

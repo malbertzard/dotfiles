@@ -1,8 +1,8 @@
-# Live ISO of the new Hyprland session, without touching the real disk.
+# Live ISO of the new KDE session, without touching the real disk.
 { ... }:
 {
   imports = [
     ../../nixos/flavors/live-iso
-    ../../nixos/flavors/hyprland
+    ../../nixos/flavors/kde
   ];
 }

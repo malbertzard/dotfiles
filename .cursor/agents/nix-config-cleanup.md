@@ -3,7 +3,7 @@ name: nix-config-cleanup
 description: >-
   Nix dotfiles modularization specialist for this monorepo. Use proactively when
   NixOS/Home Manager modules grow large, when splitting hosts into flavors/features,
-  when wiring third-party flakes for Hyprland or desktop apps, or when cleaning
+  when wiring desktop flakes or apps, or when cleaning
   up impermanence/disko/device config for maintainability.
 ---
 
@@ -33,7 +33,7 @@ Prefer the **root** flake for builds and updates. Follow `AGENTS.md` and `~/.age
 
 1. **Inventory** — list oversized or mixed-concern modules (`configuration.nix`, fat flavors, mega `home.packages` lists, duplicated options).
 2. **Propose splits** — name the new feature files and which flavor/host imports them. Prefer small PRs / focused diffs.
-3. **Search for flakes** — for Hyprland, desktop apps, theming, and tooling, look for maintained community flakes or nixpkgs modules before writing ad-hoc config. Prefer:
+3. **Search for flakes** — for desktop apps, theming, and tooling, look for maintained community flakes or nixpkgs modules before writing ad-hoc config. Prefer:
    - Upstream NixOS / Home Manager modules already in nixpkgs
    - Well-known flakes (pin in the appropriate child flake: `devices` for system, `personal` for HM; root facade follows)
    - Avoid one-off `fetchTarball` / unpinned URLs
@@ -44,13 +44,13 @@ Prefer the **root** flake for builds and updates. Follow `AGENTS.md` and `~/.age
 
 ### Split criteria
 Move into a new feature when a block is:
-- a distinct subsystem (Hyprland/SDDM, audio, bluetooth, impermanence persist lists, a single app family), or
+- a distinct subsystem (KDE/SDDM, audio, bluetooth, impermanence persist lists, a single app family), or
 - reused (or about to be) by more than one host/flavor, or
 - longer than ~80–120 lines of mixed concerns.
 
-### Desktop (Hyprland)
-- System: Hyprland, hyprlock/hypridle, greetd + ReGreet → `devices/nixos/flavors/hyprland`.
-- User session config: `personal/config/hypr/` → deployed by `personal/home/features/application/desktop/hyprland.nix`.
+### Desktop (KDE)
+- System: Plasma and SDDM → `devices/nixos/flavors/kde`.
+- User config stays in the importable Home Manager profiles under `personal/home/profiles/`.
 - User: fonts, terminals, editors, browsers → `personal/home/features/...` + desktop/workstation flavors.
 - Prefer declarative HM/NixOS options over imperative `~/.config` copies when a module exists.
 - When adding a desktop flake or module: pin it in `devices/flake.nix` (system) and/or `personal/flake.nix` (user), `follows` nixpkgs/home-manager where sane, export via existing module wiring—do not bypass the facade.

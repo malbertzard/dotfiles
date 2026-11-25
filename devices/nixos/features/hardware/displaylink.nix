@@ -8,7 +8,7 @@
   ];
 
   # Start at boot on Wayland; udev also pulls this in when a 17e9 device appears.
-  # No services.xserver.videoDrivers: Hyprland does not use the X11 driver list.
+  # No services.xserver.videoDrivers: KDE runs on Wayland here.
   systemd.services.dlm.wantedBy = [ "multi-user.target" ];
 
   boot = {

@@ -2,7 +2,7 @@
 {
   time.timeZone = "Europe/Berlin";
 
-  # Keyboard layout moved to the desktop session (personal/config/hypr/hyprland.lua).
+  # Keyboard layout is set in the KDE display session.
 
   i18n.extraLocaleSettings = {
     LC_ADDRESS = "de_DE.UTF-8";
