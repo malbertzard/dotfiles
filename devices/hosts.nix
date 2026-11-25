@@ -15,7 +15,7 @@ let
     };
 
   vmUser = {
-    name = personalHosts.private-prometheus-host.user;
+    name = personalUsers.default;
     hashedPassword = vmHash;
     uid = 1000;
     extraGroups = [

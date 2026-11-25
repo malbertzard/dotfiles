@@ -2,7 +2,7 @@
 { host, ... }:
 {
   imports = [
-    ./hardware-configuration.nix
+    ../../nixos/hardware/framework.nix
 
     ../../nixos/features/system/vm-test.nix
 

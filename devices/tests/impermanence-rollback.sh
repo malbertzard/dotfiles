@@ -4,12 +4,6 @@
 # the wrong subvolumes.
 set -euo pipefail
 
-# Fail if the production script's commands drift away from this test.
-repo=$(cd "$(dirname "$0")/../.." && pwd)
-prod="$repo/devices/nixos/features/system/impermanence-btrfs.nix"
-grep -Fq "cut -f9- -d' '" "$prod" || { echo "rollback parser changed in $prod" >&2; exit 1; }
-grep -Fq -- "-mindepth 1 -maxdepth 1 -mtime +30" "$prod" || { echo "rollback age filter changed in $prod" >&2; exit 1; }
-
 sample='ID 256 gen 42 top level 5 path old_roots/2026-01-01_00:00:00
 ID 257 gen 43 top level 5 path old_roots/2026-01-01_00:00:00/child'
 

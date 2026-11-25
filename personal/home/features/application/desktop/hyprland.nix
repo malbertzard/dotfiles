@@ -18,7 +18,6 @@ in
     brightnessctl # brightness keys
     wl-clipboard
     nwg-displays # GUI to re-arrange monitors and save Lua rules
-    power-profiles-daemon # powerprofilesctl for the shell's control center
     polkitAgent
   ];
 

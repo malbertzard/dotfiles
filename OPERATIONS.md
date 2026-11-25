@@ -119,7 +119,7 @@ home-manager switch --flake .#malbertzard@private-daedalus-host
 nix flake check                                # evaluate and build all checks
 nix flake update                               # all inputs
 nix flake update personal                      # one child, then propagate from root
-./scripts/update-overlays.sh                   # pull newest overlays into all three locks
+./scripts/update-overlays.sh                   # pull newest overlays + Noctalia into all three locks
 ```
 
 All CLI packages live in `personal/home/features/cli/tools.nix`, imported by
@@ -132,10 +132,10 @@ from `nix-index`, `nix-diff`, `nix-tree`, `nom`, `nix-fast-build`, `deadnix`,
 `df` to `duf`, and initialises `zoxide` (`z`). Git diffs use `delta` through
 the `programs.delta` module.
 
-Builds stay on the overlay commits recorded in `flake.lock`. Run
+Builds stay on the pinned commits recorded in `flake.lock`. Run
 `scripts/update-overlays.sh` only when you want to move them; it updates
-`emacs-overlay` and `rust-overlay` in the root, personal and device locks in one
-go. Other inputs are left alone.
+`emacs-overlay`, `rust-overlay` and `noctalia` in the root, personal and device
+locks in one go. Other inputs are left alone.
 
 Check a system build without switching first when changing a desktop or boot
 option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.

@@ -62,7 +62,7 @@ Move into a new feature when a block is:
 
 ### Impermanence / disko / VM
 - Persist lists stay next to the subsystem that needs them (or a dedicated `impermanence-*.nix` feature)—not scattered.
-- `test-momus-vm` tests LUKS + btrfs rollback + desktop smoke; keep it free of physical-laptop modules.
+- `test-momus-vm` tests headless LUKS + btrfs rollback; keep it free of physical-laptop modules.
 - Disk/RAM/swap changes for the guest require documenting `rm -rf .nixos-vm/<hostname>`.
 
 ## Output format

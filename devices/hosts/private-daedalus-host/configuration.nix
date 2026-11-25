@@ -2,7 +2,7 @@
 { host, ... }:
 {
   imports = [
-    ./hardware-configuration.nix
+    ../../nixos/hardware/framework.nix
 
     ../../nixos/flavors/minimal
     ../../nixos/flavors/framework

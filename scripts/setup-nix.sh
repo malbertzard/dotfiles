@@ -52,7 +52,14 @@ else
 
   echo "Installing Nix in single-user mode (no daemon)..."
   INSTALLER=$(mktemp)
-  curl -fL https://nixos.org/nix/install -o "$INSTALLER"
+  # Versioned URL: the bytes are stable, unlike /nix/install.
+  curl -fL https://releases.nixos.org/nix/nix-2.36.0/install -o "$INSTALLER"
+  expected=8388dfd4d3c3a0c2dc79f764d453eafcc244255f47c93c1958f4775af22f0353
+  actual=$(sha256sum "$INSTALLER" | cut -d' ' -f1)
+  if [ "$actual" != "$expected" ]; then
+    echo "Nix installer hash changed: $actual. Update the pin in this script." >&2
+    exit 1
+  fi
   sh "$INSTALLER" --no-daemon
   rm -f "$INSTALLER"
 fi
@@ -77,7 +84,8 @@ echo "If your shell does not load ~/.nix-profile, add this line yourself: $LINE"
 
 if [ "$WITH_HOME" -eq 1 ]; then
   echo "Applying Home Manager configuration..."
-  ACCOUNT="${USER:-malbertzard}"
+  # Only malbertzard has a Home Manager config in this repo.
+  ACCOUNT=malbertzard
   nix run "$FLAKE#home-manager" -- switch --flake "$FLAKE#$ACCOUNT@$HOST"
 fi
 

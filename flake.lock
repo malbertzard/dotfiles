@@ -13,7 +13,10 @@
           "personal",
           "nixpkgs"
         ],
-        "noctalia": "noctalia",
+        "noctalia": [
+          "personal",
+          "noctalia"
+        ],
         "personal": [
           "personal"
         ]
@@ -183,27 +186,6 @@
     "noctalia": {
       "inputs": {
         "nixpkgs": [
-          "devices",
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1795566013,
-        "narHash": "sha256-M9xrFysHI5O/1mkjOxxoqYqh2CiCHT6T/LkK7zhUFUg=",
-        "owner": "noctalia-dev",
-        "repo": "noctalia",
-        "rev": "9ef3714b2daabc415640ed711eb4400a7b86674d",
-        "type": "github"
-      },
-      "original": {
-        "owner": "noctalia-dev",
-        "repo": "noctalia",
-        "type": "github"
-      }
-    },
-    "noctalia_2": {
-      "inputs": {
-        "nixpkgs": [
           "personal",
           "nixpkgs"
         ]
@@ -227,7 +209,7 @@
         "emacs-overlay": "emacs-overlay",
         "home-manager": "home-manager",
         "nixpkgs": "nixpkgs_2",
-        "noctalia": "noctalia_2",
+        "noctalia": "noctalia",
         "rust-overlay": "rust-overlay",
         "secrets": "secrets"
       },

@@ -45,5 +45,6 @@ require("lazy").setup({
     -- Configure any other settings here. See the documentation for more details.
     -- colorscheme that will be used when installing plugins.
     install = { colorscheme = { "habamax" } },
-    checker = { enabled = true },
+    -- Do not pull newer plugin code at startup; versions are set on first install.
+    checker = { enabled = false },
 })
