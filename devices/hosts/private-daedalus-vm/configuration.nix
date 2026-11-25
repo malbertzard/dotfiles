@@ -1,4 +1,4 @@
-# Throwaway desktop guest: `nix run -L '.#nixosConfigurations.test-sisyphus-vm.config.system.build.vm'`
+# New live session as a GUI QEMU guest: `nix run -L '.#nixosConfigurations.private-daedalus-vm.config.system.build.vm'`
 { host, ... }:
 {
   imports = [

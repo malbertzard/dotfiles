@@ -1,7 +1,7 @@
 # Shared host inventory (devices extends via personal.lib.hosts).
 #
 # Names follow <who>-<name>-<where>:
-#   who      – private, work, test (whose setup / profile)
+#   who      – private, test (whose setup / profile)
 #   name     – a Greek figure chosen to fit the machine's role
 #   where    – host, vm, live (hardware, QEMU guest, ISO)
 # hostname  – NixOS networking / flake attr; HM key is "${user}@${hostname}"
@@ -16,46 +16,7 @@ let
   users = import ./users.nix secretsPath;
 in
 {
-  # Portable Home Manager setups for machines with user-space Nix.
-  private-orpheus-host = {
-    hostname = "private-orpheus-host";
-    profile = "private-orpheus";
-    arch = "x86_64-linux";
-    user = users.default;
-    accounts = [
-      { name = users.default; }
-      { name = "work"; }
-    ];
-  };
-  private-chaos-host = {
-    hostname = "private-chaos-host";
-    profile = "private-chaos";
-    arch = "aarch64-linux";
-    user = users.default;
-    accounts = [
-      { name = users.default; }
-      { name = "work"; }
-    ];
-  };
-  private-hyperion-host = {
-    hostname = "private-hyperion-host";
-    profile = "private-hyperion";
-    arch = "aarch64-darwin";
-    user = users.default;
-    accounts = [
-      { name = users.default; }
-      { name = "work"; }
-    ];
-  };
-
-  work-athena-host = {
-    hostname = "work-athena-host";
-    profile = "work-athena";
-    arch = "x86_64-linux";
-    user = users.default;
-    gitSigning = true;
-  };
-
+  # Current live session (KDE) on the real Framework laptop.
   private-prometheus-host = {
     hostname = "private-prometheus-host";
     profile = "private-prometheus";
@@ -64,34 +25,27 @@ in
     gitSigning = true;
   };
 
-  # Throwaway GUI guest for testing Hyprland without switching the laptop.
-  test-sisyphus-vm = {
-    hostname = "test-sisyphus-vm";
-    profile = "test-sisyphus";
-    arch = "x86_64-linux";
-    user = users.default;
-  };
-
-  # Headless QEMU test guest (not a real machine).
-  test-tantalus-vm = {
-    hostname = "test-tantalus-vm";
-    profile = "test-tantalus";
-    arch = "x86_64-linux";
-    user = users.default;
-  };
-
-  work-metis-host = {
-    hostname = "work-metis-host";
-    profile = "work-metis";
+  # New live session (Hyprland) on the same hardware.
+  private-daedalus-host = {
+    hostname = "private-daedalus-host";
+    profile = "private-daedalus";
     arch = "x86_64-linux";
     user = users.default;
     gitSigning = true;
   };
 
-  # Throwaway GUI QEMU guest with the Hyprland session.
-  test-ixion-vm = {
-    hostname = "test-ixion-vm";
-    profile = "test-ixion";
+  # New live session as a GUI QEMU guest.
+  private-daedalus-vm = {
+    hostname = "private-daedalus-vm";
+    profile = "private-daedalus";
+    arch = "x86_64-linux";
+    user = users.default;
+  };
+
+  # Minimal headless QEMU guest for smoke tests.
+  test-momus-vm = {
+    hostname = "test-momus-vm";
+    profile = "minimal";
     arch = "x86_64-linux";
     user = users.default;
   };

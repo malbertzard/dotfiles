@@ -18,7 +18,7 @@ Prefer the **root** flake for builds and updates.
 
 ```bash
 # From repo root
-home-manager switch --flake .#malbertzard@work-metis-host
+home-manager switch --flake .#malbertzard@private-daedalus-host
 sudo nixos-rebuild switch --flake .#private-prometheus-host
 nix flake check
 
@@ -29,7 +29,7 @@ nix flake update devices
 # QEMU guest (disko + dual LUKS + LVM swap + impermanence).
 # First run builds a qcow (slow); unlock passphrase for both LUKS: disko
 # Disk state persists in ./.nixos-vm/<hostname>/ (override with NIXOS_VM_STATE=...)
-nix run -L '.#nixosConfigurations.test-tantalus-vm.config.system.build.vmWithDisko'
+nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
 
 # Hibernate smoke test (same .nixos-vm/<hostname> disk):
 #   1. Boot, unlock cryptsystem + crypthome (passphrase: disko)

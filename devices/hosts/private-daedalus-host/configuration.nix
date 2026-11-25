@@ -1,0 +1,19 @@
+# New live session: Hyprland on the real Framework laptop.
+{ host, ... }:
+{
+  imports = [
+    ./hardware-configuration.nix
+
+    ../../nixos/flavors/minimal
+    ../../nixos/flavors/framework
+    ../../nixos/flavors/hyprland
+
+    ../../nixos/features/application/steam.nix
+    ../../nixos/features/application/virtualisation.nix
+    ../../nixos/features/application/flipperzero.nix
+  ];
+
+  networking.hostName = host.hostname;
+
+  system.stateVersion = "24.11";
+}

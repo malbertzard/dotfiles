@@ -24,7 +24,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 if ! nix eval --raw "$ROOT#nixosConfigurations.$HOST.config.system.build.isoImage.drvPath" >/dev/null 2>&1; then
-  die "$HOST does not build an ISO (only framework-hermes-live does)"
+  die "$HOST does not build an ISO (only the two framework live ISOs do)"
 fi
 
 echo "Building $HOST ISO..."

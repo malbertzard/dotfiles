@@ -139,7 +139,7 @@
               lua
             ];
             shellHook = ''
-              echo "Dev shell ready. Home Manager: nix run .#home-manager -- switch --flake .#malbertzard@private-orpheus-host"
+              echo "Dev shell ready. Home Manager: nix run .#home-manager -- switch --flake .#malbertzard@private-daedalus-host"
             '';
           };
         }

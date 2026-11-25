@@ -8,8 +8,8 @@ Monorepo with two flakes behind a root facade (prefer the root flake):
 
 ```bash
 # From repo root
-home-manager switch --flake .#malbertzard@work-metis-host
-sudo nixos-rebuild switch --flake .#private-prometheus-host
+home-manager switch --flake .#malbertzard@private-daedalus-host
+sudo nixos-rebuild switch --flake .#private-daedalus-host
 nix flake check
 ```
 
@@ -19,18 +19,14 @@ Names follow `who-name-where`: whose setup, a Greek figure fitting the machine's
 
 | Name | What it is |
 |------|------------|
-| `private-orpheus-host` | x86_64 Linux, user-space Nix, full private desktop + development tools (Home Manager only) |
-| `private-chaos-host` | aarch64 Linux, portable language toolchain (Home Manager only) |
-| `private-hyperion-host` | Apple Silicon macOS, portable language toolchain (Home Manager only) |
-| `work-athena-host` | x86_64 Linux work desktop (Home Manager only) |
-| `work-metis-host` | x86_64 Linux work account, CLI and git only (Home Manager only) |
-| `private-prometheus-host` | Framework laptop, NixOS with Hyprland, real machine |
-| `test-sisyphus-vm` | Throwaway Hyprland GUI VM, no persistence |
-| `test-tantalus-vm` | Headless disko + dual LUKS + impermanence VM, persistent qcow |
-| `test-ixion-vm` | Hyprland GUI on disko + dual LUKS + impermanence, persistent qcow |
-| `framework-hermes-live` | Throwaway live ISO of the Framework stack, auto-login to Hyprland, no disk install |
+| `private-prometheus-host` | Current live session: KDE on the real Framework laptop |
+| `framework-hermes-live` | Live ISO of the current KDE session |
+| `private-daedalus-host` | New live session: Hyprland on the same laptop |
+| `framework-daedalus-live` | Live ISO of the new Hyprland session |
+| `private-daedalus-vm` | GUI QEMU guest of the new session |
+| `test-momus-vm` | Minimal headless QEMU guest |
 
-Both disko test VMs use the throwaway LUKS passphrase **`disko`** for `cryptsystem` and `crypthome`. Real host passwords stay outside the repo.
+The live ISOs and VMs use the throwaway password **`disko`**. Real host passwords stay outside the repo.
 
 ## Lock updates
 
@@ -46,29 +42,21 @@ Working inside a child (`cd personal` / `cd devices`) is fine for isolated build
 
 ## Adding a host
 
-**Home Manager only** (`work-metis-host`, `work-athena-host`, …):
-
 1. Add an entry to [`personal/hosts.nix`](personal/hosts.nix) (`hostname`, `profile`, `arch`, `user`).
-2. Pick a `<who>-<greek-name>` profile from `personal/home/profiles/`; all accounts on the host use it.
-3. Outputs/`checks` are generated from the inventory — no flake wiring.
-
-**NixOS:**
-
-1. Ensure the host exists in `personal/hosts.nix`.
-2. Extend it in [`devices/hosts.nix`](devices/hosts.nix) (`users` list, `rootHashedPassword`, `hardware`, …).
-3. Add `devices/hosts/<hostname>/configuration.nix` (+ hardware as needed) that imports flavors/features. Disko is one of those flavors, not a host of its own.
-4. `nixosConfigurations` and `checks` come from the inventory.
+2. Pick one of the three profiles — `private-prometheus`, `private-daedalus` or `minimal` — from `personal/home/profiles/`; all accounts on the host use it.
+3. Extend the host in [`devices/hosts.nix`](devices/hosts.nix) (`users`, `rootHashedPassword`, `hardware`) and add `devices/hosts/<hostname>/configuration.nix` that imports flavors/features.
+4. Outputs/`checks` come from the inventory — no flake wiring.
 
 Host / flavor / feature:
 
-- **Host** — identity, disk/hardware, flavor list
+- **Host** — identity, hardware, flavor list
 - **Flavor** — curated feature bundles (`*/flavors/*`)
 - **Feature** — single concern (`*/features/*`)
 
 ## NixOS
 
 ```bash
-sudo nixos-rebuild switch --flake .#private-prometheus-host
+sudo nixos-rebuild switch --flake .#private-daedalus-host
 ```
 
 Normal-user and root password hashes live in a local flake input at `../dotfiles-secrets/secrets.nix` (template: [`personal/secrets.example.nix`](personal/secrets.example.nix)), outside this repo. [`personal/users.nix`](personal/users.nix) reads them. Each NixOS host in [`devices/hosts.nix`](devices/hosts.nix) imports the accounts into a `users` list and sets `extraGroups` / `uid` per device. The throwaway VM hash stays in `devices/hosts.nix`.
@@ -77,18 +65,17 @@ Normal-user and root password hashes live in a local flake input at `../dotfiles
 mkpasswd -m sha-512   # paste into ../dotfiles-secrets/secrets.nix
 ```
 
-### VM smoke test
+### VMs
 
 ```bash
-cd devices
-nix build -L .#nixosConfigurations.private-prometheus-host.config.system.build.vm
-./result/bin/run-nixos-vm
+nix run -L '.#nixosConfigurations.private-daedalus-vm.config.system.build.vm'
+nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vm'
 ```
 
 ## Home Manager
 
 ```bash
-home-manager switch --flake .#malbertzard@work-metis-host
+home-manager switch --flake .#malbertzard@private-daedalus-host
 ```
 
 ## Layout
@@ -102,8 +89,8 @@ AGENTS.md   agent entry for this repo
 
 Agent kit (constitution, rules, modes): [`personal/config/agents/`](personal/config/agents/) → `~/.agents/` via Home Manager.
 
-Home Manager profiles, named `<who>-<greek-name>` (for example `private-prometheus`, `work-athena`), are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>` and can be imported by another flake. See [OPERATIONS.md](OPERATIONS.md).
+Home Manager profiles, named `<who>-<greek-name>` (`private-prometheus`, `private-daedalus`, `minimal`), are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>` and can be imported by another flake. See [OPERATIONS.md](OPERATIONS.md).
 
-To set up Nix for your user on a new machine, run [`scripts/setup-nix.sh`](scripts/setup-nix.sh). It installs Nix, enables flakes and applies the current user's portable `<user>@private-orpheus-host` (or `private-chaos-host` / `private-hyperion-host`) Home Manager config.
+To set up Nix for your user on a new machine, run [`scripts/setup-nix.sh`](scripts/setup-nix.sh). It installs Nix, enables flakes and applies `malbertzard@private-daedalus-host`.
 
-For passwords, rebuilds, the Hyprland session, the VM and impermanence, see [OPERATIONS.md](OPERATIONS.md).
+For passwords, rebuilds, the Hyprland session and the VMs, see [OPERATIONS.md](OPERATIONS.md).

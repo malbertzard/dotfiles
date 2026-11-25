@@ -1,4 +1,4 @@
-# Full personal desktop (x86_64). Use private-portable on other systems.
+# New live session: Hyprland desktop on the Daedalus machine.
 { ... }:
 {
   imports = [
@@ -7,5 +7,6 @@
     ../flavors/development
     ../flavors/workstation
     ../flavors/pentesting
+    ../features/application/desktop/hyprland.nix
   ];
 }

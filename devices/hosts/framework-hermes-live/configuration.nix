@@ -1,12 +1,11 @@
-# Live ISO for the Framework 13 stack: boots straight into the Hyprland
-# desktop, without the real host's LUKS/disko/impermanence disk layout.
+# Live ISO of the current KDE session, without touching the real disk.
 { host, lib, modulesPath, ... }:
 {
   imports = [
     (modulesPath + "/installer/cd-dvd/installation-cd-graphical-base.nix")
     ../../nixos/flavors/minimal
     ../../nixos/flavors/framework
-    ../../nixos/flavors/hyprland
+    ../../nixos/flavors/kde
   ];
 
   networking.hostName = host.hostname;
@@ -21,7 +20,7 @@
   boot.zswap.enable = lib.mkForce false;
   boot.zfs.forceImportRoot = lib.mkForce false;
 
-  # SDDM + defaultSession=hyprland come from the hyprland flavor.
+  # SDDM + defaultSession=plasma come from the kde flavor.
   services.displayManager.autoLogin = {
     enable = true;
     user = host.user;

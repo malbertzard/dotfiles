@@ -26,50 +26,41 @@ cd ~/code/proj/dotfiles
 ```
 
 On NixOS, do not run the script's Home Manager step: the host's `nixos-rebuild`
-already manages it. Use `sudo nixos-rebuild switch --flake .#private-prometheus-host`; the script
+already manages it. Use `sudo nixos-rebuild switch --flake .#private-daedalus-host`; the script
 detects NixOS and exits with that message.
 
 The script detects the package manager (`apt`, `dnf`, `yum`, `pacman`, `zypper`,
 `apk`, `brew`) and installs the few tools the Nix installer needs. It then
 installs Nix in single-user mode, enables `nix-command flakes`, adds the Nix
-profile line to your shell files, and applies the current user's
-`<user>@<host>` config (for example `private-orpheus-host`, `private-chaos-host` or `private-hyperion-host`) from this flake. That user needs an entry in
-`personal/hosts.nix`. On NixOS it skips installation because Nix is already
-there.
+profile line to your shell files, and applies `malbertzard@private-daedalus-host`
+from this flake. On NixOS it skips installation because Nix is already there.
 
-Supported architectures: x86_64-linux (full setup), aarch64-linux and
-aarch64-darwin (smaller portable toolchain). The pinned nixpkgs no longer
-supports x86_64-darwin, so Intel Macs are not supported.
+Only x86_64-linux is supported now. The pinned nixpkgs no longer supports
+x86_64-darwin, so Intel Macs are not supported.
 
 Development shell: `nix develop ~/code/proj/dotfiles#default`. It, the formatter
-and the small package outputs are built only for `x86_64-linux`; Home Manager
-and NixOS configurations still exist for the aarch64 hosts.
+and the small package outputs are built only for `x86_64-linux`, like every
+Home Manager and NixOS configuration now.
 
-## Multiple accounts and profiles
+## Accounts and profiles
 
-Home Manager configurations are named `<user>@<hostname>`. The portable hosts
-define two accounts; both use the host's profile. Switch between them with:
+Home Manager configurations are named `<user>@<hostname>`. Each host has one
+user account and one profile. Switch to the new session's user config with:
 
 ```bash
-home-manager switch --flake ~/code/proj/dotfiles#work@private-orpheus-host
+home-manager switch --flake ~/code/proj/dotfiles#malbertzard@private-daedalus-host
 ```
 
 Profiles live in `personal/home/profiles/`, are named `<who>-<greek-name>` and
 are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>`:
-`private-prometheus`, `private-orpheus`, `private-chaos`, `private-hyperion`,
-`work-athena`, `work-metis`, `test-sisyphus`, `test-tantalus` and `test-ixion`.
-Each host picks one with the `profile` field in `personal/hosts.nix`; the
-generic files in that folder are internal building blocks. To add another
-account, add an entry to the host's `accounts` list. On NixOS, also add the
-matching OS user in `devices/hosts.nix` with its own hash; do not reuse a password.
+`private-prometheus` (current KDE session), `private-daedalus` (new Hyprland
+session) and `minimal`. Each host picks one with the `profile` field in
+`personal/hosts.nix`. On NixOS, add the matching OS user in
+`devices/hosts.nix` with its own hash; do not reuse a password.
 
-These profiles are for one human with two hats, not for two independent OS
-users. The secrets input is pinned to `/home/malbertzard/code/proj/dotfiles-secrets`
+The secrets input is pinned to `/home/malbertzard/code/proj/dotfiles-secrets`
 and that home is mode 700, so another user cannot run `home-manager switch`
 from this clone. Root-driven `nixos-rebuild` works because root can read it.
-To switch profiles as a second OS user, keep a separate clone and secrets
-directory under that user's own home and update the `secrets` input plus all
-three lock files; do not loosen the 700 permissions.
 
 ## Importing this into another flake
 
@@ -77,7 +68,7 @@ three lock files; do not loosen the 700 permissions.
 inputs.dotfiles.url = "path:/home/malbertzard/code/proj/dotfiles";
 
 # In your Home Manager modules:
-modules = [ dotfiles.legacyPackages.x86_64-linux.homeManagerModules.work-athena ];
+modules = [ dotfiles.legacyPackages.x86_64-linux.homeManagerModules.private-daedalus ];
 # In your nixpkgs config:
 overlays = [ dotfiles.overlays.default ];
 ```
@@ -105,9 +96,9 @@ chmod 600 ../dotfiles-secrets/secrets.nix
 
 | Account | Field in `../dotfiles-secrets/secrets.nix` | Then run |
 |---------|--------------------------------|----------|
-| `malbertzard` (all hosts) | `userHashedPassword` | `sudo nixos-rebuild switch --flake .#private-prometheus-host` on NixOS, or `home-manager switch --flake .#malbertzard@work-metis-host` on other hosts |
-| `root` (Framework laptop) | `rootHashedPassword` | `sudo nixos-rebuild switch --flake .#private-prometheus-host` |
-| `root` + user (QEMU guests) | hardcoded throwaway `vmHash` in `devices/hosts.nix` | next VM start; passphrase is `disko` |
+| `malbertzard` (real hosts) | `userHashedPassword` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` or `#private-prometheus-host` |
+| `root` (Framework laptop) | `rootHashedPassword` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
+| `root` + user (QEMU guests / ISOs) | hardcoded throwaway `vmHash` in `devices/hosts.nix` | next VM/ISO boot; passphrase is `disko` |
 
 Important: `users.mutableUsers = false` (`devices/nixos/features/system/users.nix`).
 A local `passwd` change is overwritten on the next rebuild. Always change the
@@ -122,8 +113,9 @@ Never copy that secrets directory into the repo. Do not reuse these passwords el
 Always use the root flake.
 
 ```bash
-sudo nixos-rebuild switch --flake .#private-prometheus-host      # NixOS laptop / VM host
-home-manager switch --flake .#malbertzard@work-metis-host  # Home Manager-only host
+sudo nixos-rebuild switch --flake .#private-prometheus-host  # current KDE session
+sudo nixos-rebuild switch --flake .#private-daedalus-host    # new Hyprland session
+home-manager switch --flake .#malbertzard@private-daedalus-host
 nix flake check                                # evaluate and build all checks
 nix flake update                               # all inputs
 nix flake update personal                      # one child, then propagate from root
@@ -146,7 +138,7 @@ Builds stay on the overlay commits recorded in `flake.lock`. Run
 go. Other inputs are left alone.
 
 Check a system build without switching first when changing a desktop or boot
-option: `sudo nixos-rebuild build --flake .#private-prometheus-host`.
+option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
 
 ## Hyprland session
 
@@ -214,62 +206,54 @@ Power tuning lives in `devices/nixos/features/hardware/power.nix`: zswap (zstd,
 powertop auto-tune. Bluetooth powers down at boot (`bluetooth.nix`) until
 Blueman or a device enables it. Docker and CUPS are intentionally left on.
 
-## Framework live ISO
+## Live ISOs
 
-The `framework-hermes-live` ISO boots into Hyprland as `malbertzard`; the throwaway
-password is `disko` if autologin fails. It uses the real host's
-`private-prometheus` Home Manager profile but none of the LUKS/disko layout,
-and is excluded from CI checks.
+Two ISOs share the Framework hardware setup but not the desktop session:
 
-To build the ISO and export it into a mounted Ventoy folder:
+- `framework-hermes-live` — current KDE session (`private-prometheus` profile).
+- `framework-daedalus-live` — new Hyprland session (`private-daedalus` profile).
+
+Both boot as `malbertzard` with the throwaway password `disko` if autologin
+fails. Neither uses the real disk layout, and both are excluded from CI checks.
+
+To build an ISO and export it into a mounted Ventoy folder:
 
 ```bash
 ./scripts/update-ventoy-iso.sh --dir /run/media/malbertzard/Ventoy
+./scripts/update-ventoy-iso.sh --dir /run/media/malbertzard/Ventoy --host framework-daedalus-live
 ```
 
 The script replaces only `<host>.iso` in that folder and prints the ISOs now
-available there. Use `--host NAME` or `VENTOY_HOST` to build a different host.
-Preparing the Ventoy drive itself is a one-off task and is not kept in this
-repo.
+available there. `VENTOY_HOST` is an alternative to `--host`. Preparing the
+Ventoy drive itself is a one-off task and is not kept in this repo.
 
-## QEMU guest (disko + LUKS + impermanence)
+## Minimal VM (disko + LUKS + impermanence)
+
+`test-momus-vm` is the one host whose setup includes disko. The
+`impermanence-vm` flavor gives it a GPT with dual LUKS, btrfs root rollback and
+a persistent qcow, so it is also the rollback and hibernate test guest:
 
 ```bash
-nix run -L '.#nixosConfigurations.test-tantalus-vm.config.system.build.vmWithDisko'
+nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
 ```
 
-- Unlock both `cryptsystem` and `crypthome` with passphrase `disko`.
+- Unlock `cryptsystem` and `crypthome` with passphrase `disko`.
 - Disk state lives in `./.nixos-vm/<hostname>/`; delete that directory to reset.
 - Hibernate smoke test: `touch ~/hiber-marker && sync && systemctl hibernate`,
   reboot the guest, unlock again, and check the marker is still there.
 
-## Hyprland + impermanence VM
-
-For testing desktop changes against disko, dual LUKS and root rollback together:
-
-```bash
-nix run -L '.#nixosConfigurations.test-ixion-vm.config.system.build.vmWithDisko'
-```
-
-Unlock `cryptsystem` and `crypthome` with `disko`. It boots into the Hyprland
-session as `malbertzard`. The qcow lives in `./.nixos-vm/<hostname>/` and survives QEMU
-restarts; delete that directory to reset. The root subvolume rolls back on each
-cold boot, while `/home` lives in the separate LUKS volume.
-
 ## Hyprland test VM
 
-Use this before switching the laptop after a desktop change. It is a throwaway
-guest with the same Hyprland session, SDDM autologin and user config, but no
-disko, LUKS or persistence:
+`private-daedalus-vm` is a throwaway GUI guest for testing desktop changes
+before switching the laptop. It has no disko, LUKS or persistence:
 
 ```bash
-nix run -L '.#nixosConfigurations.test-sisyphus-vm.config.system.build.vm'
+nix run -L '.#nixosConfigurations.private-daedalus-vm.config.system.build.vm'
 ```
 
-It boots straight into the Hyprland session as `malbertzard` (password `disko`
-if autologin fails). The guest state is not saved; quit QEMU to discard it.
+It boots straight into the new Hyprland session as `malbertzard` (password
+`disko` if autologin fails). Guest state is not saved; quit QEMU to discard it.
 Edit `personal/config/hypr/`, run `nix flake check`, then start the VM again.
-For the encrypted/impermanence guest use the `test-ixion-vm` command above; `test-tantalus-vm` is the headless variant.
 
 ## OpenCode
 

@@ -1,8 +1,11 @@
-# Full private desktop on the Prometheus machine.
+# Current live session: KDE desktop on the Prometheus machine.
 { ... }:
 {
   imports = [
-    ./private.nix
-    ../features/application/desktop/hyprland.nix
+    ../base.nix
+    ../flavors/desktop-minimal
+    ../flavors/development
+    ../flavors/workstation
+    ../flavors/pentesting
   ];
 }

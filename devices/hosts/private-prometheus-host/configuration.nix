@@ -1,3 +1,4 @@
+# Current live session: KDE on the real Framework laptop.
 { host, ... }:
 {
   imports = [
@@ -7,7 +8,7 @@
 
     ../../nixos/flavors/minimal
     ../../nixos/flavors/framework
-    ../../nixos/flavors/hyprland
+    ../../nixos/flavors/kde
 
     ../../nixos/features/application/steam.nix
     ../../nixos/features/application/virtualisation.nix

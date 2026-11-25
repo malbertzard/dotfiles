@@ -27,8 +27,8 @@
     in
     {
       # Prefer this facade:
-      #   home-manager switch --flake .#malbertzard@work-metis-host
-      #   sudo nixos-rebuild switch --flake .#private-prometheus-host
+      #   home-manager switch --flake .#malbertzard@private-daedalus-host
+      #   sudo nixos-rebuild switch --flake .#private-daedalus-host
       #   nix flake check
       homeConfigurations = personal.homeConfigurations;
       nixosConfigurations = devices.nixosConfigurations;
