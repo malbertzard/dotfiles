@@ -172,7 +172,8 @@ option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
   notifications, wallpaper, clipboard, control center and OSD. Settings live in
   `personal/home/profiles/private-daedalus.nix` under
   `programs.noctalia.settings` and use the built-in `Catppuccin` dark palette.
-  The compositor starts it from `hyprland.start` with `noctalia --daemon`.
+  The compositor starts it from `hyprland.start` with `noctalia`. The SDDM
+  login screen uses the `sddm-astronaut` theme from the Hyprland flavor.
   `SUPER + D` opens the launcher, `SUPER + S` the control center,
   `SUPER + comma` Noctalia's settings, `SUPER + SHIFT + V` the clipboard,
   `SUPER + W` the wallpaper picker and `SUPER + SHIFT + P` the session menu.

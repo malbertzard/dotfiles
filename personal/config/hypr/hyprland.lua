@@ -115,9 +115,9 @@ hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd(noctalia .. "brightness-down"))
 hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
 hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
 
--- Session services. --daemon returns once the Noctalia shell is up.
+-- Session services. Start the shell in the foreground so it stays tied to the session.
 hl.on("hyprland.start", function()
-  hl.exec_cmd("noctalia --daemon")
+  hl.exec_cmd("noctalia")
   hl.exec_cmd("nm-applet --indicator")
   hl.exec_cmd("polkit-agent")
 end)
