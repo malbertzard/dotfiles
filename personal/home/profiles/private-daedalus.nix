@@ -3,7 +3,10 @@
 {
   imports = [
     ../base.nix
-    ../flavors/desktop-minimal
+    ../flavors/minimal
+    ../features/fonts
+    ../features/cli/editors.nix
+    ../features/application/terminal/wezterm.nix
     ../flavors/development
     ../flavors/workstation
     ../flavors/pentesting
@@ -11,7 +14,8 @@
   ];
 
   # The old manual installs left real files behind; let Home Manager replace
-  # them instead of aborting activation.
+  # them instead of aborting activation. Keep a backup of overwritten files.
+  home.backupFileExtension = "hm-backup";
   xdg.configFile."opencode/opencode.jsonc".force = true;
   xdg.configFile."mimeapps.list".force = true;
 
@@ -26,6 +30,8 @@
       "x-scheme-handler/https" = [ "firefox.desktop" ];
     };
   };
+
+  programs.zathura.enable = true;
 
   programs.plasma = {
     enable = true;
@@ -45,10 +51,10 @@
     startup.startupScript.apps = {
       runAlways = true;
       text = ''
-        wezterm &
-        firefox &
-        obsidian &
-        spotify &
+        pgrep -x wezterm >/dev/null || wezterm &
+        pgrep -x firefox >/dev/null || firefox &
+        pgrep -x obsidian >/dev/null || obsidian &
+        pgrep -x spotify >/dev/null || spotify &
       '';
     };
   };

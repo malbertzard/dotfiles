@@ -5,13 +5,19 @@
   ...
 }:
 
-let
-  ifGroupsExist = groups: builtins.filter (group: builtins.hasAttr group config.users.groups) groups;
-in
 {
   security.sudo.wheelNeedsPassword = true;
 
   users.mutableUsers = false;
+
+  assertions = [
+    {
+      assertion = builtins.all (
+        group: builtins.hasAttr group config.users.groups
+      ) (lib.concatMap (u: u.extraGroups or [ ]) host.users);
+      message = "A requested extraGroup does not exist on this host.";
+    }
+  ];
 
   users.users = lib.mkMerge (
     map (u: {
@@ -21,7 +27,7 @@ in
         home = "/home/${u.name}";
         createHome = true;
         homeMode = "700";
-        extraGroups = ifGroupsExist (u.extraGroups or [ ]);
+        extraGroups = u.extraGroups or [ ];
       };
     }) host.users
     ++ [

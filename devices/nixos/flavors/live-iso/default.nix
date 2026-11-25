@@ -19,10 +19,7 @@
   boot.zswap.enable = lib.mkForce false;
   boot.zfs.forceImportRoot = lib.mkForce false;
 
-  services.displayManager.autoLogin = {
-    enable = true;
-    user = host.user;
-  };
+  services.displayManager.autoLogin.enable = false;
 
   isoImage.edition = "framework";
 }

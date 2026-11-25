@@ -1,6 +1,7 @@
 final: prev:
 let
   lib = final.lib;
+  displaylinkArchive = ../../../dotfiles-files/displaylink-630.zip;
   # nixpkgs' C wrapper passes its ${NIXOS_OZONE_WL:+...} expression as a literal
   # argument to Electron on Linux, which opens a blank window. Keep the app
   # files and replace only the launcher. macOS uses a .app bundle and is fine.
@@ -32,12 +33,19 @@ in
   # path instead of requiring an interactive prefetch before every rebuild.
   # A file:// fetch is a fixed-output derivation, so flake evaluation does not
   # need the archive and CI can check the flake without it.
-  displaylink = prev.displaylink.overrideAttrs (old: {
-    src = builtins.fetchurl {
-      url = "file:///home/malbertzard/code/proj/dotfiles-files/displaylink-630.zip";
-      sha256 = "cmmFbHUnBgxRMhXOG1o2/vB02Oicq4m8qxPfNCrM4Jg=";
-    };
-  });
+
+  # Keep the archive outside the repo. A relative path keeps this portable; a
+  # missing archive leaves the upstream package untouched instead of failing eval.
+  displaylink =
+    if builtins.pathExists displaylinkArchive then
+      prev.displaylink.overrideAttrs (old: {
+        src = builtins.fetchurl {
+          url = "file://${toString displaylinkArchive}";
+          sha256 = "cmmFbHUnBgxRMhXOG1o2/vB02Oicq4m8qxPfNCrM4Jg=";
+        };
+      })
+    else
+      prev.displaylink;
 
   agent-circus = final.callPackage ../pkgs/agent-circus { };
   emacs-skills = final.callPackage ../pkgs/emacs-skills { };
