@@ -29,7 +29,7 @@ nix flake update devices
 # QEMU guest (disko + dual LUKS + LVM swap + impermanence).
 # First run builds a qcow (slow); unlock passphrase for both LUKS: disko
 # Disk state persists in ./.nixos-vm/<hostname>/ (override with NIXOS_VM_STATE=...)
-nix run -L '.#nixosConfigurations.test-tantalus-disko.config.system.build.vmWithDisko'
+nix run -L '.#nixosConfigurations.test-tantalus-vm.config.system.build.vmWithDisko'
 
 # Hibernate smoke test (same .nixos-vm/<hostname> disk):
 #   1. Boot, unlock cryptsystem + crypthome (passphrase: disko)

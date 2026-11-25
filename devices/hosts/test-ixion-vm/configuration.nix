@@ -1,5 +1,6 @@
-# Hyprland on disko + dual LUKS + btrfs impermanence.
-# Boot: nix run -L '.#nixosConfigurations.test-ixion-disko.config.system.build.vmWithDisko'
+# Hyprland QEMU guest. The impermanence-vm flavor adds the disko layout,
+# dual LUKS and btrfs rollback.
+# Boot: nix run -L '.#nixosConfigurations.test-ixion-vm.config.system.build.vmWithDisko'
 # Passphrase for both LUKS volumes: disko. Disk state is ./.nixos-vm/<hostname>/.
 {
   host,

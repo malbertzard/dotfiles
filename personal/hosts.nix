@@ -3,7 +3,7 @@
 # Names follow <who>-<name>-<where>:
 #   who      – private, work, test (whose setup / profile)
 #   name     – a Greek figure chosen to fit the machine's role
-#   where    – host, vm, disko, live (real, throwaway, persistent encrypted, ISO)
+#   where    – host, vm, live (hardware, QEMU guest, ISO)
 # hostname  – NixOS networking / flake attr; HM key is "${user}@${hostname}"
 # profile   – personal/home/profiles/<profile>.nix; no "where" in personal config
 # arch      – e.g. "x86_64-linux"
@@ -72,9 +72,9 @@ in
     user = users.default;
   };
 
-  # QEMU test guest: disko + LUKS + impermanence (not a real machine).
-  test-tantalus-disko = {
-    hostname = "test-tantalus-disko";
+  # Headless QEMU test guest (not a real machine).
+  test-tantalus-vm = {
+    hostname = "test-tantalus-vm";
     profile = "test-tantalus";
     arch = "x86_64-linux";
     user = users.default;
@@ -88,9 +88,9 @@ in
     gitSigning = true;
   };
 
-  # Throwaway GUI guest with disko + LUKS + impermanence and the Hyprland session.
-  test-ixion-disko = {
-    hostname = "test-ixion-disko";
+  # Throwaway GUI QEMU guest with the Hyprland session.
+  test-ixion-vm = {
+    hostname = "test-ixion-vm";
     profile = "test-ixion";
     arch = "x86_64-linux";
     user = users.default;

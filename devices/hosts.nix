@@ -46,13 +46,13 @@ in
   };
 
   # VM-only passwords (plaintext: disko) — keep real-host hashes in personal/users.nix.
-  test-tantalus-disko = personalHosts.test-tantalus-disko // {
+  test-tantalus-vm = personalHosts.test-tantalus-vm // {
     rootHashedPassword = vmHash;
     hardware = null;
 
     users = [
       {
-        name = personalHosts.test-tantalus-disko.user;
+        name = personalHosts.test-tantalus-vm.user;
         hashedPassword = vmHash;
         uid = 1000;
         extraGroups = [
@@ -64,13 +64,13 @@ in
   };
 
   # GUI guest with disko + LUKS + impermanence. Throwaway passwords (disko).
-  test-ixion-disko = personalHosts.test-ixion-disko // {
+  test-ixion-vm = personalHosts.test-ixion-vm // {
     rootHashedPassword = vmHash;
     hardware = null;
 
     users = [
       {
-        name = personalHosts.test-ixion-disko.user;
+        name = personalHosts.test-ixion-vm.user;
         hashedPassword = vmHash;
         uid = 1000;
         extraGroups = [

@@ -1,5 +1,6 @@
-# QEMU test guest: disko GPT, dual LUKS, btrfs impermanence, hibernation.
-# Boot: nix run -L '.#nixosConfigurations.test-tantalus-disko.config.system.build.vmWithDisko'
+# Headless QEMU guest. The impermanence-vm flavor adds the disko layout,
+# dual LUKS, btrfs rollback and hibernation support.
+# Boot: nix run -L '.#nixosConfigurations.test-tantalus-vm.config.system.build.vmWithDisko'
 # LUKS passphrase (vmWithDisko image build): disko
 {
   pkgs,

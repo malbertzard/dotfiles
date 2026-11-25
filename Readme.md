@@ -26,8 +26,8 @@ Names follow `who-name-where`: whose setup, a Greek figure fitting the machine's
 | `work-metis-host` | x86_64 Linux work account, CLI and git only (Home Manager only) |
 | `private-prometheus-host` | Framework laptop, NixOS with Hyprland, real machine |
 | `test-sisyphus-vm` | Throwaway Hyprland GUI VM, no persistence |
-| `test-tantalus-disko` | Headless disko + dual LUKS + impermanence VM, persistent qcow |
-| `test-ixion-disko` | Hyprland GUI on disko + dual LUKS + impermanence, persistent qcow |
+| `test-tantalus-vm` | Headless disko + dual LUKS + impermanence VM, persistent qcow |
+| `test-ixion-vm` | Hyprland GUI on disko + dual LUKS + impermanence, persistent qcow |
 | `framework-hermes-live` | Throwaway live ISO of the Framework stack, auto-login to Hyprland, no disk install |
 
 Both disko test VMs use the throwaway LUKS passphrase **`disko`** for `cryptsystem` and `crypthome`. Real host passwords stay outside the repo.
@@ -48,15 +48,15 @@ Working inside a child (`cd personal` / `cd devices`) is fine for isolated build
 
 **Home Manager only** (`work-metis-host`, `work-athena-host`, …):
 
-1. Add an entry to [`personal/hosts.nix`](personal/hosts.nix) (`hostname`, `dir`, `arch`, `user`).
-2. Either give the host `accounts` with a `profile` from `personal/home/profiles/`, or add `personal/hosts/<dir>/home.nix` that imports `home/base.nix` plus flavors (and any host-only extras). Profiles replace the flavor list; host files keep their extras.
+1. Add an entry to [`personal/hosts.nix`](personal/hosts.nix) (`hostname`, `profile`, `arch`, `user`).
+2. Pick a `<who>-<greek-name>` profile from `personal/home/profiles/`; all accounts on the host use it.
 3. Outputs/`checks` are generated from the inventory — no flake wiring.
 
 **NixOS:**
 
 1. Ensure the host exists in `personal/hosts.nix`.
 2. Extend it in [`devices/hosts.nix`](devices/hosts.nix) (`users` list, `rootHashedPassword`, `hardware`, …).
-3. Add `devices/hosts/<dir>/configuration.nix` (+ hardware as needed) that imports flavors/features.
+3. Add `devices/hosts/<hostname>/configuration.nix` (+ hardware as needed) that imports flavors/features. Disko is one of those flavors, not a host of its own.
 4. `nixosConfigurations` and `checks` come from the inventory.
 
 Host / flavor / feature:

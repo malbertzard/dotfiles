@@ -217,8 +217,9 @@ Blueman or a device enables it. Docker and CUPS are intentionally left on.
 ## Framework live ISO
 
 The `framework-hermes-live` ISO boots into Hyprland as `malbertzard`; the throwaway
-password is `disko` if autologin fails. It uses the real host's `dir` for Home
-Manager but none of the LUKS/disko layout, and is excluded from CI checks.
+password is `disko` if autologin fails. It uses the real host's
+`private-prometheus` Home Manager profile but none of the LUKS/disko layout,
+and is excluded from CI checks.
 
 To build the ISO and export it into a mounted Ventoy folder:
 
@@ -234,7 +235,7 @@ repo.
 ## QEMU guest (disko + LUKS + impermanence)
 
 ```bash
-nix run -L '.#nixosConfigurations.test-tantalus-disko.config.system.build.vmWithDisko'
+nix run -L '.#nixosConfigurations.test-tantalus-vm.config.system.build.vmWithDisko'
 ```
 
 - Unlock both `cryptsystem` and `crypthome` with passphrase `disko`.
@@ -247,7 +248,7 @@ nix run -L '.#nixosConfigurations.test-tantalus-disko.config.system.build.vmWith
 For testing desktop changes against disko, dual LUKS and root rollback together:
 
 ```bash
-nix run -L '.#nixosConfigurations.test-ixion-disko.config.system.build.vmWithDisko'
+nix run -L '.#nixosConfigurations.test-ixion-vm.config.system.build.vmWithDisko'
 ```
 
 Unlock `cryptsystem` and `crypthome` with `disko`. It boots into the Hyprland
@@ -268,7 +269,7 @@ nix run -L '.#nixosConfigurations.test-sisyphus-vm.config.system.build.vm'
 It boots straight into the Hyprland session as `malbertzard` (password `disko`
 if autologin fails). The guest state is not saved; quit QEMU to discard it.
 Edit `personal/config/hypr/`, run `nix flake check`, then start the VM again.
-For the encrypted/impermanence guest use the `test-ixion-disko` command above; `test-tantalus-disko` is the headless variant.
+For the encrypted/impermanence guest use the `test-ixion-vm` command above; `test-tantalus-vm` is the headless variant.
 
 ## OpenCode
 

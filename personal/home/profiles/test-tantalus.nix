@@ -1,4 +1,4 @@
-# Headless disko test guest.
+# Headless QEMU test guest.
 { ... }:
 {
   imports = [ ./minimal.nix ];
