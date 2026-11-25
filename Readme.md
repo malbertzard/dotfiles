@@ -19,10 +19,8 @@ Names follow `who-name-where`: whose setup, a Greek figure fitting the machine's
 
 | Name | What it is |
 |------|------------|
-| `private-prometheus-host` | Current live session: KDE on the real Framework laptop |
-| `framework-hermes-live` | Live ISO of the current KDE session |
-| `private-daedalus-host` | New live session: KDE on the same laptop |
-| `framework-daedalus-live` | Live ISO of the new KDE session |
+| `private-daedalus-host` | KDE on the real Framework laptop |
+| `framework-daedalus-live` | Live ISO of that KDE session |
 | `private-daedalus-vm` | GUI QEMU guest of the new session |
 | `test-momus-vm` | Minimal headless QEMU guest |
 
@@ -43,7 +41,7 @@ Working inside a child (`cd personal` / `cd devices`) is fine for isolated build
 ## Adding a host
 
 1. Add an entry to [`personal/hosts.nix`](personal/hosts.nix) (`hostname`, `profile`, `arch`, `user`).
-2. Pick one of the three profiles — `private-prometheus`, `private-daedalus` or `minimal` — from `personal/home/profiles/`; all accounts on the host use it.
+2. Pick one of the two profiles — `private-daedalus` or `minimal` — from `personal/home/profiles/`; all accounts on the host use it.
 3. Extend the host in [`devices/hosts.nix`](devices/hosts.nix) (`users`, `rootHashedPassword`, `hardware`) and add `devices/hosts/<hostname>/configuration.nix` that imports flavors/features.
 4. Outputs/`checks` come from the inventory — no flake wiring.
 
@@ -89,7 +87,7 @@ AGENTS.md   agent entry for this repo
 
 Agent kit (constitution, rules, modes): [`personal/config/agents/`](personal/config/agents/) → `~/.agents/` via Home Manager.
 
-Home Manager profiles, named `<who>-<greek-name>` (`private-prometheus`, `private-daedalus`, `minimal`), are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>` and can be imported by another flake. See [OPERATIONS.md](OPERATIONS.md).
+Home Manager profiles, named `<who>-<greek-name>` (`private-daedalus`, `minimal`), are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>` and can be imported by another flake. See [OPERATIONS.md](OPERATIONS.md).
 
 To set up Nix for your user on a new machine, run [`scripts/setup-nix.sh`](scripts/setup-nix.sh). It installs Nix, enables flakes and applies `malbertzard@private-daedalus-host`.
 

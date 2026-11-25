@@ -16,16 +16,7 @@ let
   users = import ./users.nix secretsPath;
 in
 {
-  # Current live session (KDE) on the real Framework laptop.
-  private-prometheus-host = {
-    hostname = "private-prometheus-host";
-    profile = "private-prometheus";
-    arch = "x86_64-linux";
-    user = users.default;
-    gitSigning = true;
-  };
-
-  # New live session (Hyprland) on the same hardware.
+  # KDE session on the real Framework laptop.
   private-daedalus-host = {
     hostname = "private-daedalus-host";
     profile = "private-daedalus";

@@ -25,30 +25,7 @@ let
   };
 in
 {
-  # Current live session (KDE) on the real Framework laptop.
-  private-prometheus-host = personalHosts.private-prometheus-host // {
-    rootHashedPassword = personalUsers.rootHashedPassword;
-    hardware = "framework-13-7040-amd";
-    users = [
-      (realUser "private-prometheus-host" [
-        "wheel"
-        "networkmanager"
-        "docker"
-      ])
-    ];
-  };
-
-  # Live ISO of the current KDE session.
-  framework-hermes-live = personalHosts.private-prometheus-host // {
-    hostname = "framework-hermes-live";
-    configuration = ./hosts/framework-hermes-live/configuration.nix;
-    displaylink = false;
-    rootHashedPassword = vmHash;
-    hardware = "framework-13-7040-amd";
-    users = [ vmUser ];
-  };
-
-  # New live session (KDE) on the real Framework laptop.
+  # KDE session on the real Framework laptop.
   private-daedalus-host = personalHosts.private-daedalus-host // {
     rootHashedPassword = personalUsers.rootHashedPassword;
     hardware = "framework-13-7040-amd";

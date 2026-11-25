@@ -53,8 +53,8 @@ home-manager switch --flake ~/code/proj/dotfiles#malbertzard@private-daedalus-ho
 
 Profiles live in `personal/home/profiles/`, are named `<who>-<greek-name>` and
 are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>`:
-`private-prometheus` (current KDE session), `private-daedalus` (new KDE
-session) and `minimal`. Each host picks one with the `profile` field in
+`private-daedalus` (KDE session) and `minimal`. Each host picks one with the
+`profile` field in
 `personal/hosts.nix`. On NixOS, add the matching OS user in
 `devices/hosts.nix` with its own hash; do not reuse a password.
 
@@ -96,7 +96,7 @@ chmod 600 ../dotfiles-secrets/secrets.nix
 
 | Account | Field in `../dotfiles-secrets/secrets.nix` | Then run |
 |---------|--------------------------------|----------|
-| `malbertzard` (real hosts) | `userHashedPassword` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` or `#private-prometheus-host` |
+| `malbertzard` (real host) | `userHashedPassword` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
 | `root` (Framework laptop) | `rootHashedPassword` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
 | `root` + user (QEMU guests / ISOs) | hardcoded throwaway `vmHash` in `devices/hosts.nix` | next VM/ISO boot; passphrase is `disko` |
 
@@ -113,8 +113,7 @@ Never copy that secrets directory into the repo. Do not reuse these passwords el
 Always use the root flake.
 
 ```bash
-sudo nixos-rebuild switch --flake .#private-prometheus-host  # current KDE session
-sudo nixos-rebuild switch --flake .#private-daedalus-host    # new KDE session
+sudo nixos-rebuild switch --flake .#private-daedalus-host    # KDE session
 home-manager switch --flake .#malbertzard@private-daedalus-host
 nix flake check                                # evaluate and build all checks
 nix flake update                               # all inputs
@@ -192,13 +191,10 @@ Blueman or a device enables it. Docker and CUPS are intentionally left on.
 
 ## Live ISOs
 
-Two ISOs share the Framework hardware setup but not the desktop session:
-
-- `framework-hermes-live` — current KDE session (`private-prometheus` profile).
-- `framework-daedalus-live` — new KDE session (`private-daedalus` profile).
-
-Both boot as `malbertzard` with the throwaway password `disko` if autologin
-fails. Neither uses the real disk layout, and both are excluded from CI checks.
+`framework-daedalus-live` is the only live ISO. It shares the Framework
+hardware setup with the real host but uses the throwaway password `disko` if
+autologin fails, does not use the real disk layout, and is excluded from CI
+builds (it is only evaluated).
 
 To build an ISO and export it into a mounted Ventoy folder:
 

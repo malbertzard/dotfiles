@@ -19,7 +19,7 @@ Prefer the **root** flake for builds and updates.
 ```bash
 # From repo root
 home-manager switch --flake .#malbertzard@private-daedalus-host
-sudo nixos-rebuild switch --flake .#private-prometheus-host
+sudo nixos-rebuild switch --flake .#private-daedalus-host
 nix flake check
 
 nix flake update                 # all inputs

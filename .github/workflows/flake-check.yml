@@ -25,18 +25,14 @@ jobs:
       - run: bash devices/tests/impermanence-rollback.sh
       - name: Verify desktop configs
         run: |
-          for host in private-daedalus-host private-prometheus-host; do
-            nix eval --json ".#nixosConfigurations.$host.config.services.desktopManager.plasma6.enable" | grep -q true
-            nix eval --json ".#nixosConfigurations.$host.config.services.displayManager.sddm.enable" | grep -q true
-          done
+          nix eval --json '.#nixosConfigurations.private-daedalus-host.config.services.desktopManager.plasma6.enable' | grep -q true
+          nix eval --json '.#nixosConfigurations.private-daedalus-host.config.services.displayManager.sddm.enable' | grep -q true
           nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."wezterm/wezterm.lua".text' > /tmp/wezterm.lua
           nix develop .#default --command luac -p /tmp/wezterm.lua
           for key in font_size color_scheme scrollback_lines window_padding; do grep -q "$key" /tmp/wezterm.lua; done
       - name: Verify live ISOs evaluate
         run: |
-          for host in framework-hermes-live framework-daedalus-live; do
-            nix eval --raw ".#nixosConfigurations.$host.config.system.build.isoImage.drvPath" >/dev/null
-          done
+          nix eval --raw '.#nixosConfigurations.framework-daedalus-live.config.system.build.isoImage.drvPath' >/dev/null
       # The real host needs a local EULA-gated DisplayLink archive, so CI can
       # only evaluate checks; full build verification is done locally.
       - run: nix flake check --no-build --all-systems

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Build the framework-hermes-live ISO and export it into a folder (e.g. a mounted Ventoy drive).
-# Usage: scripts/update-ventoy-iso.sh --dir <ventoy-mount> [--host framework-hermes-live]
+# Build the framework-daedalus-live ISO and export it into a folder (e.g. a mounted Ventoy drive).
+# Usage: scripts/update-ventoy-iso.sh --dir <ventoy-mount> [--host framework-daedalus-live]
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-HOST="${VENTOY_HOST:-framework-hermes-live}"
+HOST="${VENTOY_HOST:-framework-daedalus-live}"
 DIR=""
 
 die() { echo "ERROR: $*" >&2; exit 1; }
@@ -24,7 +24,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
 if ! nix eval --raw "$ROOT#nixosConfigurations.$HOST.config.system.build.isoImage.drvPath" >/dev/null 2>&1; then
-  die "$HOST does not build an ISO (only the two framework live ISOs do)"
+  die "$HOST does not build an ISO (only framework-daedalus-live does)"
 fi
 
 echo "Building $HOST ISO..."
