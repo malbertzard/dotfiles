@@ -198,9 +198,11 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
 The dock still needs the evdi module, the `dlm` service and the udev rules in
 `devices/nixos/features/hardware/displaylink.nix`. The nixpkgs driver is
 EULA-gated: accept the license once, place `displaylink-630.zip` in
-`/home/malbertzard/code/proj/dotfiles-files/`, and the `files` flake input plus
-the overlay in `personal/overlays/pkgs.nix` feed it to every build. No repeated
-prefetch is needed. There is no X11
+`/home/malbertzard/code/proj/dotfiles-files/`. The overlay in
+`personal/overlays/pkgs.nix` reads it with a `file://` fixed-output fetch, so no
+flake input or repeated prefetch is needed and CI can evaluate without the file.
+The archive must keep the pinned hash; replacing it with a different file fails
+the fetch. There is no X11
 `videoDrivers` list any more. USB autosuspend is now globally enabled again;
 the dock-specific udev rules keep the AMD xHCI, Cypress hubs and DisplayLink
 endpoints awake. Test with the dock attached after a kernel or desktop change.

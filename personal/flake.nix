@@ -20,11 +20,6 @@
       url = "path:/home/malbertzard/code/proj/dotfiles-secrets";
       flake = false;
     };
-    # Local EULA-gated archives. Keep outside this repo; see OPERATIONS.md.
-    files = {
-      url = "path:/home/malbertzard/code/proj/dotfiles-files";
-      flake = false;
-    };
   };
 
   outputs =
@@ -35,7 +30,6 @@
       emacs-overlay,
       rust-overlay,
       secrets,
-      files,
       ...
     }:
     let
@@ -88,8 +82,6 @@
         ) (lib.attrNames hosts)
       );
 
-      systems = lib.unique (map (h: h.arch) (lib.attrValues hosts));
-
       # Host modules are keyed by host.dir for devices. Profiles are keyed by
       # name so another flake can import them from legacyPackages.
       homeManagerModules =
@@ -100,7 +92,7 @@
     in
     {
       overlays.default = lib.composeManyExtensions [
-        (import ./overlays/pkgs.nix files)
+        (import ./overlays/pkgs.nix)
         emacs-overlay.overlays.default
         rust-overlay.overlays.default
         # After the upstream overlays so our recipes land in its package set.

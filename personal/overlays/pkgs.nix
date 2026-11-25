@@ -1,4 +1,4 @@
-filesPath: final: prev:
+final: prev:
 let
   lib = final.lib;
   # nixpkgs' C wrapper passes its ${NIXOS_OZONE_WL:+...} expression as a literal
@@ -30,10 +30,12 @@ in
 {
   # The DisplayLink driver archive is EULA-gated; read it from the local vendor
   # path instead of requiring an interactive prefetch before every rebuild.
+  # A file:// fetch is a fixed-output derivation, so flake evaluation does not
+  # need the archive and CI can check the flake without it.
   displaylink = prev.displaylink.overrideAttrs (old: {
-    src = final.fetchurl {
-      url = "file://${filesPath}/displaylink-630.zip";
-      hash = "sha256-cmmFbHUnBgxRMhXOG1o2/vB02Oicq4m8qxPfNCrM4Jg=";
+    src = builtins.fetchurl {
+      url = "file:///home/malbertzard/code/proj/dotfiles-files/displaylink-630.zip";
+      sha256 = "cmmFbHUnBgxRMhXOG1o2/vB02Oicq4m8qxPfNCrM4Jg=";
     };
   });
 

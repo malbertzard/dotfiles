@@ -1,4 +1,4 @@
-# Persistent qcow for vmWithDisko (hibernate → reboot). Reset: rm -rf .nixos-vm
+# Persistent qcow for vmWithDisko (hibernate → reboot). Reset: rm -rf .nixos-vm/<hostname>
 {
   config,
   lib,
@@ -11,7 +11,7 @@
     virtualisation.fileSystems."/home".neededForBoot = true;
   };
 
-  # Stock vmWithDisko uses a throwaway overlay; keep one under .nixos-vm/.
+  # Stock vmWithDisko uses a throwaway overlay; keep one under .nixos-vm/<hostname>/.
   system.build.vmWithDisko =
     let
       variant = config.virtualisation.vmVariantWithDisko;

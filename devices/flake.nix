@@ -91,7 +91,6 @@
         name: host: lib.nameValuePair host.hostname (mkNixosSystem name host)
       ) hosts;
 
-      systems = lib.unique (map (h: h.arch) (lib.attrValues hosts));
     in
     {
       inherit nixosConfigurations;
