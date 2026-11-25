@@ -32,4 +32,5 @@ epkgs: with epkgs; [
   markdown-modern
   eglot-booster
   no-littering
+  base16-theme
 ]

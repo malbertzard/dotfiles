@@ -289,7 +289,9 @@ Install the doom modeline
 
 ** Theme
 #+begin_src emacs-lisp
-    ;; Theme is provided by Stylix (base16-stylix).
+    (leaf base16-theme
+      :init
+      (load-theme 'base16-gruvbox-dark-medium t))
 #+end_src
 
 ** Which Key

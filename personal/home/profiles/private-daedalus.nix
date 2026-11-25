@@ -23,6 +23,7 @@
     enable = true;
     polarity = "dark";
     targets.qt.enable = false;
+    targets.emacs.enable = false;
     base16Scheme = builtins.toFile "gruvbox-dark-medium.yaml" ''
       scheme: "Gruvbox dark, medium"
       author: "Dawid Kurek (dawikur@gmail.com), morhetz (https://github.com/morhetz/gruvbox)"
