@@ -41,7 +41,9 @@ Supported architectures: x86_64-linux (full setup), aarch64-linux and
 aarch64-darwin (smaller portable toolchain). The pinned nixpkgs no longer
 supports x86_64-darwin, so Intel Macs are not supported.
 
-Development shell: `nix develop ~/code/proj/dotfiles#default`.
+Development shell: `nix develop ~/code/proj/dotfiles#default`. It, the formatter
+and the small package outputs are built only for `x86_64-linux`; Home Manager
+and NixOS configurations still exist for the aarch64 hosts.
 
 ## Multiple accounts and profiles
 
@@ -120,7 +122,7 @@ Always use the root flake.
 ```bash
 sudo nixos-rebuild switch --flake .#private-nixos-host      # NixOS laptop / VM host
 home-manager switch --flake .#malbertzard@work-minimal-host  # Home Manager-only host
-nix flake check                                # evaluate all checks
+nix flake check                                # evaluate and build all checks
 nix flake update                               # all inputs
 nix flake update personal                      # one child, then propagate from root
 ./scripts/update-overlays.sh                   # pull newest overlays into all three locks
@@ -195,9 +197,10 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
 
 The dock still needs the evdi module, the `dlm` service and the udev rules in
 `devices/nixos/features/hardware/displaylink.nix`. The nixpkgs driver is
-EULA-gated: accept the license at the Synaptics URL in the build error and run
-the `nix-prefetch-url` command it prints once. The archive is then cached in
-the Nix store and later rebuilds do not need it again. There is no X11
+EULA-gated: accept the license once, place `displaylink-630.zip` in
+`/home/malbertzard/code/proj/dotfiles-files/`, and the `files` flake input plus
+the overlay in `personal/overlays/pkgs.nix` feed it to every build. No repeated
+prefetch is needed. There is no X11
 `videoDrivers` list any more. USB autosuspend is now globally enabled again;
 the dock-specific udev rules keep the AMD xHCI, Cypress hubs and DisplayLink
 endpoints awake. Test with the dock attached after a kernel or desktop change.

@@ -20,6 +20,11 @@
       url = "path:/home/malbertzard/code/proj/dotfiles-secrets";
       flake = false;
     };
+    # Local EULA-gated archives. Keep outside this repo; see OPERATIONS.md.
+    files = {
+      url = "path:/home/malbertzard/code/proj/dotfiles-files";
+      flake = false;
+    };
   };
 
   outputs =
@@ -30,6 +35,7 @@
       emacs-overlay,
       rust-overlay,
       secrets,
+      files,
       ...
     }:
     let
@@ -94,7 +100,7 @@
     in
     {
       overlays.default = lib.composeManyExtensions [
-        (import ./overlays/pkgs.nix)
+        (import ./overlays/pkgs.nix files)
         emacs-overlay.overlays.default
         rust-overlay.overlays.default
         # After the upstream overlays so our recipes land in its package set.

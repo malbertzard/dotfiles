@@ -1,4 +1,4 @@
-final: prev:
+filesPath: final: prev:
 let
   lib = final.lib;
   # nixpkgs' C wrapper passes its ${NIXOS_OZONE_WL:+...} expression as a literal
@@ -28,6 +28,15 @@ let
       prev.opencode-desktop;
 in
 {
+  # The DisplayLink driver archive is EULA-gated; read it from the local vendor
+  # path instead of requiring an interactive prefetch before every rebuild.
+  displaylink = prev.displaylink.overrideAttrs (old: {
+    src = final.fetchurl {
+      url = "file://${filesPath}/displaylink-630.zip";
+      hash = "sha256-cmmFbHUnBgxRMhXOG1o2/vB02Oicq4m8qxPfNCrM4Jg=";
+    };
+  });
+
   agent-circus = final.callPackage ../pkgs/agent-circus { };
   emacs-skills = final.callPackage ../pkgs/emacs-skills { };
   lean-ctx = final.callPackage ../pkgs/lean-ctx { };

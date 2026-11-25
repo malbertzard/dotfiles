@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the framework-live ISO and export it into a folder (e.g. a mounted Ventoy drive).
-# Usage: scripts/update-ventoy-iso.sh --dir /mnt/ventoy-iso [--host framework-live]
+# Usage: scripts/update-ventoy-iso.sh --dir <ventoy-mount> [--host framework-live]
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)

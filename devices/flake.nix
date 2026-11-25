@@ -71,7 +71,7 @@
                 {
                   # Call the module with this user's profile so host extras stay.
                   imports = [
-                    (personal.legacyPackages.${host.arch}.homeManagerModules.${host.dir} {
+                    (personal.legacyPackages.x86_64-linux.homeManagerModules.${host.dir} {
                       profile = account.profile or null;
                     })
                   ];
@@ -96,8 +96,6 @@
     {
       inherit nixosConfigurations;
 
-      # The real host needs an EULA-gated DisplayLink archive, so CI verifies
-      # its evaluation but does not try to build it.
       checks = lib.genAttrs [ "x86_64-linux" ] (
         system:
         lib.mapAttrs' (
@@ -107,7 +105,7 @@
         ) (
           lib.filterAttrs (
             _: h:
-            h.arch == system && ((h.configuration or null) == null) && h.hostname != "private-nixos-host"
+            h.arch == system && ((h.configuration or null) == null)
           ) hosts
         )
       );

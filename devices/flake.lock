@@ -42,6 +42,19 @@
         "type": "github"
       }
     },
+    "files": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795590790,
+        "narHash": "sha256-tRTYTk38tkyuhY9LQQMZLhJG0yj6UfUplMFWu7VGHAE=",
+        "path": "/home/malbertzard/code/proj/dotfiles-files",
+        "type": "path"
+      },
+      "original": {
+        "path": "/home/malbertzard/code/proj/dotfiles-files",
+        "type": "path"
+      }
+    },
     "home-manager": {
       "inputs": {
         "nixpkgs": [
@@ -149,6 +162,7 @@
     "personal": {
       "inputs": {
         "emacs-overlay": "emacs-overlay",
+        "files": "files",
         "home-manager": [
           "home-manager"
         ],
