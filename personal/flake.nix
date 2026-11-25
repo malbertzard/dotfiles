@@ -48,7 +48,6 @@
           extraSpecialArgs = {
             inherit host;
             user = account.name;
-            profile = account.profile or null;
           };
           modules = [
             {
@@ -58,11 +57,7 @@
                 gitSigning = (account.name == host.user) && (host.gitSigning or false);
               };
             }
-            (
-              if builtins.pathExists ./hosts/${host.dir}/home.nix
-              then ./hosts/${host.dir}/home.nix
-              else profiles.${account.profile or "private"}
-            )
+            profiles.${host.profile}
           ];
         };
 
@@ -82,13 +77,8 @@
         ) (lib.attrNames hosts)
       );
 
-      # Host modules are keyed by host.dir for devices. Profiles are keyed by
-      # name so another flake can import them from legacyPackages.
-      homeManagerModules =
-        (lib.mapAttrs' (
-          _: host: lib.nameValuePair host.dir (import ./hosts/${host.dir}/home.nix)
-        ) (lib.filterAttrs (_: host: builtins.pathExists ./hosts/${host.dir}/home.nix) hosts))
-        // (lib.mapAttrs' (name: path: lib.nameValuePair name (import path)) profiles);
+      # Personal config is just profiles; where it runs is a devices concern.
+      homeManagerModules = lib.mapAttrs (_: path: import path) profiles;
     in
     {
       overlays.default = lib.composeManyExtensions [

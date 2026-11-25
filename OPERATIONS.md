@@ -48,18 +48,20 @@ and NixOS configurations still exist for the aarch64 hosts.
 ## Multiple accounts and profiles
 
 Home Manager configurations are named `<user>@<hostname>`. The portable hosts
-define two accounts: `malbertzard` uses the `private` profile and `work` uses
-the `work` profile. Switch between them with:
+define two accounts; both use the host's profile. Switch between them with:
 
 ```bash
 home-manager switch --flake ~/code/proj/dotfiles#work@private-orpheus-host
 ```
 
-Profiles live in `personal/home/profiles/` and are exported as
-`legacyPackages.x86_64-linux.homeManagerModules.<name>`: `private`, `work`, `minimal` and
-`private-portable`. To add another account, add an entry to the host's
-`accounts` list in `personal/hosts.nix`. On NixOS, also add the matching OS
-user in `devices/hosts.nix` with its own hash; do not reuse a password.
+Profiles live in `personal/home/profiles/`, are named `<who>-<greek-name>` and
+are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>`:
+`private-prometheus`, `private-orpheus`, `private-chaos`, `private-hyperion`,
+`work-athena`, `work-metis`, `test-sisyphus`, `test-tantalus` and `test-ixion`.
+Each host picks one with the `profile` field in `personal/hosts.nix`; the
+generic files in that folder are internal building blocks. To add another
+account, add an entry to the host's `accounts` list. On NixOS, also add the
+matching OS user in `devices/hosts.nix` with its own hash; do not reuse a password.
 
 These profiles are for one human with two hats, not for two independent OS
 users. The secrets input is pinned to `/home/malbertzard/code/proj/dotfiles-secrets`
@@ -75,7 +77,7 @@ three lock files; do not loosen the 700 permissions.
 inputs.dotfiles.url = "path:/home/malbertzard/code/proj/dotfiles";
 
 # In your Home Manager modules:
-modules = [ dotfiles.legacyPackages.x86_64-linux.homeManagerModules.work ];
+modules = [ dotfiles.legacyPackages.x86_64-linux.homeManagerModules.work-athena ];
 # In your nixpkgs config:
 overlays = [ dotfiles.overlays.default ];
 ```

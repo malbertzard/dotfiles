@@ -52,7 +52,7 @@
             displaylink = host.displaylink or true;
           };
           modules = [
-            (host.configuration or ./hosts/${host.dir}/configuration.nix)
+            (host.configuration or ./hosts/${host.hostname}/configuration.nix)
             disko.nixosModules.disko
             impermanence.nixosModules.impermanence
             { nixpkgs.overlays = [ personal.overlays.default ]; }
@@ -65,15 +65,9 @@
               };
               home-manager.users = lib.genAttrs (map (u: u.name) host.users) (
                 name:
-                let
-                  account = lib.findFirst (u: u.name == name) { } host.users;
-                in
                 {
-                  # Call the module with this user's profile so host extras stay.
                   imports = [
-                    (personal.legacyPackages.x86_64-linux.homeManagerModules.${host.dir} {
-                      profile = account.profile or null;
-                    })
+                    personal.legacyPackages.x86_64-linux.homeManagerModules.${host.profile}
                   ];
                   config.dotfiles = {
                     user = name;

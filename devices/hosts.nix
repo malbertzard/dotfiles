@@ -27,7 +27,6 @@ in
   # Reuses the real host's dir for Home Manager, but boots the ISO config below.
   framework-hermes-live = personalHosts.private-prometheus-host // {
     hostname = "framework-hermes-live";
-    dir = "private-prometheus-host";
     configuration = ./hosts/framework-hermes-live/configuration.nix;
     displaylink = false;
     rootHashedPassword = vmHash;
