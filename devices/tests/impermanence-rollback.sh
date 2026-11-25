@@ -6,9 +6,9 @@ set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 prod="$repo/devices/nixos/features/system/impermanence-btrfs.nix"
-# Reconnect this test to the parser actually used in production.
-parser=$(sed -n "s/.*| \(cut [^)]*\).*/\1/p" "$prod" | head -n 1)
-[[ -n "$parser" ]] || { echo "rollback parser not found in $prod" >&2; exit 1; }
+# Use the same parser implementation as production.
+# shellcheck source=/dev/null
+. "$repo/devices/nixos/features/system/rollback-parser.sh"
 grep -Eq -- "-mindepth[[:space:]]+1[[:space:]]+-maxdepth[[:space:]]+1[[:space:]]+-mtime[[:space:]]+\+30" "$prod" || {
   echo "rollback age filter changed in $prod" >&2
   exit 1
@@ -17,7 +17,7 @@ grep -Eq -- "-mindepth[[:space:]]+1[[:space:]]+-maxdepth[[:space:]]+1[[:space:]]
 sample='ID 256 gen 42 top level 5 path old_roots/2026-01-01_00:00:00
 ID 257 gen 43 top level 5 path old_roots/2026-01-01_00:00:00/child'
 
-got=$(printf '%s\n' "$sample" | bash -c "$parser" | paste -sd, -)
+got=$(printf '%s\n' "$sample" | list_rollback_subvolumes | paste -sd, -)
 expected='old_roots/2026-01-01_00:00:00,old_roots/2026-01-01_00:00:00/child'
 
 if [ "$got" != "$expected" ]; then

@@ -22,8 +22,5 @@
 
   services.qemuGuest.enable = true;
   services.getty.autologinUser = host.user;
-  services.displayManager.autoLogin = {
-    enable = true;
-    user = host.user;
-  };
+  services.displayManager.autoLogin.enable = false;
 }

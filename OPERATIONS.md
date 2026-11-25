@@ -296,3 +296,14 @@ survive. Do not put data you want to keep anywhere else. Old root snapshots are 
 
 `personal/config/agents/` is the source of truth; Home Manager installs it to
 `~/.agents/`. Edit the repo copy, not `~/.agents`.
+
+## OpenConnect
+
+The NetworkManager plugin provides GUI integration, but its helper runs as the
+`nm-openconnect` user. Use system-wide connections in the NetworkManager GUI for
+that path. Private (per-user) profiles are not readable by that helper, so use
+the installed CLI instead:
+
+```bash
+ocp vpn.example.com
+```

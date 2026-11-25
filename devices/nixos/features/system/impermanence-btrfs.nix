@@ -26,6 +26,7 @@
     script = ''
       mkdir -p /btrfs_tmp
       mount /dev/sysvg/root /btrfs_tmp
+      . ${./rollback-parser.sh}
       if [[ -e /btrfs_tmp/@root ]]; then
         mkdir -p /btrfs_tmp/old_roots
         timestamp=$(date --date="@$(stat -c %Y /btrfs_tmp/@root)" "+%Y-%m-%d_%H:%M:%S")
@@ -34,7 +35,7 @@
 
       delete_subvolume_recursively() {
         IFS=$'\n'
-        for i in $(btrfs subvolume list -o "$1" | cut -f9- -d' '); do
+        for i in $(btrfs subvolume list -o "$1" | list_rollback_subvolumes); do
           delete_subvolume_recursively "/btrfs_tmp/$i"
         done
         btrfs subvolume delete "$1"
