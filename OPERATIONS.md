@@ -171,13 +171,14 @@ option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
 - The shell is native Hyprland tooling: Waybar (bar), Rofi (launcher, window
   switcher and clipboard picker), swaync (notifications, control center and
   OSD), hyprpaper (wallpaper) and wlogout (session menu). They start from
-  `hyprland.start` in `hyprland.lua`. SDDM uses the simple dark `sugar-dark`
-  theme on all Hyprland hosts.
+  `hyprland.start` in `hyprland.lua`. The Hyprland hosts use greetd with
+  ReGreet (black background, repo wallpaper, `Adwaita-dark` theme) through
+  cage; the KDE hosts keep SDDM with the dark `sugar-dark` theme.
 - The default palette is black and white. To change it, set `dotfiles.theme` in
   `personal/home/profiles/private-daedalus.nix` to `nord` or `catppuccin` from
   `personal/home/features/application/desktop/themes.nix`, or add your own
   palette there. It drives Waybar, Rofi and swaync only; hyprlock, wlogout
-  and the SDDM theme keep their own colours.
+  and ReGreet keep their own colours.
 - `SUPER + D` (or `SUPER + Space`) opens the launcher, `SUPER + S` the swaync
   control center, `SUPER + SHIFT + V` the clipboard, `ALT + TAB` the window
   switcher and `SUPER + SHIFT + P` wlogout. Replace
@@ -186,7 +187,7 @@ option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
   `hyprland.start`. Reload Hyprland with `SUPER + R`.
 - Lock with `SUPER + L`. Fingerprint needs `fprintd` (enabled by the framework
   hardware flavor) and a real enroll: `fprintd-enroll`.
-- If SDDM offers several sessions, pick `Hyprland`. If the session will not
+- If ReGreet offers several sessions, pick `Hyprland`. If the session will not
   start, check `journalctl --user -u hyprland` and that
   `~/.config/hypr/hyprland.lua` exists.
 - Suspend is handled by logind after 30 min (`power.nix`); hypridle locks after

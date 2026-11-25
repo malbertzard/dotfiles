@@ -49,7 +49,7 @@ Move into a new feature when a block is:
 - longer than ~80–120 lines of mixed concerns.
 
 ### Desktop (Hyprland)
-- System: Hyprland, hyprlock/hypridle, SDDM → `devices/nixos/flavors/hyprland`.
+- System: Hyprland, hyprlock/hypridle, greetd + ReGreet → `devices/nixos/flavors/hyprland`.
 - User session config: `personal/config/hypr/` → deployed by `personal/home/features/application/desktop/hyprland.nix`.
 - User: fonts, terminals, editors, browsers → `personal/home/features/...` + desktop/workstation flavors.
 - Prefer declarative HM/NixOS options over imperative `~/.config` copies when a module exists.

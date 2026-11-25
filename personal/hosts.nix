@@ -9,6 +9,7 @@
 # arch      – e.g. "x86_64-linux"
 # user      – primary account (users.nix)
 # gitSigning – set only on hosts that have ~/.ssh/id_ed25519
+# greeter    – use greetd + ReGreet instead of SDDM (Hyprland hosts)
 #
 # Devices may add: users (name + groups + imported hash), rootHashedPassword, hardware
 secretsPath:
@@ -32,6 +33,7 @@ in
     arch = "x86_64-linux";
     user = users.default;
     gitSigning = true;
+    greeter = true;
   };
 
   # New live session as a GUI QEMU guest.
@@ -40,6 +42,7 @@ in
     profile = "private-daedalus";
     arch = "x86_64-linux";
     user = users.default;
+    greeter = true;
   };
 
   # Minimal headless QEMU guest for smoke tests.

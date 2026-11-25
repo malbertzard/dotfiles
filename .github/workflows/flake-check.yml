@@ -25,6 +25,8 @@ jobs:
       - run: bash devices/tests/impermanence-rollback.sh
       - name: Verify desktop configs
         run: |
+          nix eval --json '.#nixosConfigurations.private-daedalus-host.config.services.displayManager.regreet.enable' | grep -q true
+          nix eval --json '.#nixosConfigurations.private-prometheus-host.config.services.displayManager.sddm.enable' | grep -q true
           nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."hypr/hyprland.lua".source' > /dev/null
           grep -q 'SUPER + Return' personal/config/hypr/hyprland.lua
           expected=$(nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.dotfiles.theme.background')
