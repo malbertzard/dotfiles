@@ -8,14 +8,14 @@ WITH_HOME=1
 [ "${1:-}" = "--nix-only" ] && WITH_HOME=0
 
 if [ -e /etc/NIXOS ]; then
-  echo "This is NixOS. Use: sudo nixos-rebuild switch --flake $FLAKE#private-nixos-host" >&2
+  echo "This is NixOS. Use: sudo nixos-rebuild switch --flake $FLAKE#private-prometheus-host" >&2
   exit 0
 fi
 
 case "$(uname -s):$(uname -m)" in
-  Linux:x86_64)           HOST=private-linux-host ;;
-  Linux:aarch64|Linux:arm64) HOST=private-minimal-host ;;
-  Darwin:arm64|Darwin:aarch64) HOST=private-mac-host ;;
+  Linux:x86_64)           HOST=private-orpheus-host ;;
+  Linux:aarch64|Linux:arm64) HOST=private-chaos-host ;;
+  Darwin:arm64|Darwin:aarch64) HOST=private-hyperion-host ;;
   Darwin:x86_64)
     echo "Pinned nixpkgs has dropped x86_64-darwin; use an Apple Silicon Mac or Linux." >&2
     exit 1

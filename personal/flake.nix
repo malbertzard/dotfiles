@@ -147,12 +147,9 @@
               fzf
               nixfmt
               lua
-            ] ++ pkgs.lib.optionals pkgs.stdenv.hostPlatform.isLinux [
-              hyprland
-              hyprpaper
             ];
             shellHook = ''
-              echo "Dev shell ready. Home Manager: nix run .#home-manager -- switch --flake .#malbertzard@private-linux-host"
+              echo "Dev shell ready. Home Manager: nix run .#home-manager -- switch --flake .#malbertzard@private-orpheus-host"
             '';
           };
         }

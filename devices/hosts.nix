@@ -5,14 +5,14 @@ let
   vmHash = "$6$62Gl1clhGKlloGnF$1Viy6e6rZnezRDfLaR8de8CtNzLmsQVF3azQEMMRCWl0eCw.LRpUN6mBxBNoPjyjtAU7h.NQ9WbXfSnjpBgAQ0";
 in
 {
-  private-nixos-host = personalHosts.private-nixos-host // {
+  private-prometheus-host = personalHosts.private-prometheus-host // {
     rootHashedPassword = personalUsers.rootHashedPassword;
     hardware = "framework-13-7040-amd";
 
     users = [
       {
-        name = personalHosts.private-nixos-host.user;
-        hashedPassword = accounts.${personalHosts.private-nixos-host.user}.hashedPassword;
+        name = personalHosts.private-prometheus-host.user;
+        hashedPassword = accounts.${personalHosts.private-prometheus-host.user}.hashedPassword;
         uid = 1000;
         extraGroups = [
           "wheel"
@@ -25,17 +25,17 @@ in
 
   # Throwaway live ISO for testing the Framework stack without touching the real disk.
   # Reuses the real host's dir for Home Manager, but boots the ISO config below.
-  framework-live = personalHosts.private-nixos-host // {
-    hostname = "framework-live";
-    dir = "private-nixos-host";
-    configuration = ./hosts/framework-live/configuration.nix;
+  framework-hermes-live = personalHosts.private-prometheus-host // {
+    hostname = "framework-hermes-live";
+    dir = "private-prometheus-host";
+    configuration = ./hosts/framework-hermes-live/configuration.nix;
     displaylink = false;
     rootHashedPassword = vmHash;
     hardware = "framework-13-7040-amd";
 
     users = [
       {
-        name = personalHosts.private-nixos-host.user;
+        name = personalHosts.private-prometheus-host.user;
         hashedPassword = vmHash;
         uid = 1000;
         extraGroups = [
@@ -47,13 +47,13 @@ in
   };
 
   # VM-only passwords (plaintext: disko) — keep real-host hashes in personal/users.nix.
-  test-minimal-disko = personalHosts.test-minimal-disko // {
+  test-tantalus-disko = personalHosts.test-tantalus-disko // {
     rootHashedPassword = vmHash;
     hardware = null;
 
     users = [
       {
-        name = personalHosts.test-minimal-disko.user;
+        name = personalHosts.test-tantalus-disko.user;
         hashedPassword = vmHash;
         uid = 1000;
         extraGroups = [
@@ -65,13 +65,13 @@ in
   };
 
   # GUI guest with disko + LUKS + impermanence. Throwaway passwords (disko).
-  test-hypr-disko = personalHosts.test-hypr-disko // {
+  test-ixion-disko = personalHosts.test-ixion-disko // {
     rootHashedPassword = vmHash;
     hardware = null;
 
     users = [
       {
-        name = personalHosts.test-hypr-disko.user;
+        name = personalHosts.test-ixion-disko.user;
         hashedPassword = vmHash;
         uid = 1000;
         extraGroups = [
@@ -83,13 +83,13 @@ in
   };
 
   # Throwaway desktop VM for testing Hyprland changes without switching the laptop.
-  test-hypr-vm = personalHosts.test-hypr-vm // {
+  test-sisyphus-vm = personalHosts.test-sisyphus-vm // {
     rootHashedPassword = vmHash;
     hardware = null;
 
     users = [
       {
-        name = personalHosts.test-hypr-vm.user;
+        name = personalHosts.test-sisyphus-vm.user;
         hashedPassword = vmHash;
         uid = 1000;
         extraGroups = [

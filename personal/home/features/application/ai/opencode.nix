@@ -11,7 +11,7 @@
         url = "https://mcp.context7.com/mcp";
         timeout.startup = 30000;
       };
-    } // lib.optionalAttrs (config.dotfiles.hostname == "private-nixos-host") {
+    } // lib.optionalAttrs (config.dotfiles.hostname == "private-prometheus-host") {
       # serena is installed outside this repo and only exists on the laptop.
       serena = {
         type = "local";
