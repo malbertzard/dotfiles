@@ -50,7 +50,18 @@
         { key = "&",  mods = "LEADER|SHIFT", action = wezterm.action { CloseCurrentTab = { confirm = true } } },
         { key = "d",  mods = "LEADER",       action = wezterm.action { CloseCurrentPane = { confirm = true } } },
         { key = "x",  mods = "LEADER",       action = wezterm.action { CloseCurrentPane = { confirm = true } } },
+        { key = "t",  mods = "CTRL|ALT",     action = wezterm.action.SpawnWindow },
+        { key = "t",  mods = "SUPER|ALT",    action = wezterm.action.SpawnWindow },
       }
+    config.colors = config.colors or {}
+    config.colors.background = "#101722"
+    config.colors.foreground = "#dce6f2"
+    config.colors.cursor_bg = "#dce6f2"
+    config.colors.cursor_fg = "#101722"
+    config.colors.selection_bg = "#dce6f2"
+    config.colors.selection_fg = "#101722"
+    config.colors.ansi = { "#101722", "#ff8a9a", "#70e1b0", "#e2c85f", "#7dd3ff", "#ff74d4", "#58d9df", "#dce6f2" }
+    config.colors.brights = { "#8fa0b5", "#ff8a9a", "#70e1b0", "#e2c85f", "#7dd3ff", "#ff74d4", "#58d9df", "#f7f9fc" }
     '';
   };
 }
