@@ -4,6 +4,16 @@
 # the wrong subvolumes.
 set -euo pipefail
 
+# shortcut: whitespace-tolerant string guards; update them when the module's
+# commands change, or the sample checks can drift away from production.
+repo=$(cd "$(dirname "$0")/../.." && pwd)
+prod="$repo/devices/nixos/features/system/impermanence-btrfs.nix"
+grep -Eq "cut -f9-[[:space:]]+-d' '" "$prod" || { echo "rollback parser changed in $prod" >&2; exit 1; }
+grep -Eq -- "-mindepth[[:space:]]+1[[:space:]]+-maxdepth[[:space:]]+1[[:space:]]+-mtime[[:space:]]+\+30" "$prod" || {
+  echo "rollback age filter changed in $prod" >&2
+  exit 1
+}
+
 sample='ID 256 gen 42 top level 5 path old_roots/2026-01-01_00:00:00
 ID 257 gen 43 top level 5 path old_roots/2026-01-01_00:00:00/child'
 

@@ -30,6 +30,12 @@ jobs:
           nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."wezterm/wezterm.lua".text' > /tmp/wezterm.lua
           nix develop .#default --command luac -p /tmp/wezterm.lua
           for key in font_size color_scheme scrollback_lines window_padding; do grep -q "$key" /tmp/wezterm.lua; done
+          nix build --no-link '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."noctalia/config.toml".source'
+      - name: Verify live ISOs evaluate
+        run: |
+          for host in framework-hermes-live framework-daedalus-live; do
+            nix eval --raw ".#nixosConfigurations.$host.config.system.build.isoImage.drvPath" >/dev/null
+          done
       # The real host needs a local EULA-gated DisplayLink archive, so CI can
       # only evaluate checks; full build verification is done locally.
       - run: nix flake check --no-build --all-systems

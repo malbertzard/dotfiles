@@ -14,4 +14,4 @@ echo "Updating devices/flake.lock..."
 echo "Updating flake.lock..."
 (cd "$ROOT" && nix flake update personal/emacs-overlay personal/rust-overlay personal/noctalia personal/noctalia-plugins)
 
-echo "Overlays updated. Run: nix flake check"
+echo "Overlays, Noctalia and plugins updated. Run: nix flake check"

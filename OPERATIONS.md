@@ -119,7 +119,7 @@ home-manager switch --flake .#malbertzard@private-daedalus-host
 nix flake check                                # evaluate and build all checks
 nix flake update                               # all inputs
 nix flake update personal                      # one child, then propagate from root
-./scripts/update-overlays.sh                   # pull newest overlays + Noctalia into all three locks
+./scripts/update-overlays.sh                   # pull newest overlays + Noctalia + plugins into all three locks
 ```
 
 All CLI packages live in `personal/home/features/cli/tools.nix`, imported by
@@ -260,6 +260,9 @@ before switching the laptop. It has no disko, LUKS or persistence:
 ```bash
 nix run -L '.#nixosConfigurations.private-daedalus-vm.config.system.build.vm'
 ```
+
+Run that from a temporary directory: the VM writes `<hostname>.qcow2` into the
+current folder and `.gitignore` hides it. Remove the file when done.
 
 It boots straight into the new Hyprland session as `malbertzard` (password
 `disko` if autologin fails). Guest state is not saved; quit QEMU to discard it.
