@@ -102,7 +102,7 @@ AGENTS.md   agent entry for this repo
 
 Agent kit (constitution, rules, modes): [`personal/config/agents/`](personal/config/agents/) → `~/.agents/` via Home Manager.
 
-Home Manager profiles (`private`, `work`, `minimal` and portable variants) are exported as `homeManagerModules.<name>` and can be imported by another flake. See [OPERATIONS.md](OPERATIONS.md).
+Home Manager profiles (`private`, `work`, `minimal` and portable variants) are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>` and can be imported by another flake. See [OPERATIONS.md](OPERATIONS.md).
 
 To set up Nix for your user on a new machine, run [`scripts/setup-nix.sh`](scripts/setup-nix.sh). It installs Nix, enables flakes and applies the current user's portable `<user>@private-linux-host` (or `private-minimal-host` / `private-mac-host`) Home Manager config.
 

@@ -36,7 +36,7 @@
       packages = personal.packages;
       devShells = personal.devShells;
       formatter = personal.formatter;
-      homeManagerModules = personal.homeManagerModules;
+      legacyPackages = personal.legacyPackages;
       inherit (personal) lib;
 
       checks = mergeChecks (personal.checks or { }) (devices.checks or { });

@@ -83,6 +83,14 @@
       );
 
       systems = lib.unique (map (h: h.arch) (lib.attrValues hosts));
+
+      # Host modules are keyed by host.dir for devices. Profiles are keyed by
+      # name so another flake can import them from legacyPackages.
+      homeManagerModules =
+        (lib.mapAttrs' (
+          _: host: lib.nameValuePair host.dir (import ./hosts/${host.dir}/home.nix)
+        ) (lib.filterAttrs (_: host: builtins.pathExists ./hosts/${host.dir}/home.nix) hosts))
+        // (lib.mapAttrs' (name: path: lib.nameValuePair name (import path)) profiles);
     in
     {
       overlays.default = lib.composeManyExtensions [
@@ -93,23 +101,20 @@
         (import ./overlays/emacs-packages.nix)
       ];
 
-      # Host modules are keyed by host.dir for devices. Profiles are keyed by
-      # name so another flake can import personal.homeManagerModules.<profile>.
-      homeManagerModules =
-        (lib.mapAttrs' (
-          _: host: lib.nameValuePair host.dir (import ./hosts/${host.dir}/home.nix)
-        ) (lib.filterAttrs (_: host: builtins.pathExists ./hosts/${host.dir}/home.nix) hosts))
-        // (lib.mapAttrs' (name: path: lib.nameValuePair name (import path)) profiles);
-
       inherit homeConfigurations;
 
-      formatter = lib.genAttrs systems (
+      # Nix does not know a top-level `homeManagerModules` output, so expose the
+      # modules under legacyPackages to keep `nix flake check` warning-free.
+      legacyPackages = lib.genAttrs [ "x86_64-linux" ] (system: { inherit homeManagerModules; });
+
+      # Tooling outputs are only built for the workstation architecture.
+      formatter = lib.genAttrs [ "x86_64-linux" ] (
         system:
         (import nixpkgs { inherit system; }).nixfmt
       );
 
       # Used by scripts/setup-nix.sh and: nix run FLAKE#opencode-desktop
-      packages = lib.genAttrs systems (
+      packages = lib.genAttrs [ "x86_64-linux" ] (
         system:
         let
           pkgs = import nixpkgs {
@@ -125,7 +130,7 @@
       );
 
       # nix develop FLAKE#default
-      devShells = lib.genAttrs systems (
+      devShells = lib.genAttrs [ "x86_64-linux" ] (
         system:
         let
           pkgs = import nixpkgs {
@@ -155,7 +160,7 @@
         }
       );
 
-      checks = lib.genAttrs systems (
+      checks = lib.genAttrs [ "x86_64-linux" ] (
         system:
         lib.mapAttrs' (
           name: cfg:

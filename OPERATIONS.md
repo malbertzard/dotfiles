@@ -54,7 +54,7 @@ home-manager switch --flake ~/code/proj/dotfiles#work@private-linux-host
 ```
 
 Profiles live in `personal/home/profiles/` and are exported as
-`homeManagerModules.<name>`: `private`, `work`, `minimal` and
+`legacyPackages.x86_64-linux.homeManagerModules.<name>`: `private`, `work`, `minimal` and
 `private-portable`. To add another account, add an entry to the host's
 `accounts` list in `personal/hosts.nix`. On NixOS, also add the matching OS
 user in `devices/hosts.nix` with its own hash; do not reuse a password.
@@ -73,7 +73,7 @@ three lock files; do not loosen the 700 permissions.
 inputs.dotfiles.url = "path:/home/malbertzard/code/proj/dotfiles";
 
 # In your Home Manager modules:
-modules = [ dotfiles.homeManagerModules.work ];
+modules = [ dotfiles.legacyPackages.x86_64-linux.homeManagerModules.work ];
 # In your nixpkgs config:
 overlays = [ dotfiles.overlays.default ];
 ```
@@ -194,7 +194,10 @@ option: `sudo nixos-rebuild build --flake .#private-nixos-host`.
 ## DisplayLink dock
 
 The dock still needs the evdi module, the `dlm` service and the udev rules in
-`devices/nixos/features/hardware/displaylink.nix`. There is no X11
+`devices/nixos/features/hardware/displaylink.nix`. The nixpkgs driver is
+EULA-gated: accept the license at the Synaptics URL in the build error and run
+the `nix-prefetch-url` command it prints once. The archive is then cached in
+the Nix store and later rebuilds do not need it again. There is no X11
 `videoDrivers` list any more. USB autosuspend is now globally enabled again;
 the dock-specific udev rules keep the AMD xHCI, Cypress hubs and DisplayLink
 endpoints awake. Test with the dock attached after a kernel or desktop change.
@@ -213,7 +216,7 @@ Manager but none of the LUKS/disko layout, and is excluded from CI checks.
 To build the ISO and export it into a mounted Ventoy folder:
 
 ```bash
-./scripts/update-ventoy-iso.sh --dir /mnt/ventoy-iso
+./scripts/update-ventoy-iso.sh --dir /run/media/malbertzard/Ventoy
 ```
 
 The script replaces only `<host>.iso` in that folder and prints the ISOs now

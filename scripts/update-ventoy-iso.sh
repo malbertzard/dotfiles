@@ -23,6 +23,10 @@ done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
+if ! nix eval --raw "$ROOT#nixosConfigurations.$HOST.config.system.build.isoImage.drvPath" >/dev/null 2>&1; then
+  die "$HOST does not build an ISO (only framework-live does)"
+fi
+
 echo "Building $HOST ISO..."
 nix build "$ROOT#nixosConfigurations.$HOST.config.system.build.isoImage" \
   --out-link "$work/result"
@@ -32,7 +36,11 @@ iso=$(find "$work/result/iso" -maxdepth 1 -type f -name '*.iso' -print -quit)
 
 # Replace only this host's ISO; leave every other profile on the drive alone.
 echo "Exporting to $DIR/${HOST}.iso"
-cp -f "$iso" "$DIR/${HOST}.iso"
+dest="$DIR/${HOST}.iso"
+tmp_dest="$DIR/.${HOST}.iso.tmp"
+cp "$iso" "$tmp_dest"
+cmp -s "$iso" "$tmp_dest" || die "copy verification failed: $tmp_dest"
+mv -f "$tmp_dest" "$dest"
 sync
 
 echo "ISOs now in $DIR:"
