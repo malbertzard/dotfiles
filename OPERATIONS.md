@@ -134,8 +134,8 @@ the `programs.delta` module.
 
 Builds stay on the pinned commits recorded in `flake.lock`. Run
 `scripts/update-overlays.sh` only when you want to move them; it updates
-`emacs-overlay`, `rust-overlay` and `noctalia` in the root, personal and device
-locks in one go. Other inputs are left alone.
+`emacs-overlay`, `rust-overlay`, `noctalia` and `noctalia-plugins` in the root,
+personal and device locks in one go. Other inputs are left alone.
 
 Check a system build without switching first when changing a desktop or boot
 option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
@@ -172,8 +172,13 @@ option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
   notifications, wallpaper, clipboard, control center and OSD. Settings live in
   `personal/home/profiles/private-daedalus.nix` under
   `programs.noctalia.settings` and use the built-in `Catppuccin` dark palette.
-  The compositor starts it from `hyprland.start` with `noctalia`. The SDDM
-  login screen uses the `sddm-astronaut` theme from the Hyprland flavor.
+  The compositor starts it from `hyprland.start` with `noctalia`. The real host
+  uses Noctalia Greeter through greetd; the Hyprland VM and ISO keep SDDM with
+  the `sddm-astronaut` theme.
+
+- Plugins are pinned by the `noctalia-plugins` input and enabled in
+  `personal/home/profiles/private-daedalus.nix` as a read-only `path` source.
+  `timer` and `world_clock` are on the bar; their versions follow `flake.lock`.
   `SUPER + D` opens the launcher, `SUPER + S` the control center,
   `SUPER + comma` Noctalia's settings, `SUPER + SHIFT + V` the clipboard,
   `SUPER + W` the wallpaper picker and `SUPER + SHIFT + P` the session menu.

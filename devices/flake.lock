@@ -166,6 +166,22 @@
         "type": "github"
       }
     },
+    "noctalia-plugins": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795565582,
+        "narHash": "sha256-4GCFK4VSD9mlUoSW3hUAzNDVvtWdsEx4KMj3x02xhR0=",
+        "owner": "noctalia-dev",
+        "repo": "official-plugins",
+        "rev": "96d289f50ff1ed72030872bf33c31e7d691c9d47",
+        "type": "github"
+      },
+      "original": {
+        "owner": "noctalia-dev",
+        "repo": "official-plugins",
+        "type": "github"
+      }
+    },
     "personal": {
       "inputs": {
         "emacs-overlay": "emacs-overlay",
@@ -196,6 +212,7 @@
         "nixos-hardware": "nixos-hardware",
         "nixpkgs": "nixpkgs_2",
         "noctalia": "noctalia",
+        "noctalia-plugins": "noctalia-plugins",
         "personal": "personal"
       }
     },

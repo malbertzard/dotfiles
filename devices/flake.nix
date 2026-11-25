@@ -12,6 +12,10 @@
       url = "github:noctalia-dev/noctalia";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    noctalia-plugins = {
+      url = "github:noctalia-dev/official-plugins";
+      flake = false;
+    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -35,6 +39,7 @@
       home-manager,
       nixos-hardware,
       noctalia,
+      noctalia-plugins,
       disko,
       impermanence,
       personal,
@@ -67,7 +72,7 @@
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
               home-manager.extraSpecialArgs = {
-                inherit host personal noctalia;
+                inherit host personal noctalia noctalia-plugins;
               };
               home-manager.users = lib.genAttrs (map (u: u.name) host.users) (
                 name:

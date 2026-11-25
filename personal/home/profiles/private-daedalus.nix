@@ -1,5 +1,5 @@
 # New live session: Hyprland desktop on the Daedalus machine.
-{ config, pkgs, noctalia, ... }:
+{ config, pkgs, noctalia, noctalia-plugins, ... }:
 {
   imports = [
     ../base.nix
@@ -16,6 +16,23 @@
     package = pkgs.noctalia;
     # The compositor starts the shell; no second systemd service here.
     settings = {
+      # Pinned by flake.lock; a path source is read-only and never auto-updates.
+      # These plugins target API 43, which the pinned shell supports.
+      plugins = {
+        enabled = [
+          "noctalia/timer"
+          "noctalia/world_clock"
+        ];
+        source = [
+          {
+            name = "official";
+            kind = "path";
+            location = "${noctalia-plugins}";
+            enabled = true;
+          }
+        ];
+      };
+
       shell = {
         font_family = "FiraCode Nerd Font";
         time_format = "{:%H:%M}";
@@ -48,6 +65,8 @@
           "volume"
           "brightness"
           "battery"
+          "noctalia/timer:bar"
+          "noctalia/world_clock:bar"
           "control-center"
           "session"
         ];
