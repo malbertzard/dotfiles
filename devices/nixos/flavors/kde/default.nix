@@ -30,7 +30,7 @@
     enable = true;
     polarity = "dark";
     targets.qt.enable = false;
-    base16Scheme = ../../../../themes/gruvbox-dark-medium.yaml;
+    base16Scheme = ../../../../themes/cerulean-signal-dark.yaml;
   };
 
   services.displayManager.sddm = {

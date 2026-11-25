@@ -291,7 +291,7 @@ Install the doom modeline
 #+begin_src emacs-lisp
     (leaf base16-theme
       :init
-      (load-theme 'base16-gruvbox-dark-medium t))
+      (load-theme 'base16-cerulean-signal-dark t))
 #+end_src
 
 ** Which Key
