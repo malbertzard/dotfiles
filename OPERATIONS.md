@@ -150,9 +150,12 @@ Both real hosts use the same KDE setup. It is configured with NixOS modules in
 - `environment.variables.KWIN_DRM_PREFER_COLOR_DEPTH = "24"` keeps 24-bit
   colour on the DisplayLink dock.
 
-The two Home Manager profiles are plain desktop profiles: no compositor files
-or shell-specific bar. Personal apps still come from `desktop-minimal`,
-`development`, `workstation` and `pentesting`.
+The Home Manager profile uses `plasma-manager` for declarative KDE settings:
+- 4 virtual desktops: `main`, `web`, `chat`, `scratch`.
+- Default terminal is WezTerm; default image viewer is Gwenview; default browser
+  is Firefox.
+- WezTerm, Firefox, Obsidian and Spotify start on login.
+- `overrideConfig` is left off, so settings made in System Settings still win.
 
 - Pick `plasma` in SDDM if it offers several sessions. If the session will not
   start, check `journalctl -u sddm` and `journalctl --user`.

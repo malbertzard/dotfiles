@@ -605,6 +605,7 @@ Ensure the Emacs server is started if not already running
 *** Templates
 #+begin_src emacs-lisp
     (leaf tempel
+      :require t
       :custom
       ((tempel-trigger-prefix . "<"))
       :config
@@ -1987,7 +1988,6 @@ Prefer tree-sitter rust; keep `rust-mode` for tooling that expects it.
 #+begin_src emacs-lisp
     (leaf cperl-mode
       :ensure nil
-      :after eglot
       :custom
       ((cperl-invalid-face . nil)
        (cperl-indent-parens-as-block . t)
@@ -1998,16 +1998,17 @@ Prefer tree-sitter rust; keep `rust-mode` for tooling that expects it.
       :init
       (fset 'perl-mode 'cperl-mode)
       :config
-      (add-to-list 'eglot-server-programs
-                   '(cperl-mode . ("perlnavigator" "--stdio")))
-      (my/eglot-add-workspace-configuration
-       :perlnavigator
-       '(:perlPath "/usr/bin/perl"
-         :includePaths
-         ["/DATA/ds/DatenService/SCRIPT/lib/local/util/"
-          "/DATA/ds/DatenService/SCRIPT/lib/local/ds1/"
-          "/DATA/ds/DatenService/SCRIPT/lib/local/SDS/"]
-         :enableWarnings t))
+      (with-eval-after-load 'eglot
+        (add-to-list 'eglot-server-programs
+                     '(cperl-mode . ("perlnavigator" "--stdio")))
+        (my/eglot-add-workspace-configuration
+         :perlnavigator
+         '(:perlPath "/usr/bin/perl"
+           :includePaths
+           ["/DATA/ds/DatenService/SCRIPT/lib/local/util/"
+            "/DATA/ds/DatenService/SCRIPT/lib/local/ds1/"
+            "/DATA/ds/DatenService/SCRIPT/lib/local/SDS/"]
+           :enableWarnings t)))
       :hook
       ((cperl-mode-hook . eglot-ensure)
        (cperl-mode-hook

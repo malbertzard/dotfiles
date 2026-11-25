@@ -15,6 +15,10 @@
         ],
         "personal": [
           "personal"
+        ],
+        "plasma-manager": [
+          "personal",
+          "plasma-manager"
         ]
       },
       "locked": {
@@ -184,6 +188,7 @@
         "emacs-overlay": "emacs-overlay",
         "home-manager": "home-manager",
         "nixpkgs": "nixpkgs_2",
+        "plasma-manager": "plasma-manager",
         "rust-overlay": "rust-overlay",
         "secrets": "secrets"
       },
@@ -196,6 +201,31 @@
         "type": "path"
       },
       "parent": []
+    },
+    "plasma-manager": {
+      "inputs": {
+        "home-manager": [
+          "personal",
+          "home-manager"
+        ],
+        "nixpkgs": [
+          "personal",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1785762349,
+        "narHash": "sha256-jZhZkzAwc7f3exzcTDJWP2WCAchCv0iNC3UF/QsahdQ=",
+        "owner": "nix-community",
+        "repo": "plasma-manager",
+        "rev": "a19a2a029fa180911bd89c554dca1616e10f4c1d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "nix-community",
+        "repo": "plasma-manager",
+        "type": "github"
+      }
     },
     "root": {
       "inputs": {

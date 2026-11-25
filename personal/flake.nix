@@ -15,6 +15,11 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    plasma-manager = {
+      url = "github:nix-community/plasma-manager";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
     # Local password hashes. Keep outside this repo; see secrets.example.nix.
     secrets = {
       url = "path:/home/malbertzard/code/proj/dotfiles-secrets";
@@ -29,6 +34,7 @@
       home-manager,
       emacs-overlay,
       rust-overlay,
+      plasma-manager,
       secrets,
       ...
     }:
@@ -46,7 +52,7 @@
             overlays = [ self.overlays.default ];
           };
           extraSpecialArgs = {
-            inherit host;
+            inherit host plasma-manager;
             user = account.name;
           };
           modules = [

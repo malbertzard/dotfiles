@@ -30,6 +30,7 @@ jobs:
           nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.configFile."wezterm/wezterm.lua".text' > /tmp/wezterm.lua
           nix develop .#default --command luac -p /tmp/wezterm.lua
           for key in font_size color_scheme scrollback_lines window_padding; do grep -q "$key" /tmp/wezterm.lua; done
+          nix eval --raw '.#homeConfigurations.malbertzard@private-daedalus-host.config.xdg.mimeApps.defaultApplications."image/jpeg"' 2>/dev/null | grep -q gwenview
       - name: Verify live ISOs evaluate
         run: |
           nix eval --raw '.#nixosConfigurations.framework-daedalus-live.config.system.build.isoImage.drvPath' >/dev/null
