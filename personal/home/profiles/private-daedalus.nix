@@ -10,6 +10,11 @@
     plasma-manager.homeModules.plasma-manager
   ];
 
+  # The old manual installs left real files behind; let Home Manager replace
+  # them instead of aborting activation.
+  xdg.configFile."opencode/opencode.jsonc".force = true;
+  xdg.configFile."mimeapps.list".force = true;
+
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
