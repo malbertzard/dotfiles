@@ -1,13 +1,10 @@
 # WezTerm is configured in Nix; keys stay as Lua because they use wezterm actions.
-{ lib, ... }:
+{ ... }:
 {
   programs.wezterm = {
     enable = true;
 
     settings = {
-      color_scheme = "Gruvbox dark, pale (base16)";
-      font = lib.generators.mkLuaInline ''wezterm.font("FiraCode Nerd Font")'';
-      font_size = 11.0;
       line_height = 1.0;
       tab_bar_at_bottom = false;
       hide_tab_bar_if_only_one_tab = false;

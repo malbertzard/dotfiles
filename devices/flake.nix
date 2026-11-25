@@ -13,6 +13,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+    stylix = {
+      url = "github:nix-community/stylix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -36,6 +40,7 @@
       home-manager,
       nixos-hardware,
       plasma-manager,
+      stylix,
       disko,
       impermanence,
       personal,
@@ -62,6 +67,7 @@
             disko.nixosModules.disko
             impermanence.nixosModules.impermanence
             { nixpkgs.overlays = [ personal.overlays.default ]; }
+            stylix.nixosModules.stylix
             home-manager.nixosModules.home-manager
             {
               home-manager.useGlobalPkgs = true;

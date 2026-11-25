@@ -289,13 +289,7 @@ Install the doom modeline
 
 ** Theme
 #+begin_src emacs-lisp
-    (leaf doom-themes
-      :custom
-      ((doom-themes-enable-bold . t)
-       (doom-themes-enable-italic . t))
-      :init
-      (load-theme 'doom-material-dark t)
-      (doom-themes-org-config))
+    ;; Theme is provided by Stylix (base16-stylix).
 #+end_src
 
 ** Which Key

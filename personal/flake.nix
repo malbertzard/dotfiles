@@ -20,6 +20,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+    stylix = {
+      url = "github:nix-community/stylix";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
     # Local password hashes. Keep outside this repo; see secrets.example.nix.
     secrets = {
       url = "path:/home/malbertzard/code/proj/dotfiles-secrets";
@@ -35,6 +40,7 @@
       emacs-overlay,
       rust-overlay,
       plasma-manager,
+      stylix,
       secrets,
       ...
     }:
@@ -63,6 +69,7 @@
                 gitSigning = (account.name == host.user) && (host.gitSigning or false);
               };
             }
+            stylix.homeModules.stylix
             profiles.${host.profile}
           ];
         };

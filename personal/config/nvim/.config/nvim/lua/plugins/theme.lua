@@ -1,6 +1,7 @@
 local settings = require("settings")
 
 local themes = {
+  stylix = {},
   gruvbox_16 = {
     "RRethy/base16-nvim",
     lazy = false,
@@ -12,4 +13,4 @@ local themes = {
   },
 }
 
-return themes[settings.theme] or themes.gruvbox_16
+return themes[settings.theme]
