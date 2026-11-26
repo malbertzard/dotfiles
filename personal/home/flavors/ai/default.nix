@@ -3,6 +3,7 @@
 {
   imports = [
     ../../features/application/ai/opencode.nix
+    ../../features/application/agents/agent-circus.nix
   ];
 
   home.packages = with pkgs; [
@@ -11,5 +12,6 @@
     ollama
     opencode
     opencode-desktop
+    agent-circus
   ];
 }
