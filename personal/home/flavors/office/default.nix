@@ -6,6 +6,6 @@
     obsidian
     firefox-bin
     chromium
-    thunar
+    kdePackages.dolphin
   ];
 }

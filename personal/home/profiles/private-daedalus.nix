@@ -38,6 +38,8 @@
       "image/png" = [ "org.kde.gwenview.desktop" ];
       "image/gif" = [ "org.kde.gwenview.desktop" ];
       "image/webp" = [ "org.kde.gwenview.desktop" ];
+      "inode/directory" = [ "org.kde.dolphin.desktop" ];
+      "application/pdf" = [ "org.pwmt.zathura.desktop" ];
       "x-scheme-handler/http" = [ "firefox.desktop" ];
       "x-scheme-handler/https" = [ "firefox.desktop" ];
     };
