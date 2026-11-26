@@ -7,6 +7,7 @@
     file
     wget
     neovim
+    tmux
     tree
     ncdu
     bottom

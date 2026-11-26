@@ -42,8 +42,7 @@ Working inside a child (`cd personal` / `cd devices`) is fine for isolated build
 
 1. Add an entry to [`personal/hosts.nix`](personal/hosts.nix) (`hostname`, `profile`, `arch`, `user`).
 2. Pick one of the two profiles — `private-daedalus` or `minimal` — from `personal/home/profiles/`; all accounts on the host use it.
-3. Optionally set `rice = "<name>";` in both `personal/hosts.nix` and `devices/hosts.nix`. The matching modules live in `personal/home/ricings/` and `devices/nixos/ricings/`.
-4. Extend the host in [`devices/hosts.nix`](devices/hosts.nix) (`users`, `rootHashedPassword`, `hardware`) and add `devices/hosts/<hostname>/configuration.nix` that imports flavors/features.
+3. Extend the host in [`devices/hosts.nix`](devices/hosts.nix) (`users`, `rootHashedPassword`, `hardware`) and add `devices/hosts/<hostname>/configuration.nix` that imports flavors/features.
 4. Outputs/`checks` come from the inventory — no flake wiring.
 
 Host / flavor / feature:

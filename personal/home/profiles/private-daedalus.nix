@@ -1,8 +1,5 @@
 # KDE desktop on the Daedalus machine, configured with plasma-manager.
-{ lib, pkgs, host, plasma-manager, ... }:
-let
-  rice = host.rice or null;
-in
+{ pkgs, plasma-manager, ... }:
 {
   imports = [
     ../base.nix
@@ -12,9 +9,9 @@ in
     ../features/application/terminal/wezterm.nix
     ../flavors/development
     ../flavors/workstation
-    ../flavors/pentesting
+    ../features/pentesting
     plasma-manager.homeModules.plasma-manager
-  ] ++ (if rice == null then [ ] else [ ../ricings/${rice}.nix ]);
+  ];
 
   # The old manual installs left real files behind; let Home Manager replace
   # them instead of aborting activation. Keep a backup of overwritten files.
@@ -27,6 +24,8 @@ in
     polarity = "dark";
     targets.qt.enable = false;
     targets.emacs.enable = false;
+    targets.firefox.enable = false;
+    targets.obsidian.enable = false;
     base16Scheme = ../../../themes/black-metal-bathory.yaml;
     fonts.monospace = {
       package = pkgs.nerd-fonts.fira-code;
@@ -68,10 +67,10 @@ in
     startup.startupScript.apps = {
       runAlways = true;
       text = ''
-        pgrep -x wezterm >/dev/null || wezterm &
-        pgrep -x firefox >/dev/null || firefox &
-        pgrep -x obsidian >/dev/null || obsidian &
-        pgrep -x spotify >/dev/null || spotify &
+        if ! pgrep -x wezterm-gui >/dev/null; then wezterm & fi
+        if ! pgrep -x firefox >/dev/null; then firefox & fi
+        if ! pgrep -x obsidian >/dev/null; then obsidian & fi
+        if ! pgrep -x spotify >/dev/null; then spotify & fi
       '';
     };
   };

@@ -9,6 +9,5 @@
 
   networking.hostName = host.hostname;
   services.qemuGuest.enable = true;
-  services.getty.autologinUser = host.user;
   system.stateVersion = "24.11";
 }
