@@ -1,5 +1,8 @@
 # KDE desktop on the Daedalus machine, configured with plasma-manager.
-{ pkgs, plasma-manager, ... }:
+{ lib, pkgs, host, plasma-manager, ... }:
+let
+  rice = host.rice or null;
+in
 {
   imports = [
     ../base.nix
@@ -11,7 +14,7 @@
     ../flavors/workstation
     ../flavors/pentesting
     plasma-manager.homeModules.plasma-manager
-  ];
+  ] ++ (if rice == null then [ ] else [ ../ricings/${rice}.nix ]);
 
   # The old manual installs left real files behind; let Home Manager replace
   # them instead of aborting activation. Keep a backup of overwritten files.
