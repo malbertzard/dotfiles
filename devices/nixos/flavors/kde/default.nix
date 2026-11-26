@@ -30,7 +30,7 @@
     enable = true;
     polarity = "dark";
     targets.qt.enable = false;
-    base16Scheme = ../../../../themes/cerulean-signal-dark.yaml;
+    base16Scheme = ../../../../themes/black-metal-bathory.yaml;
   };
 
   services.displayManager.sddm = {

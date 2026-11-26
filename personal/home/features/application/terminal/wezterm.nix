@@ -54,14 +54,14 @@
         { key = "t",  mods = "SUPER|ALT",    action = wezterm.action.SpawnWindow },
       }
     config.colors = config.colors or {}
-    config.colors.background = "#101722"
-    config.colors.foreground = "#dce6f2"
-    config.colors.cursor_bg = "#dce6f2"
-    config.colors.cursor_fg = "#101722"
-    config.colors.selection_bg = "#dce6f2"
-    config.colors.selection_fg = "#101722"
-    config.colors.ansi = { "#101722", "#ff8a9a", "#70e1b0", "#e2c85f", "#7dd3ff", "#ff74d4", "#58d9df", "#dce6f2" }
-    config.colors.brights = { "#8fa0b5", "#ff8a9a", "#70e1b0", "#e2c85f", "#7dd3ff", "#ff74d4", "#58d9df", "#f7f9fc" }
+    config.colors.background = "#000000"
+    config.colors.foreground = "#c1c1c1"
+    config.colors.cursor_bg = "#c1c1c1"
+    config.colors.cursor_fg = "#000000"
+    config.colors.selection_bg = "#c1c1c1"
+    config.colors.selection_fg = "#000000"
+    config.colors.ansi = { "#000000", "#5f8787", "#fbcb97", "#e78a53", "#888888", "#999999", "#aaaaaa", "#c1c1c1" }
+    config.colors.brights = { "#333333", "#5f8787", "#fbcb97", "#e78a53", "#888888", "#999999", "#aaaaaa", "#c1c1c1" }
     '';
   };
 }
