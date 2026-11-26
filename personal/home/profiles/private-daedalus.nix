@@ -67,10 +67,13 @@
     startup.startupScript.apps = {
       runAlways = true;
       text = ''
-        if ! pgrep -x wezterm-gui >/dev/null; then wezterm & fi
-        if ! pgrep -x firefox >/dev/null; then firefox & fi
-        if ! pgrep -x obsidian >/dev/null; then obsidian & fi
-        if ! pgrep -x spotify >/dev/null; then spotify & fi
+        exec 9>"''${XDG_RUNTIME_DIR:-/tmp}/daedalus-autostart.lock"
+        flock -n 9 || exit 0
+
+        if ! pgrep -f 'wezterm-gui' >/dev/null; then wezterm & fi
+        if ! pgrep -f 'firefox' >/dev/null; then firefox & fi
+        if ! pgrep -f 'obsidian/app.asar' >/dev/null; then obsidian & fi
+        if ! pgrep -f 'spotify' >/dev/null; then spotify & fi
       '';
     };
   };

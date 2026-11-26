@@ -11,7 +11,7 @@
       scrollback_lines = 10000;
       enable_scroll_bar = false;
       use_ime = true;
-      enable_kitty_protocol = true;
+      enable_kitty_keyboard = true;
       window_padding = {
         left = 0;
         right = 0;
