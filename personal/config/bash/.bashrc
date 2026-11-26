@@ -110,3 +110,15 @@ bind '"\eOB": history-search-forward'
 
 # Private OpenConnect profiles are not supported by the NetworkManager plugin.
 alias ocp="sudo openconnect"
+
+# Keep application data in controlled XDG locations.
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_DATA_HOME="$HOME/.local/share"
+export XDG_CACHE_HOME="$HOME/.local/cache"
+export XDG_STATE_HOME="$HOME/.local/state"
+export TMPDIR="$HOME/.local/tmp"
+
+# Local shell overrides are not managed by Nix.
+if [ -f "$HOME/.bashrc.local" ]; then
+  . "$HOME/.bashrc.local"
+fi

@@ -19,6 +19,13 @@
   xdg.configFile."opencode/opencode.jsonc".force = true;
   xdg.configFile."mimeapps.list".force = true;
 
+  # Disable KWallet; secret storage is handled elsewhere.
+  xdg.configFile."kwalletrc".text = ''
+    [Wallet]
+    Enabled=false
+    First Use=false
+  '';
+
   stylix = {
     enable = true;
     polarity = "dark";
