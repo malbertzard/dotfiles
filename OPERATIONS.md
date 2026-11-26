@@ -141,7 +141,7 @@ option: `sudo nixos-rebuild build --flake .#private-daedalus-host`.
 
 ## KDE session
 
-Both real hosts use the same KDE setup. It is configured with NixOS modules in
+The real host uses the KDE setup. It is configured with NixOS modules in
 `devices/nixos/flavors/kde/default.nix`:
 
 - `services.desktopManager.plasma6.enable = true` installs Plasma.
