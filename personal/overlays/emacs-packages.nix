@@ -2,7 +2,7 @@
 #
 # Usage from an emacsPackages scope:
 #   epkgs.knockknock
-final: prev: {
+_final: prev: {
   emacsPackagesFor =
     emacs:
     (prev.emacsPackagesFor emacs).overrideScope (

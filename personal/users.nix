@@ -5,12 +5,13 @@ let
   secrets = import "${secretsPath}/secrets.nix";
 in
 {
-  default = "malbertzard";
-  rootHashedPassword = secrets.rootHashedPassword;
+  default = secrets.defaultUser or "malbertzard";
+  inherit (secrets) rootHashedPassword;
 
-  accounts = {
-    malbertzard = {
-      hashedPassword = secrets.userHashedPassword;
+  accounts =
+    secrets.accounts or {
+      malbertzard = {
+        hashedPassword = secrets.userHashedPassword;
+      };
     };
-  };
 }

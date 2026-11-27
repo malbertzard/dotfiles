@@ -1,5 +1,5 @@
 # Sandbox defaults for agent-circus. The package comes from agent-tools.nix.
-{ ... }:
+_:
 {
   xdg.configFile."agent-circus/config.toml".text = ''
     # Shadow common secret files so they are not visible inside agent containers.

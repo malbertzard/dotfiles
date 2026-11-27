@@ -31,8 +31,8 @@
     polarity = "dark";
     targets.qt.enable = false;
     targets.emacs.enable = false;
-    targets.firefox.enable = false;
-    targets.obsidian.enable = false;
+    targets.firefox.enable = true;
+    targets.obsidian.enable = true;
     base16Scheme = ../../../themes/black-metal-bathory.yaml;
     fonts.monospace = {
       package = pkgs.nerd-fonts.fira-code;
@@ -75,12 +75,12 @@
       runAlways = true;
       text = ''
         exec 9>"''${XDG_RUNTIME_DIR:-/tmp}/daedalus-autostart.lock"
-        flock -n 9 || exit 0
+        ${pkgs.util-linux}/bin/flock -n 9 || exit 0
 
-        if ! pgrep -f 'wezterm-gui' >/dev/null; then wezterm & fi
-        if ! pgrep -f 'firefox' >/dev/null; then firefox & fi
-        if ! pgrep -f 'obsidian/app.asar' >/dev/null; then obsidian & fi
-        if ! pgrep -f 'spotify' >/dev/null; then spotify & fi
+        if ! ${pkgs.procps}/bin/pgrep -f 'wezterm-gui' >/dev/null; then wezterm & fi
+        if ! ${pkgs.procps}/bin/pgrep -f 'firefox' >/dev/null; then firefox & fi
+        if ! ${pkgs.procps}/bin/pgrep -f 'obsidian/app.asar' >/dev/null; then obsidian & fi
+        if ! ${pkgs.procps}/bin/pgrep -f 'spotify' >/dev/null; then spotify & fi
       '';
     };
   };

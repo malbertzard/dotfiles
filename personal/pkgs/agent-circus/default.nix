@@ -27,9 +27,9 @@ python314Packages.buildPythonApplication rec {
   # Integration tests expect a live Docker/Podman daemon.
   doCheck = false;
 
-  # nixpkgs python314Packages.pygithub is 2.8.1; circus asks for >=2.9.1.
-  # Runtime API we use is fine on 2.8.x.
-  dontCheckRuntimeDeps = true;
+  # nixpkgs provides PyGithub 2.8.1; upstream asks for >=2.9.1, but the API
+  # used here works on 2.8.x. Relax only this dependency instead of all checks.
+  pythonRelaxDeps = [ "pygithub" ];
 
   pythonImportsCheck = [ "agent_circus" ];
 

@@ -1,5 +1,5 @@
 # WezTerm is configured in Nix; keys stay as Lua because they use wezterm actions.
-{ ... }:
+_:
 {
   programs.wezterm = {
     enable = true;

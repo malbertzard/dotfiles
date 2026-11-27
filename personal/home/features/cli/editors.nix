@@ -1,5 +1,5 @@
 # Editor and shell configs that are not covered by a Home Manager program module.
-{ ... }:
+_:
 {
   home.file.".config/nvim".source = ../../../config/nvim/.config/nvim;
   home.file.".bashrc".source = ../../../config/bash/.bashrc;

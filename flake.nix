@@ -14,7 +14,6 @@
 
   outputs =
     {
-      self,
       personal,
       devices,
       ...
@@ -31,13 +30,13 @@
       #   home-manager switch --flake .#malbertzard@private-daedalus-host
       #   sudo nixos-rebuild switch --flake .#private-daedalus-host
       #   nix flake check
-      homeConfigurations = personal.homeConfigurations;
-      nixosConfigurations = devices.nixosConfigurations;
-      overlays = personal.overlays;
-      packages = personal.packages;
-      devShells = personal.devShells;
-      formatter = personal.formatter;
-      legacyPackages = personal.legacyPackages;
+      inherit (personal) homeConfigurations;
+      inherit (devices) nixosConfigurations;
+      inherit (personal) overlays;
+      inherit (personal) packages;
+      inherit (personal) devShells;
+      inherit (personal) formatter;
+      inherit (personal) legacyPackages;
       inherit (personal) lib;
 
       checks = mergeChecks (personal.checks or { }) (devices.checks or { });

@@ -1,6 +1,6 @@
 final: prev:
 let
-  lib = final.lib;
+  inherit (final) lib;
   displaylinkArchive = ../../../dotfiles-files/displaylink-630.zip;
   # nixpkgs' C wrapper passes its ${NIXOS_OZONE_WL:+...} expression as a literal
   # argument to Electron on Linux, which opens a blank window. Keep the app
@@ -38,7 +38,7 @@ in
   # missing archive leaves the upstream package untouched instead of failing eval.
   displaylink =
     if builtins.pathExists displaylinkArchive then
-      prev.displaylink.overrideAttrs (old: {
+      prev.displaylink.overrideAttrs (_old: {
         src = builtins.fetchurl {
           url = "file://${toString displaylinkArchive}";
           sha256 = "cmmFbHUnBgxRMhXOG1o2/vB02Oicq4m8qxPfNCrM4Jg=";

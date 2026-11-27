@@ -20,7 +20,7 @@ let
     "llvm-tools-preview"
   ];
 
-  stable = pkgs.rust-bin.stable.latest.default.override {
+  stable = pkgs.rust-bin.stable."1.99.0".default.override {
     inherit targets extensions;
   };
 

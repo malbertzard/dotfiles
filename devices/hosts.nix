@@ -27,7 +27,7 @@ in
 {
   # KDE session on the real Framework laptop.
   private-daedalus-host = personalHosts.private-daedalus-host // {
-    rootHashedPassword = personalUsers.rootHashedPassword;
+    inherit (personalUsers) rootHashedPassword;
     hardware = "framework-13-7040-amd";
     users = [
       (realUser "private-daedalus-host" [

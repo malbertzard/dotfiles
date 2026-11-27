@@ -25,7 +25,7 @@
     };
     # Local password hashes. Keep outside this repo; see secrets.example.nix.
     secrets = {
-      url = "path:/home/malbertzard/code/proj/dotfiles-secrets";
+      url = "path:../dotfiles-secrets";
       flake = false;
     };
   };
@@ -89,7 +89,7 @@
       );
 
       # Personal config is just profiles; where it runs is a devices concern.
-      homeManagerModules = lib.mapAttrs (_: path: import path) profiles;
+      homeManagerModules = lib.mapAttrs (_: import) profiles;
     in
     {
       overlays.default = lib.composeManyExtensions [
@@ -104,7 +104,7 @@
 
       # Nix does not know a top-level `homeManagerModules` output, so expose the
       # modules under legacyPackages to keep `nix flake check` warning-free.
-      legacyPackages = lib.genAttrs [ "x86_64-linux" ] (system: { inherit homeManagerModules; });
+      legacyPackages = lib.genAttrs [ "x86_64-linux" ] (_system: { inherit homeManagerModules; });
 
       # Tooling outputs are only built for the workstation architecture.
       formatter = lib.genAttrs [ "x86_64-linux" ] (
@@ -124,7 +124,7 @@
         in
         {
           home-manager = home-manager.packages.${system}.home-manager;
-          opencode-desktop = pkgs.opencode-desktop;
+          inherit (pkgs) opencode-desktop;
         }
       );
 

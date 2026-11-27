@@ -1,5 +1,5 @@
 # Home Manager program modules for the shell.
-{ ... }:
+_:
 {
   programs.home-manager.enable = true;
   manual.manpages.enable = true;
