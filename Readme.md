@@ -79,16 +79,19 @@ home-manager switch --flake .#malbertzard@private-daedalus-host
 ## Layout
 
 ```
-personal/   personal flake (HM + config/)
+personal/   personal flake (HM + config/ + themes/)
 devices/    devices flake (NixOS)
+docs/       operations and contribution notes
 flake.nix   thin facade
 AGENTS.md   agent entry for this repo
+
+See [docs/adding-things.md](docs/adding-things.md) for where to add features, flavors, hosts, packages, and themes.
 ```
 
 Agent kit (constitution, rules, modes): [`personal/config/agents/`](personal/config/agents/) → `~/.agents/` via Home Manager.
 
-Home Manager profiles, named `<who>-<greek-name>` (`private-daedalus`, `minimal`), are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>` and can be imported by another flake. See [OPERATIONS.md](OPERATIONS.md).
+Home Manager profiles, named `<who>-<greek-name>` (`private-daedalus`, `minimal`), are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>` and can be imported by another flake. See [docs/OPERATIONS.md](docs/OPERATIONS.md).
 
 To set up Nix for your user on a new machine, run [`scripts/setup-nix.sh`](scripts/setup-nix.sh). It installs Nix, enables flakes and applies `malbertzard@private-daedalus-host`.
 
-For passwords, rebuilds, the KDE session and the VMs, see [OPERATIONS.md](OPERATIONS.md).
+For passwords, rebuilds, the KDE session and the VMs, see [docs/OPERATIONS.md](docs/OPERATIONS.md).

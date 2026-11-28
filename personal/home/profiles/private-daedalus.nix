@@ -36,7 +36,7 @@
     targets.emacs.enable = false;
     targets.firefox.enable = false;
     targets.obsidian.enable = false;
-    base16Scheme = ../../../themes/black-metal-bathory.yaml;
+    base16Scheme = ../../themes/black-metal-bathory.yaml;
     fonts.monospace = {
       package = pkgs.nerd-fonts.fira-code;
       name = "FiraCode Nerd Font";

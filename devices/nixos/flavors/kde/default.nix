@@ -39,7 +39,7 @@
     enable = true;
     polarity = "dark";
     targets.qt.enable = false;
-    base16Scheme = ../../../../themes/black-metal-bathory.yaml;
+    base16Scheme = ../../../../personal/themes/black-metal-bathory.yaml;
   };
 
 
