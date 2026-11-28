@@ -1,7 +1,16 @@
 # Current live session: KDE Plasma desktop on Wayland.
 { lib, pkgs, ... }:
 {
-  services.desktopManager.plasma6.enable = true;
+  services = {
+    desktopManager.plasma6.enable = true;
+    displayManager = {
+      sddm = {
+        enable = true;
+        wayland.enable = true;
+      };
+      defaultSession = "plasma";
+    };
+  };
 
   # Keep the Plasma install minimal: no PIM (contacts/mail/calendar) and no
   # extras we do not use. Konsole is replaced by WezTerm.
@@ -33,11 +42,6 @@
     base16Scheme = ../../../../themes/black-metal-bathory.yaml;
   };
 
-  services.displayManager.sddm = {
-    enable = true;
-    wayland.enable = true;
-  };
-  services.displayManager.defaultSession = "plasma";
 
   environment.variables.KWIN_DRM_PREFER_COLOR_DEPTH = "24";
 }

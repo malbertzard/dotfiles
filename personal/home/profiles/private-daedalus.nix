@@ -16,15 +16,18 @@
   # The old manual installs left real files behind; let Home Manager replace
   # them instead of aborting activation. Keep a backup of overwritten files.
   home.backupFileExtension = "hm-backup";
-  xdg.configFile."opencode/opencode.jsonc".force = true;
-  xdg.configFile."mimeapps.list".force = true;
 
-  # Disable KWallet; secret storage is handled elsewhere.
-  xdg.configFile."kwalletrc".text = ''
-    [Wallet]
-    Enabled=false
-    First Use=false
-  '';
+  xdg.configFile = {
+    "opencode/opencode.jsonc".force = true;
+    "mimeapps.list".force = true;
+
+    # Disable KWallet; secret storage is handled elsewhere.
+    "kwalletrc".text = ''
+      [Wallet]
+      Enabled=false
+      First Use=false
+    '';
+  };
 
   stylix = {
     enable = true;

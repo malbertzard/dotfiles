@@ -25,7 +25,7 @@ let
   };
 
   # Second toolchain without taking over `cargo`/`rustc` in PATH.
-  nightly = pkgs.rust-bin.nightly.latest.minimal.override {
+  nightly = pkgs.rust-bin.nightly."2026-11-16".minimal.override {
     targets = [ "wasm32-unknown-unknown" ];
     extensions = [ "rust-src" ];
   };
