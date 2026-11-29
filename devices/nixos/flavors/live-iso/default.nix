@@ -13,11 +13,15 @@
   system.stateVersion = "24.11";
 
   # systemd-boot targets an installed system, not hybrid ISO media.
-  boot.loader.systemd-boot.enable = lib.mkForce false;
-  boot.loader.efi.canTouchEfiVariables = lib.mkForce false;
-  # The framework flavor enables zswap for the real swap partition; live media has none.
-  boot.zswap.enable = lib.mkForce false;
-  boot.zfs.forceImportRoot = lib.mkForce false;
+  boot = {
+    loader = {
+      systemd-boot.enable = lib.mkForce false;
+      efi.canTouchEfiVariables = lib.mkForce false;
+    };
+    # The framework flavor enables zswap for the real swap partition; live media has none.
+    zswap.enable = lib.mkForce false;
+    zfs.forceImportRoot = lib.mkForce false;
+  };
 
   services.displayManager.autoLogin.enable = false;
 

@@ -11,13 +11,14 @@ let
   };
 in
 {
-  home.file.".agents/skills".source = skills;
-
-  home.file.".agents/AGENTS.md".source = "${agents}/AGENTS.md";
-  home.file.".agents/CONSTITUTION.md".source = "${agents}/CONSTITUTION.md";
-  home.file.".agents/RULES.md".source = "${agents}/RULES.md";
-  home.file.".agents/modes".source = "${agents}/modes";
-  home.file.".agents/README.md".source = "${agents}/README.md";
+  home.file = {
+    ".agents/skills".source = skills;
+    ".agents/AGENTS.md".source = "${agents}/AGENTS.md";
+    ".agents/CONSTITUTION.md".source = "${agents}/CONSTITUTION.md";
+    ".agents/RULES.md".source = "${agents}/RULES.md";
+    ".agents/modes".source = "${agents}/modes";
+    ".agents/README.md".source = "${agents}/README.md";
+  };
 
   home.sessionVariables.AGENTS_HOME = "${config.home.homeDirectory}/.agents";
 }

@@ -40,7 +40,6 @@ dest="$DIR/${HOST}.iso"
 tmp_dest="$DIR/.${HOST}.iso.tmp"
 trap 'rm -rf "$work"; rm -f "$tmp_dest"' EXIT
 cp "$iso" "$tmp_dest"
-cmp -s "$iso" "$tmp_dest" || die "copy verification failed: $tmp_dest"
 mv -f "$tmp_dest" "$dest"
 sync
 

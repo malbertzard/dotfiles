@@ -80,10 +80,10 @@
         exec 9>"''${XDG_RUNTIME_DIR:-/tmp}/daedalus-autostart.lock"
         ${pkgs.util-linux}/bin/flock -n 9 || exit 0
 
-        if ! ${pkgs.procps}/bin/pgrep -f 'wezterm-gui' >/dev/null; then wezterm & fi
-        if ! ${pkgs.procps}/bin/pgrep -f 'firefox' >/dev/null; then firefox & fi
-        if ! ${pkgs.procps}/bin/pgrep -f 'obsidian/app.asar' >/dev/null; then obsidian & fi
-        if ! ${pkgs.procps}/bin/pgrep -f 'spotify' >/dev/null; then spotify & fi
+        if ! ${pkgs.procps}/bin/pgrep -f '[w]ezterm-gui' >/dev/null; then wezterm & fi
+        if ! ${pkgs.procps}/bin/pgrep -f '[f]irefox' >/dev/null; then firefox & fi
+        if ! ${pkgs.procps}/bin/pgrep -f '[o]bsidian/app.asar' >/dev/null; then obsidian & fi
+        if ! ${pkgs.procps}/bin/pgrep -f '[s]potify' >/dev/null; then spotify & fi
       '';
     };
   };

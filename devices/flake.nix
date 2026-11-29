@@ -70,12 +70,13 @@
             stylix.nixosModules.stylix
             home-manager.nixosModules.home-manager
             {
-              home-manager.useGlobalPkgs = true;
-              home-manager.useUserPackages = true;
-              home-manager.extraSpecialArgs = {
+              home-manager = {
+              useGlobalPkgs = true;
+              useUserPackages = true;
+              extraSpecialArgs = {
                 inherit host personal plasma-manager;
               };
-              home-manager.users = lib.genAttrs (map (u: u.name) host.users) (
+              users = lib.genAttrs (map (u: u.name) host.users) (
                 name:
                 {
                   imports = [
@@ -88,7 +89,8 @@
                   };
                 }
               );
-            }
+            };
+          }
           ]
           ++ lib.optional (host.hardware != null) nixos-hardware.nixosModules.${host.hardware};
         };

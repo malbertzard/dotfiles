@@ -27,12 +27,14 @@
 
   config = {
     # mkDefault keeps these importable by flakes that set their own home paths.
-    home.username = lib.mkDefault config.dotfiles.user;
-    home.homeDirectory = lib.mkDefault (
-      if lib.hasSuffix "darwin" config.dotfiles.arch
-      then "/Users/${config.home.username}"
-      else "/home/${config.home.username}"
-    );
-    home.stateVersion = lib.mkDefault "24.11";
+    home = {
+      username = lib.mkDefault config.dotfiles.user;
+      homeDirectory = lib.mkDefault (
+        if lib.hasSuffix "darwin" config.dotfiles.arch
+        then "/Users/${config.home.username}"
+        else "/home/${config.home.username}"
+      );
+      stateVersion = lib.mkDefault "24.11";
+    };
   };
 }

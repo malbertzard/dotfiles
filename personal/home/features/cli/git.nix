@@ -1,6 +1,16 @@
 { config, lib, ... }:
 let
   sign = config.dotfiles.gitSigning;
+  identities = {
+    malbertzard = {
+      name = "Mathis Albertzard";
+      email = "malbertzard@gmail.com";
+    };
+  };
+  identity = identities.${config.dotfiles.user} or {
+    name = config.dotfiles.user;
+    email = "${config.dotfiles.user}@localhost";
+  };
 in
 {
   programs.delta = {
@@ -14,10 +24,10 @@ in
 	signing.format = if sign then "ssh" else null;
 
 	settings = {
-	  github.user = "malbertzard";
+	  github.user = identity.name;
 	  user = {
-		email = "malbertzard@gmail.com";
-		name = "Mathis Albertzard";
+		email = identity.email;
+		name = identity.name;
 	  } // lib.optionalAttrs sign {
         signingKey = "~/.ssh/id_ed25519";
 	  };

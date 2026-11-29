@@ -20,8 +20,6 @@ jobs:
           hash=$(grep -o '\$6\$[^"]*' devices/hosts.nix | head -1)
           printf '{ userHashedPassword = "%s"; rootHashedPassword = "%s"; }\n' \
             "$hash" "$hash" > /home/malbertzard/code/proj/dotfiles-secrets/secrets.nix
-          # The runner's file differs from the committed lock; refresh it.
-          nix flake update personal/secrets
       - run: bash devices/tests/impermanence-rollback.sh
       - name: Verify desktop configs
         run: |
