@@ -20,7 +20,6 @@
       pkgs.util-linux
       pkgs.coreutils
       pkgs.findutils
-      pkgs.gnugrep
       pkgs.gawk
     ];
     script = ''
@@ -33,17 +32,7 @@
         mv /btrfs_tmp/@root "/btrfs_tmp/old_roots/$timestamp"
       fi
 
-      delete_subvolume_recursively() {
-        IFS=$'\n'
-        for i in $(btrfs subvolume list -o "$1" | list_rollback_subvolumes); do
-          delete_subvolume_recursively "/btrfs_tmp/$i"
-        done
-        btrfs subvolume delete "$1"
-      }
-
-      for i in $(find /btrfs_tmp/old_roots -mindepth 1 -maxdepth 1 -mtime +30 2>/dev/null); do
-        delete_subvolume_recursively "$i"
-      done
+      delete_old_rollback_subvolumes /btrfs_tmp
 
       btrfs subvolume create /btrfs_tmp/@root
       umount /btrfs_tmp

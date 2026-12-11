@@ -42,7 +42,7 @@ Working inside a child (`cd personal` / `cd devices`) is fine for isolated build
 
 1. Add an entry to [`personal/hosts.nix`](personal/hosts.nix) (`hostname`, `profile`, `arch`, `user`).
 2. Pick one of the two profiles — `private-daedalus` or `minimal` — from `personal/home/profiles/`; all accounts on the host use it.
-3. Extend the host in [`devices/hosts.nix`](devices/hosts.nix) (`users`, `rootHashedPassword`, `hardware`) and add `devices/hosts/<hostname>/configuration.nix` that imports flavors/features.
+3. Extend the host in [`devices/hosts.nix`](devices/hosts.nix) (`users`, root password file, `hardware`) and add `devices/hosts/<hostname>/configuration.nix` that imports flavors/features.
 4. Outputs/`checks` come from the inventory — no flake wiring.
 
 Host / flavor / feature:
@@ -57,10 +57,15 @@ Host / flavor / feature:
 sudo nixos-rebuild switch --flake .#private-daedalus-host
 ```
 
-Normal-user and root password hashes live in a local flake input at `../dotfiles-secrets/secrets.nix` (template: [`personal/secrets.example.nix`](personal/secrets.example.nix)), outside this repo. [`personal/users.nix`](personal/users.nix) reads them. Each NixOS host in [`devices/hosts.nix`](devices/hosts.nix) imports the accounts into a `users` list and sets `extraGroups` / `uid` per device. The throwaway VM hash stays in `devices/hosts.nix`.
+Normal-user and root password hashes are read at activation from owner-only files outside the Nix store: `../dotfiles-secrets/<user>.hash` and `../dotfiles-secrets/root.hash`. Normal users use `hashedPasswordFile`; root uses `rootHashedPasswordFile`. Each NixOS host in [`devices/hosts.nix`](devices/hosts.nix) sets account paths, `extraGroups`, and `uid`. The throwaway VM hash stays in `devices/hosts.nix`.
+
+When migrating from the old `secrets.nix`, copy its existing hash strings into these files; do not generate new hashes unless changing passwords.
 
 ```bash
-mkpasswd -m sha-512   # paste into ../dotfiles-secrets/secrets.nix
+install -d -m 700 ../dotfiles-secrets
+mkpasswd -m sha-512 > ../dotfiles-secrets/malbertzard.hash
+mkpasswd -m sha-512 > ../dotfiles-secrets/root.hash
+chmod 600 ../dotfiles-secrets/*.hash
 ```
 
 ### VMs

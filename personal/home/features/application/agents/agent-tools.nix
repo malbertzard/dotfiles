@@ -4,7 +4,6 @@
 {
   home.packages = with pkgs; [
     agent-circus
-    emacs-skills
     lean-ctx
   ];
 

@@ -13,14 +13,13 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
-      - name: Provide the local secrets input for evaluation
-        run: |
-          sudo mkdir -p /home/malbertzard/code/proj/dotfiles-secrets
-          sudo chown -R "$(id -un)" /home/malbertzard
-          hash=$(grep -o '\$6\$[^"]*' devices/hosts.nix | head -1)
-          printf '{ userHashedPassword = "%s"; rootHashedPassword = "%s"; }\n' \
-            "$hash" "$hash" > /home/malbertzard/code/proj/dotfiles-secrets/secrets.nix
       - run: bash devices/tests/impermanence-rollback.sh
+      - name: Verify password files stay outside the store
+        run: |
+          [ "$(nix eval --raw '.#nixosConfigurations.private-daedalus-host.config.users.users.malbertzard.hashedPasswordFile')" = '/home/malbertzard/code/proj/dotfiles-secrets/malbertzard.hash' ]
+          [ "$(nix eval --raw '.#nixosConfigurations.private-daedalus-host.config.users.users.root.hashedPasswordFile')" = '/home/malbertzard/code/proj/dotfiles-secrets/root.hash' ]
+          [ "$(nix eval --json '.#nixosConfigurations.private-daedalus-host.config.users.users.malbertzard.hashedPassword')" = 'null' ]
+          [ "$(nix eval --json '.#nixosConfigurations.private-daedalus-host.config.users.users.root.hashedPassword')" = 'null' ]
       - name: Verify desktop configs
         run: |
           nix eval --json '.#nixosConfigurations.private-daedalus-host.config.services.desktopManager.plasma6.enable' | grep -q true

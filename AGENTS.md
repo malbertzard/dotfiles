@@ -40,7 +40,7 @@ nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
 ```
 
 
-Password hashes: `mkpasswd -m sha-512` → local flake input `../dotfiles-secrets/secrets.nix` (template: `personal/secrets.example.nix`), outside this repo. VM-only hash stays in `devices/hosts.nix`.
+Password hashes: `mkpasswd -m sha-512` → owner-only files in `../dotfiles-secrets/` (`<user>.hash` and `root.hash`), read at activation and kept out of the Nix store. VM-only hash stays in `devices/hosts.nix`.
 
 ## Conventions
 

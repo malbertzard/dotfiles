@@ -23,10 +23,6 @@ done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-if ! nix eval --raw "$ROOT#nixosConfigurations.$HOST.config.system.build.isoImage.drvPath" >/dev/null 2>&1; then
-  die "$HOST does not build an ISO (only framework-daedalus-live does)"
-fi
-
 echo "Building $HOST ISO..."
 nix build "$ROOT#nixosConfigurations.$HOST.config.system.build.isoImage" \
   --out-link "$work/result"

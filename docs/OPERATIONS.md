@@ -58,9 +58,9 @@ are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>`:
 `personal/hosts.nix`. On NixOS, add the matching OS user in
 `devices/hosts.nix` with its own hash; do not reuse a password.
 
-The secrets input is pinned to `/home/malbertzard/code/proj/dotfiles-secrets`
-and that home is mode 700, so another user cannot run `home-manager switch`
-from this clone. Root-driven `nixos-rebuild` works because root can read it.
+Password hash files are read directly from
+`/home/malbertzard/code/proj/dotfiles-secrets/` at system activation. They are
+not flake inputs, so Nix does not copy their contents into the store.
 
 ## Importing this into another flake
 
@@ -79,32 +79,33 @@ the current system; override `dotfiles.user`, `dotfiles.arch`,
 
 ## Passwords
 
-Real password hashes live in `../dotfiles-secrets/secrets.nix`, a local flake
-input outside this repo. This location is fixed in `personal/flake.nix` and in
-all three lock files, so the repo must stay at `~/code/proj/dotfiles`. Without
-that file the flakes cannot be evaluated.
+Real password hashes live in owner-only files outside this repo and the Nix
+store. The location is fixed in `devices/hosts.nix`, so the repo must stay at
+`~/code/proj/dotfiles`. The files are only needed when activating the real
+NixOS host; flake evaluation does not read their contents.
 
-On a fresh machine, copy the template, paste both hashes, and lock the file down
-so other local users cannot read it:
+On a fresh machine, create one hash file per account and a root hash file. If you
+are migrating from `secrets.nix`, copy its existing hash strings into these
+files; do not generate new hashes unless you intend to change passwords. Keep
+the directory private; activation reads these files directly:
 
 ```bash
-cp personal/secrets.example.nix ../dotfiles-secrets/secrets.nix
-mkpasswd -m sha-512            # paste the result into that file
-chmod 700 ../dotfiles-secrets
-chmod 600 ../dotfiles-secrets/secrets.nix
+install -d -m 700 ../dotfiles-secrets
+mkpasswd -m sha-512 > ../dotfiles-secrets/malbertzard.hash
+mkpasswd -m sha-512 > ../dotfiles-secrets/root.hash
+chmod 600 ../dotfiles-secrets/*.hash
 ```
 
-| Account | Field in `../dotfiles-secrets/secrets.nix` | Then run |
+| Account | File in `../dotfiles-secrets/` | Then run |
 |---------|--------------------------------|----------|
-| `malbertzard` (real host) | `userHashedPassword` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
-| `root` (Framework laptop) | `rootHashedPassword` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
+| `malbertzard` (real host) | `malbertzard.hash` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
+| `root` (Framework laptop) | `root.hash` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
 | `root` + user (QEMU guests / ISOs) | hardcoded throwaway `vmHash` in `devices/hosts.nix` | next VM/ISO boot; passphrase is `disko` |
 
 Important: `users.mutableUsers = false` (`devices/nixos/features/system/users.nix`).
-A local `passwd` change is overwritten on the next rebuild. Always change the
-hash in `../dotfiles-secrets/secrets.nix` first, then run `nix flake update
-personal/secrets` from the repo root — the flakes lock that file by content hash
-and will refuse to evaluate until the lock is refreshed.
+A local `passwd` change is overwritten on the next rebuild. Replace the relevant
+hash file before rebuilding. Do not put these files in a flake input or the Nix
+store.
 
 Never copy that secrets directory into the repo. Do not reuse these passwords elsewhere.
 
@@ -151,7 +152,7 @@ The real host uses the KDE setup. It is configured with NixOS modules in
   colour on the DisplayLink dock.
 
 The Home Manager profile uses `plasma-manager` for declarative KDE settings:
-- 4 virtual desktops: `main`, `web`, `chat`, `scratch`.
+- 5 virtual desktops: `code`, `web`, `notes`, `tools`, `chat`.
 - Default terminal is WezTerm; default image viewer is Gwenview; default browser
   is Firefox.
 - WezTerm, Firefox, Obsidian and Spotify start on login.

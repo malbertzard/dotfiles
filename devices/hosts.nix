@@ -1,21 +1,23 @@
-{ personalHosts, personalUsers }:
+{ personalHosts }:
 let
-  inherit (personalUsers) accounts;
   # Throwaway VM hash. Unchanged; shared by all guests and live ISOs.
   vmHash = "$6$62Gl1clhGKlloGnF$1Viy6e6rZnezRDfLaR8de8CtNzLmsQVF3azQEMMRCWl0eCw.LRpUN6mBxBNoPjyjtAU7h.NQ9WbXfSnjpBgAQ0";
 
   realUser =
     hostName:
     extraGroups:
-    {
+    let
       name = personalHosts.${hostName}.user;
-      hashedPassword = accounts.${personalHosts.${hostName}.user}.hashedPassword;
+    in
+    {
+      inherit name;
+      hashedPasswordFile = "/home/malbertzard/code/proj/dotfiles-secrets/${name}.hash";
       uid = 1000;
       inherit extraGroups;
     };
 
   vmUser = {
-    name = personalUsers.default;
+    name = personalHosts.private-daedalus-vm.user;
     hashedPassword = vmHash;
     uid = 1000;
     extraGroups = [
@@ -27,13 +29,12 @@ in
 {
   # KDE session on the real Framework laptop.
   private-daedalus-host = personalHosts.private-daedalus-host // {
-    inherit (personalUsers) rootHashedPassword;
+    rootHashedPasswordFile = "/home/malbertzard/code/proj/dotfiles-secrets/root.hash";
     hardware = "framework-13-7040-amd";
     users = [
       (realUser "private-daedalus-host" [
         "wheel"
         "networkmanager"
-        "docker"
       ])
     ];
   };

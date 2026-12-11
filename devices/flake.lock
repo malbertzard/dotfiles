@@ -320,8 +320,7 @@
         "nixpkgs": [
           "nixpkgs"
         ],
-        "rust-overlay": "rust-overlay",
-        "secrets": "secrets"
+        "rust-overlay": "rust-overlay"
       },
       "locked": {
         "path": "../personal",
@@ -387,19 +386,6 @@
         "owner": "oxalica",
         "repo": "rust-overlay",
         "type": "github"
-      }
-    },
-    "secrets": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1795295178,
-        "narHash": "sha256-mWtqMTYt1KpGqLajqSrcDgQCFzFcUlgWBUdWeelPZK4=",
-        "path": "/home/malbertzard/code/proj/dotfiles-secrets",
-        "type": "path"
-      },
-      "original": {
-        "path": "/home/malbertzard/code/proj/dotfiles-secrets",
-        "type": "path"
       }
     },
     "stylix": {

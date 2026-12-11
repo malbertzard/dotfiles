@@ -1221,7 +1221,7 @@ Tab Bar Mode um einzelne Buffer Layouts zu Trennen
     (leaf magit
       :bind (("C-c G G" . magit-status))
       :custom
-      ((auth-sources . '("~/.authinfo")))
+      ((auth-sources . '("~/.authinfo.gpg")))
       :commands magit-status)
 
     (leaf forge

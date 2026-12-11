@@ -23,11 +23,6 @@
       url = "github:nix-community/stylix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # Local password hashes. Keep outside this repo; see secrets.example.nix.
-    secrets = {
-      url = "path:../dotfiles-secrets";
-      flake = false;
-    };
   };
 
   outputs =
@@ -39,12 +34,11 @@
       rust-overlay,
       plasma-manager,
       stylix,
-      secrets,
       ...
     }:
     let
       inherit (nixpkgs) lib;
-      hosts = import ./hosts.nix secrets;
+      hosts = import ./hosts.nix;
       profiles = import ./home/profiles.nix;
 
       mkHomeConfiguration =
@@ -165,7 +159,6 @@
       );
 
       lib = {
-        users = import ./users.nix secrets;
         inherit hosts;
       };
     };

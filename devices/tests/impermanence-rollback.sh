@@ -5,38 +5,71 @@
 set -euo pipefail
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
-prod="$repo/devices/nixos/features/system/impermanence-btrfs.nix"
 # Use the same parser implementation as production.
 # shellcheck source=/dev/null
 . "$repo/devices/nixos/features/system/rollback-parser.sh"
-grep -Eq -- "-mindepth[[:space:]]+1[[:space:]]+-maxdepth[[:space:]]+1[[:space:]]+-mtime[[:space:]]+\+30" "$prod" || {
-  echo "rollback age filter changed in $prod" >&2
-  exit 1
-}
 
 sample='ID 256 gen 42 top level 5 path old_roots/2026-01-01_00:00:00
-ID 257 gen 43 top level 5 path old_roots/2026-01-01_00:00:00/child'
+ID 257 gen 43 top level 5 path old_roots/2026-01-01_00:00:00/foo path bar'
 
 got=$(printf '%s\n' "$sample" | list_rollback_subvolumes | paste -sd, -)
-expected='old_roots/2026-01-01_00:00:00,old_roots/2026-01-01_00:00:00/child'
+expected='old_roots/2026-01-01_00:00:00,old_roots/2026-01-01_00:00:00/foo path bar'
 
 if [ "$got" != "$expected" ]; then
   echo "rollback parser broken: got '$got', expected '$expected'" >&2
   exit 1
 fi
 
-# The parent directory must never be selected, even when it is old: passing it
-# to delete_subvolume_recursively would wipe recent snapshots and fail the unit.
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-mkdir -p "$tmp/old_roots/old" "$tmp/old_roots/recent"
-touch -d '40 days ago' "$tmp/old_roots" "$tmp/old_roots/old"
-touch "$tmp/old_roots/recent"
+mkdir -p "$tmp/bin" "$tmp/root/old_roots/old/child/nested" \
+  "$tmp/root/old_roots/old/foo path bar" "$tmp/root/old_roots/recent"
+touch -d '40 days ago' "$tmp/root/old_roots/old"
+touch "$tmp/root/old_roots/recent"
+export TEST_ROOT="$tmp/root" DELETED_PATHS="$tmp/deleted"
 
-got=$(find "$tmp/old_roots" -mindepth 1 -maxdepth 1 -mtime +30 -printf '%f\n' | sort | paste -sd, -)
-if [ "$got" != "old" ]; then
-  echo "rollback selection broken: got '$got', expected 'old'" >&2
+cat > "$tmp/bin/btrfs" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "$1 $2" == 'subvolume list' ]]; then
+  [[ "$3" == '-o' && "$4" == "$TEST_ROOT/old_roots/old" ]] || {
+    echo "unexpected list target: $*" >&2
+    exit 1
+  }
+  case "${4#"$TEST_ROOT/"}" in
+    old_roots/old)
+      printf '%s\n' \
+        'ID 300 gen 44 top level 5 path old_roots/old/child' \
+        'ID 301 gen 45 top level 5 path old_roots/old/child/nested' \
+        'ID 302 gen 46 top level 5 path old_roots/old/foo path bar'
+      ;;
+  esac
+elif [[ "$1 $2" == 'subvolume delete' ]]; then
+  printf '%s\n' "$3" >> "$DELETED_PATHS"
+  rm -rf -- "$3"
+else
+  echo "unexpected btrfs command: $*" >&2
+  exit 1
+fi
+EOF
+chmod +x "$tmp/bin/btrfs"
+PATH="$tmp/bin:$PATH"
+delete_old_rollback_subvolumes "$tmp/root"
+
+got=$(cat "$DELETED_PATHS")
+expected=$(printf '%s\n' \
+  "$tmp/root/old_roots/old/foo path bar" \
+  "$tmp/root/old_roots/old/child/nested" \
+  "$tmp/root/old_roots/old/child" \
+  "$tmp/root/old_roots/old")
+if [ "$got" != "$expected" ]; then
+  echo "rollback cleanup broken: got '$got', expected '$expected'" >&2
   exit 1
 fi
 
-echo "rollback parser OK"
+if [ ! -d "$tmp/root/old_roots/recent" ] || [ -e "$tmp/root/old_roots/old" ]; then
+  echo "rollback cleanup removed a recent root or kept the old root" >&2
+  exit 1
+fi
+
+echo "rollback cleanup OK"

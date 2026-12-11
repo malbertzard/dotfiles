@@ -23,16 +23,26 @@
     map (u: {
       ${u.name} = {
         isNormalUser = true;
-        inherit (u) uid hashedPassword;
+        inherit (u) uid;
         home = "/home/${u.name}";
         createHome = true;
         homeMode = "700";
         extraGroups = u.extraGroups or [ ];
-      };
+      }
+      // (
+        if u ? hashedPasswordFile then
+          { inherit (u) hashedPasswordFile; }
+        else
+          { inherit (u) hashedPassword; }
+      );
     }) host.users
     ++ [
       {
-        root.hashedPassword = host.rootHashedPassword;
+        root =
+          if host ? rootHashedPasswordFile then
+            { hashedPasswordFile = host.rootHashedPasswordFile; }
+          else
+            { hashedPassword = host.rootHashedPassword; };
       }
     ]
   );

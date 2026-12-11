@@ -117,6 +117,7 @@ export XDG_DATA_HOME="$HOME/.local/share"
 export XDG_CACHE_HOME="$HOME/.local/cache"
 export XDG_STATE_HOME="$HOME/.local/state"
 export TMPDIR="$HOME/.local/tmp"
+mkdir -p "$TMPDIR" 2>/dev/null || export TMPDIR="${XDG_RUNTIME_DIR:-/tmp}"
 
 # Local shell overrides are not managed by Nix.
 if [ -f "$HOME/.bashrc.local" ]; then

@@ -7,13 +7,12 @@
 # hostname  – NixOS networking / flake attr; HM key is "${user}@${hostname}"
 # profile   – personal/home/profiles/<profile>.nix; no "where" in personal config
 # arch      – e.g. "x86_64-linux"
-# user      – primary account (users.nix)
+# user      – primary account
 # gitSigning – set only on hosts that have ~/.ssh/id_ed25519
 #
-# Devices may add: users (name + groups + imported hash), rootHashedPassword, hardware
-secretsPath:
+# Devices may add: users (name + groups + password-file path), root password file, hardware
 let
-  users = import ./users.nix secretsPath;
+  default = "malbertzard";
 in
 {
   # KDE session on the real Framework laptop.
@@ -21,7 +20,7 @@ in
     hostname = "private-daedalus-host";
     profile = "private-daedalus";
     arch = "x86_64-linux";
-    user = users.default;
+    user = default;
     gitSigning = true;
   };
 
@@ -30,7 +29,7 @@ in
     hostname = "private-daedalus-vm";
     profile = "private-daedalus";
     arch = "x86_64-linux";
-    user = users.default;
+    user = default;
   };
 
   # Minimal headless QEMU guest for smoke tests.
@@ -38,6 +37,6 @@ in
     hostname = "test-momus-vm";
     profile = "minimal";
     arch = "x86_64-linux";
-    user = users.default;
+    user = default;
   };
 }

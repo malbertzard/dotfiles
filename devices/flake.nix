@@ -51,7 +51,6 @@
 
       hosts = import ./hosts.nix {
         personalHosts = personal.lib.hosts;
-        personalUsers = personal.lib.users;
       };
 
       mkNixosSystem =

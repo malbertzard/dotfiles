@@ -64,7 +64,7 @@
     workspace.lookAndFeel = "stylix";
 
     kwin.virtualDesktops = {
-      names = [ "main" "web" "chat" "scratch" ];
+      names = [ "code" "web" "notes" "tools" "chat" ];
       rows = 1;
     };
 

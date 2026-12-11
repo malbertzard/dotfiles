@@ -40,7 +40,7 @@ A flavor only imports features. It should not contain long option blocks.
 
 ## Add secrets
 
-Keep real hashes outside the repo in `../dotfiles-secrets/secrets.nix`. The VM-only throwaway hash stays in `devices/hosts.nix`.
+Keep real hashes outside the repo and Nix store in owner-only files under `../dotfiles-secrets/`: `<user>.hash` and `root.hash`. The VM-only throwaway hash stays in `devices/hosts.nix`.
 
 ## Verify
 

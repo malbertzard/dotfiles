@@ -24,7 +24,7 @@ in
 	signing.format = if sign then "ssh" else null;
 
 	settings = {
-	  github.user = identity.name;
+	  github.user = config.dotfiles.user;
 	  user = {
 		email = identity.email;
 		name = identity.name;
