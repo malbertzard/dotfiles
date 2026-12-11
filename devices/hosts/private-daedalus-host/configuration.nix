@@ -3,6 +3,8 @@
 {
   imports = [
     ../../nixos/hardware/framework.nix
+    ../../nixos/features/system/disko-framework.nix
+    ../../nixos/features/system/impermanence-btrfs.nix
 
     ../../nixos/flavors/minimal
     ../../nixos/flavors/framework

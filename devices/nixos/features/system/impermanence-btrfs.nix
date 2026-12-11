@@ -49,6 +49,26 @@
       "/var/lib/systemd/timesync"
       "/etc/NetworkManager/system-connections"
       "/etc/ssh"
+      # Paired Bluetooth devices, fingerprint enrollments, printer definitions.
+      {
+        directory = "/var/lib/bluetooth";
+        mode = "0700";
+      }
+      {
+        directory = "/var/lib/fprint";
+        mode = "0700";
+      }
+      {
+        directory = "/var/lib/cups";
+        user = "root";
+        group = "lp";
+        mode = "0750";
+      }
+      "/etc/cups"
+      # ICC colour profiles managed by colord.
+      "/var/lib/colord"
+      # Last-session/avatar choices.
+      "/var/lib/AccountsService"
     ];
     files = [
       "/etc/machine-id"
