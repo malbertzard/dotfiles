@@ -213,9 +213,10 @@ Ventoy drive itself is a one-off task and is not kept in this repo.
 
 ## Minimal VM (disko + LUKS + impermanence)
 
-`test-momus-vm` is the one host whose setup includes disko. The
-`impermanence-vm` flavor gives it a GPT with dual LUKS, btrfs root rollback and
-a persistent qcow, so it is also the rollback and hibernate test guest:
+`test-momus-vm` is the minimal VM guest for the disko layout the real host
+now uses. The `impermanence-vm` flavor gives it a GPT with dual LUKS, btrfs
+root rollback (shared `impermanence-btrfs.nix`) and a persistent qcow, so it
+is also the rollback and hibernate test guest for `private-daedalus-host`:
 
 ```bash
 nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
@@ -288,10 +289,110 @@ rebuild Home Manager; do not install them from the marketplace at runtime.
 The root subvolume is reset on every cold boot. Only paths listed in
 `devices/nixos/features/system/impermanence-btrfs.nix` survive under
 `/persist` (`/var/log`, `/var/lib/nixos`, coredumps, the systemd random seed and
-timesync state, NetworkManager connections, `/etc/ssh`, `/etc/machine-id`).
+timesync state, NetworkManager connections and state, `/etc/ssh`,
+`/etc/machine-id`, bluetooth pairings, fingerprint enrollments, CUPS,
+colord, AccountsService, docker, libvirt, sddm, fwupd and
+power-profiles-daemon state). Caches are deliberately not persisted.
 `/nix`, `/home` (separate LUKS) and `/boot` are separate filesystems and also
 survive. Do not put data you want to keep anywhere else. Old root snapshots are moved to `@old_roots` and deleted after
 30 days.
+
+## Fresh install on the Framework (disko)
+
+Full tick-the-box walkthrough (VM test → ISO → install → borg restore):
+`docs/MIGRATION.md`.
+
+The real host config already describes the target disk
+(`disko-framework.nix`, by-id device for the SN770); do **not**
+`nixos-rebuild switch` into it from the running ext4 system — its mounts do
+not exist yet. Install from the live ISO instead:
+
+```bash
+# Before wiping anything: confirm the pre-migration borg archive (below),
+# and bring copies of this repo and ../dotfiles-secrets (*.hash,
+# borg-passphrase, borg.key) on separate media.
+./scripts/update-ventoy-iso.sh --dir /run/media/malbertzard/Ventoy
+
+# Boot the ISO, open a terminal, then:
+sudo -i
+ls -l /dev/disk/by-id/nvme-WD_BLACK_SN770_500GB_24160G800944  # the disk disko wipes
+mkdir -p ~/code/proj
+cp -a <repo-copy> ~/code/proj/dotfiles            # path is fixed, see Passwords
+cp -a <secrets-copy> ~/code/proj/dotfiles-secrets # inside the live home for now
+
+nix run github:nix-community/disko -- --mode install \
+  --flake ~/code/proj/dotfiles#private-daedalus-host
+# Enter the LUKS passphrase when prompted (same for cryptsystem and crypthome);
+# disko formats and mounts the target at /mnt.
+mkdir -p /mnt/home/malbertzard/code/proj
+cp -a ~/code/proj/dotfiles /mnt/home/malbertzard/code/proj/dotfiles
+install -d -m 700 /mnt/home/malbertzard/code/proj/dotfiles-secrets
+cp ~/code/proj/dotfiles-secrets/*.hash ~/code/proj/dotfiles-secrets/borg-passphrase \
+   ~/code/proj/dotfiles-secrets/borg.key /mnt/home/malbertzard/code/proj/dotfiles-secrets/
+
+nixos-install --root /mnt \
+  --flake /mnt/home/malbertzard/code/proj/dotfiles#private-daedalus-host
+reboot   # remove the USB first; unlock cryptsystem + crypthome at boot
+```
+
+After first boot (ideally from a console, before logging in), browse the
+pre-migration borg archive and copy over only the files you want to keep
+(see below and MIGRATION.md Phase 8 — not a wholesale restore), then run the
+first declarative backup with
+`sudo systemctl start borgbackup-job-home`. Test a cold reboot (root marker
+gone, `/persist` + `/home` markers survive) and hibernate once.
+
+## Borg backup
+
+Declarative job: `devices/nixos/features/system/borg-backup.nix` (imported
+only by the real host). The repository lives in `borg-store.img` (ext4,
+150 GiB) on the external NTFS drive `Externe`: the drive is mounted at
+`/run/media/malbertzard/Externe` by UUID, the image loop-mounted at
+`/mnt/borg-store`, repo at `/mnt/borg-store/repo` (borg cannot use NTFS
+directly). Both mounts are `nofail`: with the drive unplugged the daily job
+simply fails — plug it in and `sudo systemctl start borgbackup-job-home`.
+
+- Job `home` (`borgbackup-job-home.service`, daily persistent timer) backs
+  up `/home/malbertzard` and `/persist` as user `malbertzard`, zstd,3,
+  repokey-BLAKE2b, passphrase via `dotfiles-secrets/borg-passphrase`
+  (`passCommand`, never in the store). Prune keeps daily 7 / weekly 4 /
+  monthly 6 and only applies to job-created archives, so the pre-migration
+  archive is never pruned. `doInit = false`: a missing drive must never
+  silently create a fresh empty repo.
+- Manual helpers installed by the job: `borg-job-home info|list|check`.
+  Timer: `systemctl list-timers borgbackup-job-home.timer`.
+- `dotfiles-secrets/borg.key` is the exported repokey backup — only needed
+  if the repo `config` is lost (`BORG_KEY_FILE=...`); the passphrase alone
+  unlocks the existing repo. Keep copies of both files off-laptop.
+- Pre-migration state (verified 2026-12-12 before writing the job): repo
+  created ad-hoc 2026-12-11, single archive `pre-migration-2026-12-11`
+  (`/home/malbertzard`, 83.79 GB, excludes `.cache`, `.nix-profile`, Trash,
+  `.nixos-vm`, plus a staged `etc-staging/machine-id`). `borg info`, sample
+  extracts (hashes matched live files) and `borg check --repository-only`
+  all pass.
+
+Browse the archive and copy selectively — do not restore it wholesale
+(the migration is partly a declutter, see `docs/MIGRATION.md` Phase 8). As
+root so owners are preserved:
+
+```bash
+# On a system where Externe is not yet mounted (e.g. live ISO):
+losetup -f --show /run/media/malbertzard/Externe/borg-store.img # note /dev/loopN
+mount /dev/loopN /mnt/borg-store
+export BORG_PASSPHRASE="$(cat ~/code/proj/dotfiles-secrets/borg-passphrase)"
+export BORG_RELOCATED_REPO_ACCESS_IS_OK=yes
+borg mount /mnt/borg-store/repo::pre-migration-2026-12-11 /mnt/borg-archive
+ls /mnt/borg-archive/home/malbertzard          # browse, then copy only what matters:
+rsync -a /mnt/borg-archive/home/malbertzard/.ssh /home/malbertzard/
+borg umount /mnt/borg-archive
+# Or extract individual paths without mounting (cwd-relative, hence cd /):
+# cd / && borg extract --strip-components 0 /mnt/borg-store/repo::pre-migration-2026-12-11 \
+#   home/malbertzard/.ssh
+# Machine-id staged in the archive, for /persist/etc/machine-id after install:
+sudo BORG_PASSPHRASE="$(cat ~/code/proj/dotfiles-secrets/borg-passphrase)" \
+  borg extract --stdout /mnt/borg-store/repo::pre-migration-2026-12-11 \
+  tmp/opencode/borgimg/etc-staging/machine-id | sudo tee /persist/etc/machine-id
+```
 
 ## Agent kit
 

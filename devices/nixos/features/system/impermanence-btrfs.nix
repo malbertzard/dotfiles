@@ -48,7 +48,14 @@
       "/var/lib/systemd/random-seed"
       "/var/lib/systemd/timesync"
       "/etc/NetworkManager/system-connections"
+      "/var/lib/NetworkManager"
       "/etc/ssh"
+      # Container/VM and login-manager state (would otherwise reset every boot).
+      "/var/lib/docker"
+      "/var/lib/libvirt"
+      "/var/lib/sddm"
+      "/var/lib/fwupd"
+      "/var/lib/power-profiles-daemon"
       # Paired Bluetooth devices, fingerprint enrollments, printer definitions.
       {
         directory = "/var/lib/bluetooth";

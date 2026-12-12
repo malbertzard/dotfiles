@@ -5,6 +5,7 @@
     ../../nixos/hardware/framework.nix
     ../../nixos/features/system/disko-framework.nix
     ../../nixos/features/system/impermanence-btrfs.nix
+    ../../nixos/features/system/borg-backup.nix
 
     ../../nixos/flavors/minimal
     ../../nixos/flavors/framework
