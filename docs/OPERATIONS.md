@@ -338,38 +338,33 @@ reboot   # remove the USB first; unlock cryptsystem + crypthome at boot
 After first boot (ideally from a console, before logging in), browse the
 pre-migration borg archive and copy over only the files you want to keep
 (see below and MIGRATION.md Phase 8 — not a wholesale restore), then run the
-first declarative backup with
-`sudo systemctl start borgbackup-job-home`. Test a cold reboot (root marker
+there is no recurring borg job to start afterwards. Test a cold reboot (root marker
 gone, `/persist` + `/home` markers survive) and hibernate once.
 
 ## Borg backup
 
-Declarative job: `devices/nixos/features/system/borg-backup.nix` (imported
-only by the real host). The repository lives in `borg-store.img` (ext4,
-150 GiB) on the external NTFS drive `Externe`: the drive is mounted at
-`/run/media/malbertzard/Externe` by UUID, the image loop-mounted at
+One-off only: borg was used **once** for the migration (archive
+`pre-migration-2026-12-11`), there is no recurring borg job or timer.
+`devices/nixos/features/system/borg-backup.nix` (imported only by the real
+host) therefore declares just the mounts plus the `borgbackup` package for
+manual browsing during the migration; delete that import (and the archive)
+once the cherry-picking is done. The repository lives in `borg-store.img`
+(ext4, 150 GiB) on the external NTFS drive `Externe`: the drive is mounted
+at `/run/media/malbertzard/Externe` by UUID, the image loop-mounted at
 `/mnt/borg-store`, repo at `/mnt/borg-store/repo` (borg cannot use NTFS
-directly). Both mounts are `nofail`: with the drive unplugged the daily job
-simply fails — plug it in and `sudo systemctl start borgbackup-job-home`.
+directly). Both mounts are `nofail` — with the drive unplugged, nothing
+happens until you plug it in and mount manually.
 
-- Job `home` (`borgbackup-job-home.service`, daily persistent timer) backs
-  up `/home/malbertzard` and `/persist` as user `malbertzard`, zstd,3,
-  repokey-BLAKE2b, passphrase via `dotfiles-secrets/borg-passphrase`
-  (`passCommand`, never in the store). Prune keeps daily 7 / weekly 4 /
-  monthly 6 and only applies to job-created archives, so the pre-migration
-  archive is never pruned. `doInit = false`: a missing drive must never
-  silently create a fresh empty repo.
-- Manual helpers installed by the job: `borg-job-home info|list|check`.
-  Timer: `systemctl list-timers borgbackup-job-home.timer`.
 - `dotfiles-secrets/borg.key` is the exported repokey backup — only needed
   if the repo `config` is lost (`BORG_KEY_FILE=...`); the passphrase alone
   unlocks the existing repo. Keep copies of both files off-laptop.
-- Pre-migration state (verified 2026-12-12 before writing the job): repo
-  created ad-hoc 2026-12-11, single archive `pre-migration-2026-12-11`
+- Pre-migration state (verified 2026-12-12): repo created ad-hoc
+  2026-12-11, single archive `pre-migration-2026-12-11`
   (`/home/malbertzard`, 83.79 GB, excludes `.cache`, `.nix-profile`, Trash,
   `.nixos-vm`, plus a staged `etc-staging/machine-id`). `borg info`, sample
   extracts (hashes matched live files) and `borg check --repository-only`
-  all pass.
+  all pass. On the old system use `nix shell nixpkgs#borgbackup -c borg …`
+  (borg is not installed there); the new host has it in `systemPackages`.
 
 Browse the archive and copy selectively — do not restore it wholesale
 (the migration is partly a declutter, see `docs/MIGRATION.md` Phase 8). As

@@ -1,150 +1,198 @@
-# Migration: ext4 → disko + Impermanence + Borg
+# Migration: ext4 → disko + Impermanence (Borg nur einmalig)
 
-Schritt-für-Schritt vom aktuellen Laptop zur fertigen Installation.
-Jede Phase hat eine klare Grenze: **Kontext** (wo/wie du arbeitest),
-**Start** (Voraussetzung), **Ziel** (Ergebnis) und **Fertig, wenn**
-(Nachweis). **🛑 Stopp** heißt: nicht weitermachen, erst Fehler klären.
+Einmal-Umzug auf eine neue Plattenaufteilung. Borg ist **kein laufendes
+Backup** in diesem Setup: Das Archiv `pre-migration-2026-12-11` wurde
+einmal erstellt, wird nach der Installation einmal durchsucht, und kann
+danach gelöscht werden. Es gibt bewusst keinen Borg-Job und keinen Timer.
+
+Jede Phase nennt **Was wird gemacht** und **Was wird benötigt**
+(Geräte, Dateien, Passwörter, Zeit). **Fertig, wenn** ist der Nachweis,
+dass die Phase funktioniert hat. **🛑 Stopp** heißt: erst Fehler klären.
 
 | Kontext | Bedeutung |
 |---|---|
-| 💻 Aktueller Laptop | Normale Shell als Benutzer `malbertzard`, `sudo` wo nötig |
-| 🧪 VM-Gast | Konsole/Fenster der Test-VM, Login `malbertzard` / Passwort `disko` |
-| 💿 Live-ISO | Root-Shell im Installer-System (`sudo -i`, Passwort `disko`) |
-| 🔧 Neu installiert | Root-Shell auf dem Konsole (Ctrl+Alt+F3) des neuen Systems |
+| 💻 Aktueller Laptop | Shell als `malbertzard`, `sudo` wo nötig |
+| 🧪 VM-Gast | Login `malbertzard` / Passwort `disko` |
+| 💿 Live-ISO | Root-Shell (`sudo -i`, Passwort `disko`) |
+| 🔧 Neu installiert | Root-Shell, Konsole Ctrl+Alt+F3 |
 
 ## Ausgangslage
 
 | | |
 |---|---|
-| Aktuell | `private-daedalus-host`, ext4 auf `nvme0n1p2`, Stand 2026-11-27 |
-| Neue Config | `disko-framework.nix` + `impermanence-btrfs.nix` + `borg-backup.nix` im Repo |
-| Borg-Archiv | `pre-migration-2026-12-11` in `borg-store.img` auf der NTFS-Platte `Externe` (83,79 GB, ohne `.cache`, `.nix-profile`, Trash, `.nixos-vm`) |
-| Geheimnisse | `~/code/proj/dotfiles-secrets/` (`*.hash`, `borg-passphrase`, `borg.key`), `~/code/proj/dotfiles-files/displaylink-630.zip` |
+| Aktuell | ext4 auf `nvme0n1p2`, Repo-Stand `bbe8618` (+ Borg-Korrektur) |
+| Borg (einmalig) | `borg-store.img` auf NTFS-`Externe`, ein Archiv `pre-migration-2026-12-11` (83,79 GB) |
 | Zielplatte | SN770 500 GB, Seriennummer `24160G800944` |
-| Zielzustand | GPT, Dual-LUKS, LVM+btrfs (`@root/@nix/@persist`, `@home`), 16-GiB-Swap, Root wird bei jedem Kaltstart zurückgesetzt, täglicher Borg-Job nach `/mnt/borg-store/repo` |
+| Zielzustand | GPT, Dual-LUKS, LVM+btrfs, Root-Rollback, schlankes frisches Home |
+| Bereits erledigt | Commit + `nix flake check` grün, Borg einmalig geprüft, ISO (11 GiB) gebaut **und auf Stick kopiert**, VM-/ISO-Builds im Store |
 
-## Phasenübersicht
+## Todo-Liste — zum Abhaken
 
-| Phase | Ziel | Fertig, wenn |
-|---|---|---|
-| 1 Sichern & prüfen | Wiederherstellbare Kopie beweisen | Borg öffnet, Hash stimmt, USB-Kit liegt bereit |
-| 2 VM testen | Rollback + Hibernate gefahrlos erproben | Marker verhalten sich wie vorgesehen |
-| 3 ISO bauen | Installer mit exakt dieser Config | ISO liegt auf dem Ventoy-Stick |
-| 4 Live starten | Root-Shell + Zielplatte zweifelsfrei identifiziert | Seriennummer `24160G800944` bestätigt |
-| 5 Dateien bereitstellen | Alle Eingaben an den erwarteten Pfaden | Hashes, Borg-Geheimnisse, Treiber-Zip vorhanden |
-| 6 disko | Neue Plattenaufteilung erzeugen | `/mnt` mit neuem Layout gemountet |
-| 7 Installieren | Bootfähiges NixOS auf der neuen Platte | Boot-Einträge unter `/mnt/boot/loader/entries` |
-| 8 Erststart & auswählen | System bootet allein, Dateien einzeln zurückholen | Fingerprint stimmt, Archiv unverändert, Home schlank |
-| 9 Gerätetests | Verhalten auf der echten Hardware beweisen | Rollback + Hibernate laufen auf dem Framework |
-| 10 Backup & Aufräumen | Neues System sichert sich selbst, Reste entfernt | Timer aktiv, zweite Kopie, Checks grün |
+### 💻 Aktueller Laptop
+- [x] Repo committet, `nix flake check` grün (Phase 1)
+- [x] Borg-Archiv einmalig geöffnet und verifiziert (Phase 1)
+- [x] Live-ISO auf Ventoy-Stick kopiert (Phase 3)
+- [ ] Falls Docker/VMs wichtig: Rootfs-Snapshot per `sudo rsync` (Phase 1)
+- [ ] USB-Kit kopieren: Repo, `dotfiles-secrets`, DisplayLink-Zip, `ssh-fingerprint.txt` (Phase 2)
+- [ ] Netzteil einstecken
+
+### 🧪 VM testen
+- [ ] `vmWithDisko` starten, LUKS mit `disko` entsperren (Phase 4)
+- [ ] Rollback-Test (Marker) bestanden
+- [ ] Hibernate-Test bestanden
+- [ ] 🛑 Wenn nein: stoppen, Config fixen — Gast per `poweroff` beenden
+
+### 💿 Live-ISO am Framework
+- [ ] Nur Ventoy- + Kit-Stick angesteckt, Rest ab (Phase 5)
+- [ ] Booten (F12), Login `disko`, Root-Shell, Netz prüfen
+- [ ] 🛑 Seriennummer `24160G800944` bestätigt
+- [ ] Dateien bereitstellen (Phase 6)
+- [ ] ⚠️ disko ausführen, neue LUKS-Passphrase festlegen (Phase 7)
+- [ ] Repo + Geheimnisse ins Ziel kopieren, `nixos-install` (Phase 8)
+- [ ] Boot-Einträge prüfen, `sync`, `reboot`, Sticks entfernen
+
+### 🔧 Neu installiertes System
+- [ ] Entsperren, Login, Root-Konsole (Phase 9)
+- [ ] `Externe` mounten, Borg-Archiv **einmal** durchsuchen (`borg mount`)
+- [ ] Nur Gewähltes kopieren — kein Voll-Restore
+- [ ] Optional: `machine-id`, einzelne Docker-Volumes/Libvirt-Images
+- [ ] Prüfen: SSH-Fingerprint stimmt (falls `~/.ssh` kopiert), Home schlank
+- [ ] `borg umount`, `reboot`, einloggen
+- [ ] Gerätetests: Rollback, Hibernate, Dock/Audio/WLAN/`docker ps` (Phase 10)
+- [ ] Kit-Stick wischen, `nix flake check`, `systemctl --failed` leer
+- [ ] Archiv erst löschen, wenn Auswahl fertig (`borg delete` + `compact`) — optional
 
 ---
 
-## Phase 1 — Sichern & prüfen 💻
+## Phase 1 — Sichern & prüfen (Borg, einmalig) 💻
 
-**Start:** Neuer Repo-Stand (disko/Borg/Impermanence) ist uncommitted oder ungetestet.
-**Ziel:** Es existiert eine nachweislich lesbare Kopie aller Daten, bevor irgendetwas zerstört wird.
+**Was wird gemacht:** Das einmal erstellte Borg-Archiv wird geöffnet und
+eine Datei per Hash mit dem Original verglichen. Dazu wird gesichert, was
+Borg nicht enthält, und der Repo-Stand wird festgehalten. Am laufenden
+System ändert sich nichts.
 
-1. Netzteil + `Externe` anschließen. Repo speichern und prüfen:
-   ```bash
-   cd ~/code/proj/dotfiles && git add -A && git commit -m "feat: declarative borg job + persist gaps"  # falls nötig
-   nix flake check
-   ```
-2. 🛑 Borg gegenprüfen — Image mounten, Archiv listen, eine Datei vergleichen, sauber aushängen:
+**Benötigt wird:**
+- 💻 Laptop + Netzteil, `Externe` eingesteckt (enthält `borg-store.img`)
+- `borg` (auf dem alten System nicht installiert → `nix shell nixpkgs#borgbackup`)
+- `~/code/proj/dotfiles-secrets/borg-passphrase`
+- Optional: Platz auf `Externe` für den Rootfs-Snapshot
+
+1. Repo-Stand festhalten: `git add -A && git commit …` (falls nötig) und `nix flake check`.
+2. 🛑 Borg öffnen, Archiv listen, Hash vergleichen, sauber aushängen:
    ```bash
    IMG=/run/media/malbertzard/Externe/borg-store.img
    sudo install -d /mnt/borg-audit && LOOP=$(sudo losetup -f --show "$IMG") && sudo mount "$LOOP" /mnt/borg-audit
    export BORG_PASSPHRASE="$(cat ~/code/proj/dotfiles-secrets/borg-passphrase)"
-   borg info /mnt/borg-audit/repo && borg list /mnt/borg-audit/repo   # nur pre-migration-2026-12-11
-   borg extract --stdout /mnt/borg-audit/repo::pre-migration-2026-12-11 home/malbertzard/code/proj/dotfiles/flake.nix | sha256sum
-   sha256sum ~/code/proj/dotfiles/flake.nix                            # muss übereinstimmen
+   BORG="nix shell nixpkgs#borgbackup -c borg"
+   $BORG info /mnt/borg-audit/repo && $BORG list /mnt/borg-audit/repo   # nur pre-migration-2026-12-11
+   $BORG extract --stdout /mnt/borg-audit/repo::pre-migration-2026-12-11 home/malbertzard/code/proj/dotfiles/flake.nix | sha256sum
+   sha256sum ~/code/proj/dotfiles/flake.nix   # muss übereinstimmen
    sudo umount /mnt/borg-audit && sudo losetup -d "$LOOP" && unset BORG_PASSPHRASE
    ```
-   Optional (ca. 6 Min.): `borg check --repository-only /mnt/borg-audit/repo` vor dem Aushängen.
-3. 🛑 Was Borg **nicht** enthält, sichern (altes `/persist`, Docker, Libvirt) — nur wenn du Volumes/VMs brauchst:
+3. Nur falls nötig — was Borg nicht enthält, nach `Externe` sichern:
    ```bash
    EXT=/run/media/malbertzard/Externe/pre-migration-rootfs-2026-12
-   sudo install -d "$EXT" && sudo rsync -a /persist/ "$EXT/persist/"
-   for d in docker libvirt; do [ -d /var/lib/$d ] && sudo rsync -a /var/lib/$d/ "$EXT/var-lib-$d/"; done
-   ```
-4. Installations-Kit auf einen **separaten USB-Stick** kopieren (Repo ohne VM-Platten, Geheimnisse, Treiber-Zip, Fingerprint):
-   ```bash
-   STICK=/run/media/malbertzard/<STICK-LABEL>
-   ssh-keygen -lf ~/.ssh/id_ed25519.pub | tee ~/ssh-fingerprint.txt
-   rsync -a --exclude .nixos-vm ~/code/proj/dotfiles/ "$STICK/dotfiles/"
-   cp -a ~/code/proj/dotfiles-secrets ~/code/proj/dotfiles-files ~/ssh-fingerprint.txt "$STICK/"
-   ls "$STICK/dotfiles-secrets"   # *.hash, borg-passphrase, borg.key
+   sudo rsync -a /persist/ "$EXT/persist/"
+   sudo rsync -a /var/lib/docker/ "$EXT/var-lib-docker/"   # falls vorhanden
+   sudo rsync -a /var/lib/libvirt/ "$EXT/var-lib-libvirt/" # falls vorhanden
    ```
 
-**Fertig, wenn:** ☐ `nix flake check` grün · ☐ Borg-Hashes identisch · ☐ USB-Kit vollständig · ☐ Laptop läuft unverändert weiter.
+**Fertig, wenn:** ☐ `nix flake check` grün · ☐ Borg-Hash identisch · ☐ Snapshot (falls gebraucht) liegt auf `Externe`.
 
 ---
 
-## Phase 2 — VM testen 🧪
+## Phase 2 — USB-Kit vorbereiten 💻
 
-**Start:** Phase 1 fertig. **Ziel:** Rollback und Hibernate am Wegwerf-System beweisen.
+**Was wird gemacht:** Alle Dateien, die der Installer später braucht
+(Repo, Passwort-Hashes, Borg-Passphrase/-Key, DisplayLink-Treiber,
+SSH-Fingerprint), werden auf einen separaten Stick kopiert.
 
-1. Gast starten (LUKS-Passphrase `disko`, beide Volumes):
-   ```bash
-   cd ~/code/proj/dotfiles
-   nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
-   ```
-2. Rollback: einloggen, Marker setzen, neu starten, prüfen:
-   ```bash
-   touch ~/persist-marker && sudo touch /root-marker && sync && sudo reboot
-   ls ~/persist-marker   # muss existieren
-   ls /root-marker       # muss fehlen
-   ```
-3. Hibernate (gleicher Gast): `touch ~/hiber-marker && sync && systemctl hibernate`
-   → Befehl aus Schritt 1 erneut ausführen, entsperren → `ls ~/hiber-marker` muss existieren.
-4. Gast mit `poweroff` herunterfahren.
+**Benötigt wird:**
+- 💻 Zweiter USB-Stick (oder Ventoy-Datenpartition), leer genug fürs Repo + 19-MiB-Zip
+- `~/code/proj/dotfiles`, `~/code/proj/dotfiles-secrets`, `~/code/proj/dotfiles-files`
 
-**Fertig, wenn:** ☐ Root-Marker weg, Home-Marker da · ☐ Hibernate-Marker da.
-**🛑 Stopp, wenn:** eines davon fehlschlägt — Config jetzt fixen, nicht auf der Hardware.
+```bash
+STICK=/run/media/malbertzard/<STICK-LABEL>
+ssh-keygen -lf ~/.ssh/id_ed25519.pub | tee ~/ssh-fingerprint.txt
+rsync -a --exclude .nixos-vm ~/code/proj/dotfiles/ "$STICK/dotfiles/"
+cp -a ~/code/proj/dotfiles-secrets ~/code/proj/dotfiles-files ~/ssh-fingerprint.txt "$STICK/"
+ls "$STICK/dotfiles-secrets"   # *.hash, borg-passphrase, borg.key
+```
+
+**Fertig, wenn:** ☐ Alle vier Einträge liegen auf dem Stick.
 
 ---
 
-## Phase 3 — ISO bauen 💻
+## Phase 3 — Installer-ISO bereitstellen 💻
 
-**Start:** Phase 2 bestanden. **Ziel:** Bootfähiger Installer mit exakt der getesteten Config.
+**Was wird gemacht:** Die Live-ISO wurde bereits gebaut und auf den
+Ventoy-Stick kopiert — hier nur noch prüfen, dass sie da ist.
 
-1. Ventoy-Stick einstecken, Einhängepunkt unter `/run/media/malbertzard/` bestimmen.
-2. ISO bauen und exportieren:
-   ```bash
-   cd ~/code/proj/dotfiles
-   ./scripts/update-ventoy-iso.sh --dir /run/media/malbertzard/<VENTOY-LABEL>
-   ```
+**Benötigt wird:**
+- Ventoy-Stick mit ≥ 11 GiB freier Partition (ISO-Datei liegt schon darauf)
+- Falls neu zu bauen: `./scripts/update-ventoy-iso.sh --dir /run/media/malbertzard/<VENTOY-LABEL>`
 
-**Fertig, wenn:** ☐ `framework-daedalus-live.iso` wird am Ende gelistet.
+**Fertig, wenn:** ☐ `framework-daedalus-live.iso` auf dem Stick sichtbar (`ls /run/media/malbertzard/Ventoy/`).
 
 ---
 
-## Phase 4 — Live starten & Platte prüfen 💿
+## Phase 4 — VM testen 🧪
 
-**Start:** Phase 3 fertig, Netzteil angeschlossen.
-**Ziel:** Root-Shell im Installer; Zielplatte zweifelsfrei identifiziert. Noch wird nichts verändert.
+**Was wird gemacht:** Dieselbe Aufteilung (Dual-LUKS, btrfs-Impermanence,
+Hibernate) wird in QEMU mit Wegwerf-Platte erprobt: Marker setzen,
+Kaltstart (Rollback) und Hibernate auslösen, Marker prüfen.
 
-1. Alles außer Ventoy- und Kit-Stick abstecken (besonders `Externe`).
-2. Einschalten → Firmware-Bootmenü (Framework: F12) → USB-Stick (UEFI) booten.
-3. Als `malbertzard` (`disko`) anmelden, Terminal öffnen, Root werden: `sudo -i`
-4. Netzwerk prüfen (Ethernet bevorzugt; WLAN: `nmcli dev wifi connect <SSID> password <pw>`):
-   ```bash
-   ip link && nmcli device status && ping -c1 cache.nixos.org
-   ```
-5. 🛑 Zielplatte bestätigen — Seriennummer muss `24160G800944` sein:
+**Benötigt wird:**
+- 🧪 QEMU-Fenster (Image ist bereits gebaut → Start ist sofort da)
+- Gast-Passwörter: LUKS `disko`, Login `malbertzard`/`disko`
+- Optional Reset: `rm -rf .nixos-vm/test-momus-vm`
+
+1. Starten: `nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'`
+2. Rollback: `touch ~/persist-marker && sudo touch /root-marker && sync && sudo reboot`
+   → entsperren → `~/persist-marker` da, `/root-marker` **weg**.
+3. Hibernate: `touch ~/hiber-marker && sync && systemctl hibernate`
+   → neu starten/entsperren → `~/hiber-marker` da.
+4. Gast per `poweroff` beenden.
+
+**Fertig, wenn:** ☐ Beide Marker-Tests bestanden.
+**🛑 Stopp, wenn:** ein Test fehlschlägt — erst hier fixen, nicht auf der Hardware.
+
+---
+
+## Phase 5 — Live-ISO starten & Platte prüfen 💿
+
+**Was wird gemacht:** Vom Stick booten, Root-Shell öffnen, Netz aufbauen
+und die Zielplatte an der Seriennummer zweifelsfrei bestätigen.
+**Es wird noch nichts verändert.**
+
+**Benötigt wird:**
+- 🔌 Netzteil; nur Ventoy- + Kit-Stick angesteckt (alles andere ab, auch `Externe`)
+- 🌐 Netzwerk (LAN bevorzugt; WLAN-Zugangsdaten falls nötig)
+- Login `malbertzard`/`disko`, dann `sudo -i`
+
+1. Einschalten → Bootmenü (Framework: F12) → USB/UEFI-Eintrag.
+2. Terminal öffnen, Root werden: `sudo -i`
+3. Netz: `ip link && nmcli device status && ping -c1 cache.nixos.org`
+   (WLAN falls nötig: `nmcli dev wifi connect <SSID> password <pw>`)
+4. 🛑 Platte prüfen — Seriennummer muss `24160G800944` sein:
    ```bash
    lsblk -d -o NAME,MODEL,SIZE,SERIAL
    readlink -f /dev/disk/by-id/nvme-WD_BLACK_SN770_500GB_24160G800944
    ```
 
-**Fertig, wenn:** ☐ Root-Shell aktiv · ☐ Netz da · ☐ Seriennummer stimmt.
-**🛑 Stopp, wenn:** Seriennummer abweicht oder kein Netz — nichts formatieren.
+**Fertig, wenn:** ☐ Root-Shell · ☐ Netz da · ☐ Seriennummer stimmt.
+**🛑 Stopp, wenn:** Nummer falsch oder kein Netz.
 
 ---
 
-## Phase 5 — Dateien bereitstellen 💿
+## Phase 6 — Dateien bereitstellen 💿
 
-**Start:** Kit-Stick gemountet (meist automatisch). **Ziel:** Alle Eingaben an den absoluten Pfaden, die Installer/Build erwarten.
+**Was wird gemacht:** Repo, Geheimnisse und Treiber-Zip vom Kit-Stick
+werden ins Live-System an die Pfade kopiert, an denen Build und
+Aktivierung sie erwarten (Build läuft im Live-System, Aktivierung im Ziel).
+
+**Benötigt wird:**
+- 💿 Kit-Stick aus Phase 2, eingesteckt/gemountet unter `/run/media/malbertzard/<LABEL>`
 
 ```bash
 STICK=/run/media/malbertzard/<STICK-LABEL>
@@ -157,67 +205,75 @@ cp "$STICK/dotfiles-files/displaylink-630.zip" ~/code/proj/dotfiles-files/
 ls ~/code/proj/dotfiles-secrets   # malbertzard.hash root.hash borg-passphrase borg.key
 ```
 
-> Warum zweimal kopieren? Der Build läuft im **Live-System** (hierher gehört die Treiber-Zip), die Aktivierung im **Zielsystem** (Phase 7 kopiert daher erneut nach `/mnt/...`).
-
-**Fertig, wenn:** ☐ Repo, Hashes, Borg-Geheimnisse, DisplayLink-Zip wie oben gelistet/vorhanden.
+**Fertig, wenn:** ☐ Alle Dateien wie gelistet vorhanden · ☐ DisplayLink-Zip liegt im Live-Home.
 
 ---
 
-## Phase 6 — disko ausführen 💿 ⚠️ Grenze
+## Phase 7 — disko: Platte aufteilen 💿 ⚠️ Grenze
 
-> ⚠️ **Punkt ohne Rückkehr:** Ab hier wird die interne Platte formatiert. Weiter nur, wenn Phase 1 (Borg-Hash) und Phase 4 (Seriennummer) bestanden sind.
+> ⚠️ **Punkt ohne Rückkehr:** Die interne Platte wird formatiert. Weiter
+> nur mit bestandenem Phase 1 (Borg-Hash) und Phase 5 (Seriennummer).
 
-**Start:** Phase 5 fertig. **Ziel:** Neue Plattenaufteilung (GPT, Dual-LUKS, LVM+btrfs, Swap) unter `/mnt`.
+**Was wird gemacht:** disko löscht die SN770 und erzeugt GPT + ESP,
+zwei LUKS-Volumes (`cryptsystem` → LVM/btrfs mit `@root/@nix/@persist`
+und 16-GiB-Swap; `crypthome` → `@home`) und mountet alles nach `/mnt`.
 
-1. Neue LUKS-Passphrase festlegen (gilt für `cryptsystem` **und** `crypthome`):
-   ```bash
-   nix run github:nix-community/disko -- --mode install \
-     --flake ~/code/proj/dotfiles#private-daedalus-host
-   ```
-2. Ergebnis prüfen:
-   ```bash
-   lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS
-   findmnt /mnt /mnt/boot /mnt/home /mnt/persist /mnt/nix
-   ```
+**Benötigt wird:**
+- 💿 Bestätigte Zielplatte (Phase 5), stromversorgtes Gerät
+- 🔑 Neue LUKS-Passphrase — für **beide** Volumes gleich; merken/notieren!
 
-**Fertig, wenn:** ☐ Neue Filesysteme unter `/mnt` gemountet. (Fehler hier? disko einfach erneut laufen lassen — sonst ist noch nichts passiert.)
+```bash
+nix run github:nix-community/disko -- --mode install \
+  --flake ~/code/proj/dotfiles#private-daedalus-host
+lsblk -o NAME,SIZE,FSTYPE,MOUNTPOINTS
+findmnt /mnt /mnt/boot /mnt/home /mnt/persist /mnt/nix
+```
 
----
-
-## Phase 7 — Installieren 💿
-
-**Start:** Phase 6 fertig. **Ziel:** Vollständiges, bootfähiges NixOS auf der neuen Platte.
-
-1. Repo + Geheimnisse ins Ziel-Home kopieren (Aktivierung liest die Hashes über diese Pfade):
-   ```bash
-   install -d /mnt/home/malbertzard/code/proj
-   rsync -a --exclude .nixos-vm ~/code/proj/dotfiles/ /mnt/home/malbertzard/code/proj/dotfiles/
-   install -d -m 700 /mnt/home/malbertzard/code/proj/dotfiles-secrets
-   cp -a ~/code/proj/dotfiles-secrets/. /mnt/home/malbertzard/code/proj/dotfiles-secrets/
-   ```
-2. Installieren (keine Passwort-Abfragen; systemd-boot geht auf die ESP):
-   ```bash
-   nixos-install --root /mnt --flake /mnt/home/malbertzard/code/proj/dotfiles#private-daedalus-host
-   ```
-3. Vor dem Neustart prüfen: `ls /mnt/boot/loader/entries && ls /mnt/home/malbertzard/code/proj/dotfiles-secrets && sync`
-4. `reboot` — USB-Sticks entfernen.
-
-**Fertig, wenn:** ☐ Boot-Einträge vorhanden · ☐ Geheimnisse im Ziel · ☐ System startet neu.
+**Fertig, wenn:** ☐ Neue Filesysteme unter `/mnt` gemountet.
+(Fehler hier? disko einfach erneut laufen lassen — sonst ist nichts passiert.)
 
 ---
 
-## Phase 8 — Erststart & auswählen 🔧
+## Phase 8 — Installieren 💿
 
-**Start:** Neues System gebootet, `Externe` zur Hand.
-**Ziel:** Bootkette steht; danach das Archiv **durchsuchen** und nur gewählte Dateien ins schlanke neue Home holen — kein Voll-Restore.
+**Was wird gemacht:** Das komplette NixOS aus dem Repo wird auf die neue
+Platte geschrieben, systemd-boot auf die ESP installiert, Passwort-Hashes
+aus den bereitgestellten Dateien übernommen.
 
-1. Boot: Bei LUKS (Phase 6) entsperren → SDDM-Login mit dem **echten** Passwort (`malbertzard.hash`) → Konsole (Ctrl+Alt+F3) → `sudo -i`.
-2. `Externe` + Image mounten (sind deklariert, evtl. noch nicht gemountet):
-   ```bash
-   mount /run/media/malbertzard/Externe && mount /mnt/borg-store
-   findmnt /mnt/borg-store
-   ```
-3. Archiv schreibgeschützt einhängen und **erst schauen, dann kopieren**:
+**Benötigt wird:**
+- 💿 Gemountetes Ziel (`/mnt` aus Phase 7)
+- Die bereitgestellten Repo-/Secret-Kopien (Phase 6) — werden jetzt ins Ziel-Home kopiert
+
+```bash
+install -d /mnt/home/malbertzard/code/proj
+rsync -a --exclude .nixos-vm ~/code/proj/dotfiles/ /mnt/home/malbertzard/code/proj/dotfiles/
+install -d -m 700 /mnt/home/malbertzard/code/proj/dotfiles-secrets
+cp -a ~/code/proj/dotfiles-secrets/. /mnt/home/malbertzard/code/proj/dotfiles-secrets/
+nixos-install --root /mnt --flake /mnt/home/malbertzard/code/proj/dotfiles#private-daedalus-host
+ls /mnt/boot/loader/entries && ls /mnt/home/malbertzard/code/proj/dotfiles-secrets && sync
+reboot   # USB-Sticks entfernen
+```
+
+**Fertig, wenn:** ☐ Boot-Einträge da · ☐ Geheimnisse im Ziel · ☐ System startet neu.
+
+---
+
+## Phase 9 — Erststart & Borg einmalig nutzen 🔧
+
+**Was wird gemacht:** Das neue System bootet allein (Dual-LUKS → Login).
+Dann wird das einmalige Borg-Archiv **einmal** eingehängt, durchsucht und
+nur Gewähltes ins frische, schlanke Home kopiert. Es läuft danach
+**kein** Borg-Job und kein Timer — Borg ist mit dieser Phase erledigt.
+
+**Benötigt wird:**
+- 🔧 Neu installiertes System, Konsole als Root (Ctrl+Alt+F3, `sudo -i`)
+- 💾 `Externe` mit `borg-store.img` (wird per deklarierter Mounts bereitgestellt)
+- 🔑 `borg-passphrase` (liegt bereits im Ziel-Home aus Phase 8)
+- Optional: Rootfs-Snapshot von `Externe` (Phase 1) für einzelne Volumes
+
+1. Boot: beide LUKS mit der Phase-7-Passphrase entsperren, Login mit echtem Passwort, Root-Konsole.
+2. Mounts aktivieren: `mount /run/media/malbertzard/Externe && mount /mnt/borg-store`
+3. Archiv einhängen und sichten (erst schauen, dann kopieren):
    ```bash
    export BORG_PASSPHRASE="$(cat /home/malbertzard/code/proj/dotfiles-secrets/borg-passphrase)"
    export BORG_RELOCATED_REPO_ACCESS_IS_OK=yes
@@ -225,7 +281,7 @@ ls ~/code/proj/dotfiles-secrets   # malbertzard.hash root.hash borg-passphrase b
    borg mount /mnt/borg-store/repo::pre-migration-2026-12-11 /mnt/borg-archive
    du -sh /mnt/borg-archive/home/malbertzard/* /mnt/borg-archive/home/malbertzard/.[!.]* 2>/dev/null | sort -h
    ```
-4. Nur Gewähltes kopieren (als Root, Besitzer bleiben erhalten). Beispiele — je nach Bedarf:
+4. Nur Gewähltes kopieren (als Root, Besitzer bleiben erhalten), z. B.:
    ```bash
    SRC=/mnt/borg-archive/home/malbertzard; DST=/home/malbertzard
    rsync -a --progress "$SRC/.ssh" "$DST/"
@@ -233,56 +289,43 @@ ls ~/code/proj/dotfiles-secrets   # malbertzard.hash root.hash borg-passphrase b
    rsync -a --progress "$SRC/Dokumente/<datei-oder-ordner>" "$DST/Dokumente/"
    borg umount /mnt/borg-archive   # Archiv bleibt unverändert
    ```
-   Kandidaten: `~/.ssh`, einzelne Projekte, `Dokumente`/`Bilder`/`Downloads`-Auswahl, `Zotero`, Browser-/Mail-Profile. Rest bleibt im Archiv.
-5. Optional: alte `machine-id` übernehmen (sonst die frische behalten — beides ok):
-   ```bash
-   borg extract --stdout /mnt/borg-store/repo::pre-migration-2026-12-11 \
-     tmp/opencode/borgimg/etc-staging/machine-id > /persist/etc/machine-id
-   ```
-6. Optional, gleiche Auswahl-Regel für den Phase-1-Snapshot (vor dem Start der Dienste):
-   ```bash
-   EXT=/run/media/malbertzard/Externe/pre-migration-rootfs-2026-12
-   ls "$EXT/var-lib-docker/volumes" "$EXT/var-lib-libvirt/images" 2>/dev/null
-   systemctl stop docker libvirtd 2>/dev/null
-   cp -a "$EXT/var-lib-docker/volumes/<volume>" /persist/var/lib/docker/volumes/
-   ```
-7. Prüfen: `ssh-keygen -lf ~/.ssh/id_ed25519.pub` muss dem Phase-1-Wert entsprechen (nur falls `~/.ssh` kopiert wurde) · `du -sh ~` muss schlank aussehen.
-8. `reboot`, normal einloggen. Fingerprint nur neu einschreiben (`fprintd-enroll`), falls die persistierte Enrollment nicht greift.
+   Kandidaten: `~/.ssh`, einzelne Projekte, `Dokumente`/`Bilder`/`Downloads`-Auswahl, `Zotero`, Browser-/Mail-Profile. Optional analog: einzelne Docker-Volumes/Libvirt-Images aus dem Snapshot nach `/persist/...` (vor dem Start der Dienste). Optional `machine-id` aus dem Archiv übernehmen statt der frischen.
+5. Prüfen: `ssh-keygen -lf ~/.ssh/id_ed25519.pub` = Phase-2-Wert (falls `~/.ssh` dabei), `du -sh ~` schlank.
+6. `reboot`, normal einloggen. Fingerprint nur neu einschreiben (`fprintd-enroll`), falls nötig.
 
-**Fertig, wenn:** ☐ Gewählte Dateien im neuen Home · ☐ Archiv unverändert · ☐ Übriger Ballast liegt nur noch im Archiv.
+**Fertig, wenn:** ☐ Gewählte Dateien im neuen Home · ☐ Archiv unverändert · ☐ Ballast liegt nur noch im Archiv.
 
 ---
 
-## Phase 9 — Gerätetests 🔧
+## Phase 10 — Gerätetests & Abschluss 🔧
 
-**Start:** Phase 8 fertig eingeloggt. **Ziel:** Was die VM in Phase 2 bewiesen hat, auf der Hardware bestätigen.
+**Was wird gemacht:** Rollback, Hibernate und Hardware werden am echten
+Gerät geprüft. Danach wird die Migrations-Altlast entfernt: Kit-Stick
+wischen, und das Borg-Archiv nach Abschluss der Auswahl löschen
+(oder als kaltes Archiv behalten — Entscheidung liegt bei dir).
 
-1. Rollback: `sudo touch /root-marker && touch ~/home-marker && sudo reboot` → entsperren → `/root-marker` weg, `~/home-marker` da.
-2. Hibernate: `touch ~/hiber-marker && sync && systemctl hibernate` → einschalten → entsperren → Marker da, Sitzung fortgesetzt.
-3. Sichtprüfung: `docker ps`, Audio, WLAN-Reconnect, DisplayLink-Dock einmal ab-/anstecken.
+**Benötigt wird:**
+- 🔧 Eingeloggtes, neu installiertes System
+- Optional: zweites Medium für eine Repo-Zweitkopie, falls das Archiv bleiben soll
 
-**Fertig, wenn:** ☐ Rollback ok · ☐ Hibernate ok · ☐ Hardware unauffällig.
-
----
-
-## Phase 10 — Erstes Backup & Aufräumen 🔧
-
-**Start:** Phase 9 bestanden. **Ziel:** Das neue System sichert sich selbst; Migrations-Reste sind weg.
-
-1. Erster deklarativer Lauf + Kontrolle:
+1. Rollback: `sudo touch /root-marker && touch ~/home-marker && sudo reboot`
+   → entsperren → `/root-marker` weg, `~/home-marker` da.
+2. Hibernate: `touch ~/hiber-marker && sync && systemctl hibernate`
+   → einschalten/entsperren → Marker da, Sitzung fortgesetzt.
+3. Sichtprüfung: Dock (an-/abstecken), Audio, WLAN, `docker ps`.
+4. Abschluss-Checks: `nix flake check` grün, `systemctl --failed` leer.
+5. Aufräumen:
    ```bash
-   sudo systemctl start borgbackup-job-home
-   journalctl -u borgbackup-job-home -n 50 --no-pager
-   borg-job-home list   # pre-migration-2026-12-11 + neues (schlankes) Archiv
-   systemctl list-timers borgbackup-job-home.timer
+   rm -rf ~/code/proj/dotfiles/.nixos-vm        # VM-Reste, falls vorhanden
+   # Kit-Stick mit Klartext-Geheimnissen wischen (Phase 2)
+   # Borg-Archiv erst löschen, wenn Auswahl fertig (optional, ~37 GiB):
+   borg delete /mnt/borg-store/repo::pre-migration-2026-12-11 && borg compact /mnt/borg-store/repo
    ```
-   Zusätzlich eine Datei aus dem neuen Archiv testweise extrahieren und Hash vergleichen.
-2. Zweite Kopie des Repos auf ein anderes Medium: beide Mounts aushängen, `borg-store.img` kopieren.
-3. `pre-migration-2026-12-11` **behalten**, bis die Auswahl in Phase 8 abgeschlossen ist. Erst dann löschen (`borg-job-home delete ::pre-migration-2026-12-11` + `borg-job-home compact`, ~37 GiB frei). Prune fasst es nie an.
-4. Kit-Stick mit den Klartext-Geheimnissen wischen, VM-Reste löschen (`rm -rf ~/code/proj/dotfiles/.nixos-vm`).
-5. `nix flake check` + `systemctl --failed` (muss leer sein), Ventoy-ISO auffrischen (`./scripts/update-ventoy-iso.sh --dir …`).
+   Die Mounts/`borg`-Paket-Zeilen in `borg-backup.nix` kannst du danach
+   streichen (Import in `private-daedalus-host/configuration.nix` entfernen,
+   neu bauen) — für die Migration selbst nicht nötig.
 
-**Fertig, wenn:** ☐ Timer aktiv, neues Archiv verifiziert · ☐ Repo doppelt vorhanden · ☐ Stick gewischt · ☐ Checks grün. — Migration abgeschlossen.
+**Fertig, wenn:** ☐ Tests grün · ☐ Keine Timer-/Job-Altlasten · ☐ Sticks/Archiv nach Wunsch bereinigt. — Migration abgeschlossen.
 
 ---
 
@@ -290,10 +333,10 @@ ls ~/code/proj/dotfiles-secrets   # malbertzard.hash root.hash borg-passphrase b
 
 | Symptom | Phase | Lösung |
 |---|---|---|
-| Borg fragt nach Location/TAM | 8 | `BORG_RELOCATED_REPO_ACCESS_IS_OK=yes` gesetzt? Sonst einmal interaktiv bestätigen |
-| `/mnt/borg-store` leer | 8 | `Externe` nicht eingesteckt (`nofail`) → einstecken, `mount /mnt/borg-store` |
-| disko: „device busy“ | 6 | NVMe noch gemountet (`mount \| grep nvme0n1`) → aushängen oder ISO neu starten |
-| Boot landet im Firmware-Setup | 7 | Boot-Einträge fehlen → `nixos-install` wiederholen, ESP unter `/mnt/boot` prüfen |
-| DisplayLink-Build schlägt fehl | 5/7 | Zip fehlt im **Live-System** unter `/home/malbertzard/code/proj/dotfiles-files/` |
-| Login-Passwort abgelehnt | 8 | LUKS-Passwort (Phase 6) ≠ Login-Passwort (`malbertzard.hash`) |
-| Fingerprint/Bluetooth weg | 8 | Liegt in `/persist/var/lib/{fprint,bluetooth}` → Snapshot prüfen, sonst neu einrichten |
+| Borg fragt nach Location/TAM | 9 | `BORG_RELOCATED_REPO_ACCESS_IS_OK=yes` setzen oder einmal interaktiv bestätigen |
+| `/mnt/borg-store` leer | 9 | `Externe` nicht eingesteckt (`nofail`) → einstecken, `mount /mnt/borg-store` |
+| disko: „device busy“ | 7 | NVMe noch gemountet (`mount \| grep nvme0n1`) → aushängen oder ISO neu starten |
+| Boot landet in Firmware | 8 | Boot-Einträge fehlen → `nixos-install` wiederholen, ESP unter `/mnt/boot` prüfen |
+| DisplayLink-Build schlägt fehl | 6/8 | Zip fehlt im **Live-System** unter `/home/malbertzard/code/proj/dotfiles-files/` |
+| Login-Passwort abgelehnt | 9 | LUKS-Passwort (Phase 7) ≠ Login-Passwort (`malbertzard.hash`) |
+| Fingerprint/Bluetooth weg | 9 | Liegt in `/persist/var/lib/{fprint,bluetooth}` → Snapshot prüfen, sonst neu einrichten |
