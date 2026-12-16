@@ -26,6 +26,9 @@ nix flake update                 # all inputs
 nix flake update personal
 nix flake update devices
 
+# Fresh install from a live ISO (disko + impermanence + agenix host key):
+sudo scripts/install-fresh.sh   # verifies disk serial, wipes it, installs
+
 # QEMU guest (disko + dual LUKS + LVM swap + impermanence).
 # First run builds a qcow (slow); unlock passphrase for both LUKS: disko
 # Disk state persists in ./.nixos-vm/<hostname>/ (override with NIXOS_VM_STATE=...)

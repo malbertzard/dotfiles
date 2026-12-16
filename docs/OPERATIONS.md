@@ -314,37 +314,26 @@ not exist yet. Install from the live ISO instead:
 ```bash
 # Before wiping anything: confirm the pre-migration borg archive (below),
 # and bring this repo plus a small bundle on separate media: the private
-# SSH host key (agenix master key) and dotfiles-files/displaylink-630.zip.
+# SSH host key (agenix master key) and displaylink-630.zip.
 ./scripts/update-ventoy-iso.sh --dir /run/media/malbertzard/Ventoy
 
-# Boot the ISO, open a terminal, then:
-sudo -i
-ls -l /dev/disk/by-id/nvme-WD_BLACK_SN770_500GB_24160G800944  # the disk disko wipes
-mkdir -p ~/code/proj
-cp -a <repo-copy> ~/code/proj/dotfiles            # path is fixed, see Passwords
-install -d ~/code/proj/dotfiles-files
-cp <bundle>/dotfiles-files/displaylink-630.zip ~/code/proj/dotfiles-files/
-
-nix run github:nix-community/disko -- --mode install \
-  --flake ~/code/proj/dotfiles#private-daedalus-host
-# Enter the LUKS passphrase when prompted (same for cryptsystem and crypthome);
-# disko formats and mounts the target at /mnt.
-mkdir -p /mnt/home/malbertzard/code/proj
-cp -a ~/code/proj/dotfiles /mnt/home/malbertzard/code/proj/dotfiles
-install -d -m 700 /mnt/persist/etc/ssh /mnt/etc/ssh
-install -m 600 <bundle>/ssh_host_ed25519_key /mnt/persist/etc/ssh/ssh_host_ed25519_key
-install -m 600 <bundle>/ssh_host_ed25519_key /mnt/etc/ssh/ssh_host_ed25519_key
-install -d /mnt/home/malbertzard/code/proj/dotfiles-files
-cp <bundle>/dotfiles-files/displaylink-630.zip /mnt/home/malbertzard/code/proj/dotfiles-files/
-
-nixos-install --root /mnt \
-  --flake /mnt/home/malbertzard/code/proj/dotfiles#private-daedalus-host
+# Boot the ISO (any NixOS ISO works — ours also ships the script as
+# `install-fresh`), get a root shell, clone/copy the repo, then one command:
+sudo ~/code/proj/dotfiles/scripts/install-fresh.sh
+# The script verifies the disk serial, runs disko (--mode install, prompts
+# for the LUKS passphrase), places host key + DisplayLink zip + repo into
+# the target, runs nixos-install and checks the boot entries.
 reboot   # remove the USB first; unlock cryptsystem + crypthome at boot
 ```
 
+Alternative runner: `nixos-anywhere --flake .#private-daedalus-host
+--extra-files <bundle> <user@target>` (needs SSH on the live system and
+the DisplayLink zip staged on the runner itself). The script above is
+the local default — no SSH needed.
+
 After first boot (ideally from a console, before logging in), browse the
 pre-migration borg archive and copy over only the files you want to keep
-(see below and MIGRATION.md Phase 9 — not a wholesale restore). There is no
+(see below and MIGRATION.md Phase 8 — not a wholesale restore). There is no
 recurring borg job to start afterwards. Test a cold reboot (root marker
 gone, `/persist` + `/home` markers survive) and hibernate once.
 

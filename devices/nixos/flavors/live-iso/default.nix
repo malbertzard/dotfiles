@@ -1,5 +1,5 @@
 # Shared boot overrides for both Framework live ISOs. Hosts add their desktop flavor.
-{ host, lib, modulesPath, ... }:
+{ host, lib, modulesPath, pkgs, ... }:
 {
   imports = [
     (modulesPath + "/installer/cd-dvd/installation-cd-graphical-base.nix")
@@ -26,4 +26,11 @@
   services.displayManager.autoLogin.enable = false;
 
   isoImage.edition = "framework";
+
+  # One-command fresh install (same script as in the repo's scripts/).
+  environment.systemPackages = [
+    pkgs.rsync
+    (pkgs.writeShellScriptBin "install-fresh"
+      (builtins.readFile ../../../../scripts/install-fresh.sh))
+  ];
 }
