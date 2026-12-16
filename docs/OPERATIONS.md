@@ -58,9 +58,10 @@ are exported as `legacyPackages.x86_64-linux.homeManagerModules.<name>`:
 `personal/hosts.nix`. On NixOS, add the matching OS user in
 `devices/hosts.nix` with its own hash; do not reuse a password.
 
-Password hash files are read directly from
-`/home/malbertzard/code/proj/dotfiles-secrets/` at system activation. They are
-not flake inputs, so Nix does not copy their contents into the store.
+Real password hashes are agenix secrets in `devices/secrets/*.age`,
+encrypted to the host SSH public key (`devices/ssh/ssh_host_ed25519_key.pub`)
+and decrypted at activation with `/etc/ssh/ssh_host_ed25519_key` (persisted
+via impermanence). See "Passwords" below.
 
 ## Importing this into another flake
 
@@ -79,35 +80,38 @@ the current system; override `dotfiles.user`, `dotfiles.arch`,
 
 ## Passwords
 
-Real password hashes live in owner-only files outside this repo and the Nix
-store. The location is fixed in `devices/hosts.nix`, so the repo must stay at
-`~/code/proj/dotfiles`. The files are only needed when activating the real
-NixOS host; flake evaluation does not read their contents.
+Real password hashes are agenix secrets (`devices/secrets/password-*.age`,
+plus `borg-passphrase.age` and `ssh-id-ed25519.age`), encrypted to the host
+SSH public key in `devices/ssh/` and decrypted at activation with the
+private host key at `/etc/ssh/ssh_host_ed25519_key` (persisted via
+impermanence, so it survives rollback). Only the real host imports
+`secrets.nix`; guests/ISOs keep the throwaway inline `vmHash`.
 
-On a fresh machine, create one hash file per account and a root hash file. If you
-are migrating from `secrets.nix`, copy its existing hash strings into these
-files; do not generate new hashes unless you intend to change passwords. Keep
-the directory private; activation reads these files directly:
+Changing a password — generate a fresh hash and re-encrypt it (the
+recipients are the committed host pubkey converted with `ssh-to-age`;
+`nix run github:ryantm/agenix -- -e <file>` also works interactively):
 
 ```bash
-install -d -m 700 ../dotfiles-secrets
-mkpasswd -m sha-512 > ../dotfiles-secrets/malbertzard.hash
-mkpasswd -m sha-512 > ../dotfiles-secrets/root.hash
-chmod 600 ../dotfiles-secrets/*.hash
+mkpasswd -m sha-512 | age -R <(ssh-to-age -i devices/ssh/ssh_host_ed25519_key.pub) \
+  -o devices/secrets/password-malbertzard.age
+git add devices/secrets/password-malbertzard.age
+sudo nixos-rebuild switch --flake .#private-daedalus-host
 ```
 
-| Account | File in `../dotfiles-secrets/` | Then run |
-|---------|--------------------------------|----------|
-| `malbertzard` (real host) | `malbertzard.hash` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
-| `root` (Framework laptop) | `root.hash` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
+| Account | Secret in `devices/secrets/` | Then run |
+|---------|-------------------------------|----------|
+| `malbertzard` (real host) | `password-malbertzard.age` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
+| `root` (Framework laptop) | `password-root.age` | `sudo nixos-rebuild switch --flake .#private-daedalus-host` |
 | `root` + user (QEMU guests / ISOs) | hardcoded throwaway `vmHash` in `devices/hosts.nix` | next VM/ISO boot; passphrase is `disko` |
 
 Important: `users.mutableUsers = false` (`devices/nixos/features/system/users.nix`).
-A local `passwd` change is overwritten on the next rebuild. Replace the relevant
-hash file before rebuilding. Do not put these files in a flake input or the Nix
-store.
+A local `passwd` change is overwritten on the next rebuild and does not
+update the secret. Re-encrypt instead. Do not reuse these passwords elsewhere.
 
-Never copy that secrets directory into the repo. Do not reuse these passwords elsewhere.
+The private host key is the master key for all secrets: keep one offline
+backup (in addition to the installed `/persist/etc/ssh/` copy). Losing it
+means resetting passwords from a live ISO (`nixos-enter`, `passwd`) and
+re-encrypting fresh secrets to a new host key.
 
 ## Rebuild and update
 
@@ -309,8 +313,8 @@ not exist yet. Install from the live ISO instead:
 
 ```bash
 # Before wiping anything: confirm the pre-migration borg archive (below),
-# and bring copies of this repo and ../dotfiles-secrets (*.hash,
-# borg-passphrase, borg.key) on separate media.
+# and bring this repo plus a small bundle on separate media: the private
+# SSH host key (agenix master key) and dotfiles-files/displaylink-630.zip.
 ./scripts/update-ventoy-iso.sh --dir /run/media/malbertzard/Ventoy
 
 # Boot the ISO, open a terminal, then:
@@ -318,7 +322,8 @@ sudo -i
 ls -l /dev/disk/by-id/nvme-WD_BLACK_SN770_500GB_24160G800944  # the disk disko wipes
 mkdir -p ~/code/proj
 cp -a <repo-copy> ~/code/proj/dotfiles            # path is fixed, see Passwords
-cp -a <secrets-copy> ~/code/proj/dotfiles-secrets # inside the live home for now
+install -d ~/code/proj/dotfiles-files
+cp <bundle>/dotfiles-files/displaylink-630.zip ~/code/proj/dotfiles-files/
 
 nix run github:nix-community/disko -- --mode install \
   --flake ~/code/proj/dotfiles#private-daedalus-host
@@ -326,9 +331,11 @@ nix run github:nix-community/disko -- --mode install \
 # disko formats and mounts the target at /mnt.
 mkdir -p /mnt/home/malbertzard/code/proj
 cp -a ~/code/proj/dotfiles /mnt/home/malbertzard/code/proj/dotfiles
-install -d -m 700 /mnt/home/malbertzard/code/proj/dotfiles-secrets
-cp ~/code/proj/dotfiles-secrets/*.hash ~/code/proj/dotfiles-secrets/borg-passphrase \
-   ~/code/proj/dotfiles-secrets/borg.key /mnt/home/malbertzard/code/proj/dotfiles-secrets/
+install -d -m 700 /mnt/persist/etc/ssh /mnt/etc/ssh
+install -m 600 <bundle>/ssh_host_ed25519_key /mnt/persist/etc/ssh/ssh_host_ed25519_key
+install -m 600 <bundle>/ssh_host_ed25519_key /mnt/etc/ssh/ssh_host_ed25519_key
+install -d /mnt/home/malbertzard/code/proj/dotfiles-files
+cp <bundle>/dotfiles-files/displaylink-630.zip /mnt/home/malbertzard/code/proj/dotfiles-files/
 
 nixos-install --root /mnt \
   --flake /mnt/home/malbertzard/code/proj/dotfiles#private-daedalus-host
@@ -337,8 +344,8 @@ reboot   # remove the USB first; unlock cryptsystem + crypthome at boot
 
 After first boot (ideally from a console, before logging in), browse the
 pre-migration borg archive and copy over only the files you want to keep
-(see below and MIGRATION.md Phase 8 — not a wholesale restore), then run the
-there is no recurring borg job to start afterwards. Test a cold reboot (root marker
+(see below and MIGRATION.md Phase 9 — not a wholesale restore). There is no
+recurring borg job to start afterwards. Test a cold reboot (root marker
 gone, `/persist` + `/home` markers survive) and hibernate once.
 
 ## Borg backup
@@ -355,9 +362,10 @@ at `/run/media/malbertzard/Externe` by UUID, the image loop-mounted at
 directly). Both mounts are `nofail` — with the drive unplugged, nothing
 happens until you plug it in and mount manually.
 
-- `dotfiles-secrets/borg.key` is the exported repokey backup — only needed
-  if the repo `config` is lost (`BORG_KEY_FILE=...`); the passphrase alone
-  unlocks the existing repo. Keep copies of both files off-laptop.
+- The exported borg repokey backup (`borg.key`, kept outside the repo
+  alongside the host key) is only needed if the repo `config` is lost
+  (`BORG_KEY_FILE=...`); the passphrase alone unlocks the existing repo.
+  Keep copies of both files off-laptop.
 - Pre-migration state (verified 2026-12-12): repo created ad-hoc
   2026-12-11, single archive `pre-migration-2026-12-11`
   (`/home/malbertzard`, 83.79 GB, excludes `.cache`, `.nix-profile`, Trash,
@@ -374,7 +382,7 @@ root so owners are preserved:
 # On a system where Externe is not yet mounted (e.g. live ISO):
 losetup -f --show /run/media/malbertzard/Externe/borg-store.img # note /dev/loopN
 mount /dev/loopN /mnt/borg-store
-export BORG_PASSPHRASE="$(cat ~/code/proj/dotfiles-secrets/borg-passphrase)"
+export BORG_PASSPHRASE="$(cat /run/agenix/borg-passphrase)"   # on the new system (old system: ~/code/proj/dotfiles-secrets/borg-passphrase)
 export BORG_RELOCATED_REPO_ACCESS_IS_OK=yes
 borg mount /mnt/borg-store/repo::pre-migration-2026-12-11 /mnt/borg-archive
 ls /mnt/borg-archive/home/malbertzard          # browse, then copy only what matters:
@@ -384,7 +392,7 @@ borg umount /mnt/borg-archive
 # cd / && borg extract --strip-components 0 /mnt/borg-store/repo::pre-migration-2026-12-11 \
 #   home/malbertzard/.ssh
 # Machine-id staged in the archive, for /persist/etc/machine-id after install:
-sudo BORG_PASSPHRASE="$(cat ~/code/proj/dotfiles-secrets/borg-passphrase)" \
+sudo BORG_PASSPHRASE="$(cat /run/agenix/borg-passphrase)" \
   borg extract --stdout /mnt/borg-store/repo::pre-migration-2026-12-11 \
   tmp/opencode/borgimg/etc-staging/machine-id | sudo tee /persist/etc/machine-id
 ```

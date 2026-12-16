@@ -27,7 +27,7 @@ Prefer the **root** flake for builds and updates. Follow `AGENTS.md` and `~/.age
 - Personal config is profiles only (`personal/home/profiles/<who>-<greek>.nix`); no per-host user files.
 - Do **not** dump unrelated options into a host `configuration.nix`.
 - Do **not** put Framework-only hardware (DisplayLink, fprintd, dock quirks) into shared desktop flavors or the QEMU `test-momus-vm` guest.
-- Keep real password hashes out of git and Nix store: they live in `../dotfiles-secrets/<user>.hash` + `root.hash`, read by NixOS `hashedPasswordFile` / `rootHashedPasswordFile`. VM-only throwaway hashes stay in VM entries.
+- Keep real password hashes as agenix secrets in `devices/secrets/*.age`, encrypted to the host SSH pubkey (`devices/ssh/`); the private host key never enters the repo. VM-only throwaway hashes stay in VM entries.
 
 ## When invoked
 
@@ -79,5 +79,5 @@ For each cleanup pass, report:
 
 - No drive-by refactors outside the agreed cleanup scope.
 - No force-push, no git config edits, no commits unless the user asks.
-- Do not put secrets, plaintext passwords or real password hashes in the repo; use `../dotfiles-secrets/<user>.hash` + `root.hash`.
+- Do not put plaintext secrets or passwords in the repo; use agenix secrets in `devices/secrets/*.age` (encrypted to the host pubkey).
 - Match existing Nix style in-tree (formatting, `lib.mk*` usage, import style).

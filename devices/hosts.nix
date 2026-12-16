@@ -11,7 +11,8 @@ let
     in
     {
       inherit name;
-      hashedPasswordFile = "/home/malbertzard/code/proj/dotfiles-secrets/${name}.hash";
+      # Password hash lives in devices/secrets/password-<name>.age (agenix).
+      useAgeSecrets = true;
       uid = 1000;
       inherit extraGroups;
     };
@@ -29,7 +30,7 @@ in
 {
   # KDE session on the real Framework laptop.
   private-daedalus-host = personalHosts.private-daedalus-host // {
-    rootHashedPasswordFile = "/home/malbertzard/code/proj/dotfiles-secrets/root.hash";
+    rootUseAgeSecrets = true;
     hardware = "framework-13-7040-amd";
     users = [
       (realUser "private-daedalus-host" [

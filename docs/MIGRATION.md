@@ -33,7 +33,7 @@ dass die Phase funktioniert hat. **🛑 Stopp** heißt: erst Fehler klären.
 - [x] Borg-Archiv einmalig geöffnet und verifiziert (Phase 1)
 - [x] Live-ISO auf Ventoy-Stick kopiert (Phase 3)
 - [ ] Falls Docker/VMs wichtig: Rootfs-Snapshot per `sudo rsync` (Phase 1)
-- [ ] USB-Kit kopieren: Repo, `dotfiles-secrets`, DisplayLink-Zip, `ssh-fingerprint.txt` (Phase 2)
+- [ ] USB-Kit kopieren: Repo, privater SSH-Host-Key, DisplayLink-Zip, `ssh-fingerprint.txt` (Phase 2)
 - [ ] Netzteil einstecken
 
 ### 🧪 VM testen
@@ -103,23 +103,27 @@ System ändert sich nichts.
 
 ## Phase 2 — USB-Kit vorbereiten 💻
 
-**Was wird gemacht:** Alle Dateien, die der Installer später braucht
-(Repo, Passwort-Hashes, Borg-Passphrase/-Key, DisplayLink-Treiber,
-SSH-Fingerprint), werden auf einen separaten Stick kopiert.
+**Was wird gemacht:** Alle Dateien, die der Installer später braucht,
+werden auf einen separaten Stick kopiert: Repo, privater SSH-Host-Key
+(der Agenix-Masterschlüssel, ohne ihn entschlüsselt das neue System
+nichts), DisplayLink-Treiber und der SSH-Fingerprint zum späteren
+Vergleich. Passwort-Hashes/Borg-Passphrase/SSH-User-Key liegen dagegen
+verschlüsselt im Repo (`devices/secrets/*.age`) und müssen nicht kopiert werden.
 
 **Benötigt wird:**
 - 💻 Zweiter USB-Stick (oder Ventoy-Datenpartition), leer genug fürs Repo + 19-MiB-Zip
-- `~/code/proj/dotfiles`, `~/code/proj/dotfiles-secrets`, `~/code/proj/dotfiles-files`
+- `~/code/proj/dotfiles`, `~/code/proj/dotfiles-files`, `/etc/ssh/ssh_host_ed25519_key` (per `sudo` lesbar)
 
 ```bash
 STICK=/run/media/malbertzard/<STICK-LABEL>
 ssh-keygen -lf ~/.ssh/id_ed25519.pub | tee ~/ssh-fingerprint.txt
 rsync -a --exclude .nixos-vm ~/code/proj/dotfiles/ "$STICK/dotfiles/"
-cp -a ~/code/proj/dotfiles-secrets ~/code/proj/dotfiles-files ~/ssh-fingerprint.txt "$STICK/"
-ls "$STICK/dotfiles-secrets"   # *.hash, borg-passphrase, borg.key
+sudo cp /etc/ssh/ssh_host_ed25519_key "$STICK/ssh_host_ed25519_key" && sudo chmod 600 "$STICK/ssh_host_ed25519_key"
+cp -a ~/code/proj/dotfiles-files ~/ssh-fingerprint.txt "$STICK/"
+ls "$STICK"   # dotfiles/ ssh_host_ed25519_key dotfiles-files/ ssh-fingerprint.txt
 ```
 
-**Fertig, wenn:** ☐ Alle vier Einträge liegen auf dem Stick.
+**Fertig, wenn:** ☐ Alle Einträge liegen auf dem Stick · ☐ Host-Key nur als Datei `ssh_host_ed25519_key` vorhanden (kein zweites loses Geheimnis).
 
 ---
 
@@ -187,9 +191,10 @@ und die Zielplatte an der Seriennummer zweifelsfrei bestätigen.
 
 ## Phase 6 — Dateien bereitstellen 💿
 
-**Was wird gemacht:** Repo, Geheimnisse und Treiber-Zip vom Kit-Stick
-werden ins Live-System an die Pfade kopiert, an denen Build und
-Aktivierung sie erwarten (Build läuft im Live-System, Aktivierung im Ziel).
+**Was wird gemacht:** Repo und Treiber-Zip vom Kit-Stick werden ins
+Live-System kopiert (Build läuft im Live-System; die Agenix-Geheimnisse
+kommen aus dem Repo selbst und brauchen kein Staging — nur der
+Host-Key wird in Phase 8 ins Ziel gelegt).
 
 **Benötigt wird:**
 - 💿 Kit-Stick aus Phase 2, eingesteckt/gemountet unter `/run/media/malbertzard/<LABEL>`
@@ -198,14 +203,12 @@ Aktivierung sie erwarten (Build läuft im Live-System, Aktivierung im Ziel).
 STICK=/run/media/malbertzard/<STICK-LABEL>
 install -d ~/code/proj
 cp -a "$STICK/dotfiles" ~/code/proj/dotfiles
-install -d -m 700 ~/code/proj/dotfiles-secrets
-cp -a "$STICK/dotfiles-secrets/." ~/code/proj/dotfiles-secrets/ && chmod 600 ~/code/proj/dotfiles-secrets/*
 install -d ~/code/proj/dotfiles-files
 cp "$STICK/dotfiles-files/displaylink-630.zip" ~/code/proj/dotfiles-files/
-ls ~/code/proj/dotfiles-secrets   # malbertzard.hash root.hash borg-passphrase borg.key
+ls ~/code/proj/dotfiles-files   # displaylink-630.zip
 ```
 
-**Fertig, wenn:** ☐ Alle Dateien wie gelistet vorhanden · ☐ DisplayLink-Zip liegt im Live-Home.
+**Fertig, wenn:** ☐ Repo liegt unter `~/code/proj/dotfiles` · ☐ DisplayLink-Zip im Live-Home vorhanden.
 
 ---
 
@@ -237,24 +240,30 @@ findmnt /mnt /mnt/boot /mnt/home /mnt/persist /mnt/nix
 ## Phase 8 — Installieren 💿
 
 **Was wird gemacht:** Das komplette NixOS aus dem Repo wird auf die neue
-Platte geschrieben, systemd-boot auf die ESP installiert, Passwort-Hashes
-aus den bereitgestellten Dateien übernommen.
+Platte geschrieben, systemd-boot auf die ESP installiert. Der
+SSH-Host-Key wird vor der Installation ins Ziel gelegt (persistiert +
+`etc/ssh`-Unterlage), damit Agenix bei der ersten Aktivierung
+Passwort-Hashes, SSH-User-Key und Borg-Passphrase entschlüsseln kann.
 
 **Benötigt wird:**
 - 💿 Gemountetes Ziel (`/mnt` aus Phase 7)
-- Die bereitgestellten Repo-/Secret-Kopien (Phase 6) — werden jetzt ins Ziel-Home kopiert
+- 🔑 `ssh_host_ed25519_key` vom Kit-Stick (Phase 2) — der Masterschlüssel
 
 ```bash
+BUNDLE=/run/media/malbertzard/<STICK-LABEL>
 install -d /mnt/home/malbertzard/code/proj
 rsync -a --exclude .nixos-vm ~/code/proj/dotfiles/ /mnt/home/malbertzard/code/proj/dotfiles/
-install -d -m 700 /mnt/home/malbertzard/code/proj/dotfiles-secrets
-cp -a ~/code/proj/dotfiles-secrets/. /mnt/home/malbertzard/code/proj/dotfiles-secrets/
+install -d -m 700 /mnt/persist/etc/ssh /mnt/etc/ssh
+install -m 600 "$BUNDLE/ssh_host_ed25519_key" /mnt/persist/etc/ssh/ssh_host_ed25519_key
+install -m 600 "$BUNDLE/ssh_host_ed25519_key" /mnt/etc/ssh/ssh_host_ed25519_key
+install -d /mnt/home/malbertzard/code/proj/dotfiles-files
+cp "$BUNDLE/dotfiles-files/displaylink-630.zip" /mnt/home/malbertzard/code/proj/dotfiles-files/
 nixos-install --root /mnt --flake /mnt/home/malbertzard/code/proj/dotfiles#private-daedalus-host
-ls /mnt/boot/loader/entries && ls /mnt/home/malbertzard/code/proj/dotfiles-secrets && sync
+ls /mnt/boot/loader/entries && ls /mnt/persist/etc/ssh && sync
 reboot   # USB-Sticks entfernen
 ```
 
-**Fertig, wenn:** ☐ Boot-Einträge da · ☐ Geheimnisse im Ziel · ☐ System startet neu.
+**Fertig, wenn:** ☐ Boot-Einträge da · ☐ Host-Key in beiden `etc/ssh`-Orten des Ziels · ☐ System startet neu.
 
 ---
 
@@ -268,14 +277,14 @@ nur Gewähltes ins frische, schlanke Home kopiert. Es läuft danach
 **Benötigt wird:**
 - 🔧 Neu installiertes System, Konsole als Root (Ctrl+Alt+F3, `sudo -i`)
 - 💾 `Externe` mit `borg-store.img` (wird per deklarierter Mounts bereitgestellt)
-- 🔑 `borg-passphrase` (liegt bereits im Ziel-Home aus Phase 8)
+- 🔑 Borg-Passphrase als Agenix-Secret unter `/run/agenix/borg-passphrase` (nach dem ersten Boot vorhanden)
 - Optional: Rootfs-Snapshot von `Externe` (Phase 1) für einzelne Volumes
 
 1. Boot: beide LUKS mit der Phase-7-Passphrase entsperren, Login mit echtem Passwort, Root-Konsole.
 2. Mounts aktivieren: `mount /run/media/malbertzard/Externe && mount /mnt/borg-store`
 3. Archiv einhängen und sichten (erst schauen, dann kopieren):
    ```bash
-   export BORG_PASSPHRASE="$(cat /home/malbertzard/code/proj/dotfiles-secrets/borg-passphrase)"
+   export BORG_PASSPHRASE="$(cat /run/agenix/borg-passphrase)"
    export BORG_RELOCATED_REPO_ACCESS_IS_OK=yes
    install -d /mnt/borg-archive
    borg mount /mnt/borg-store/repo::pre-migration-2026-12-11 /mnt/borg-archive
@@ -289,8 +298,11 @@ nur Gewähltes ins frische, schlanke Home kopiert. Es läuft danach
    rsync -a --progress "$SRC/Dokumente/<datei-oder-ordner>" "$DST/Dokumente/"
    borg umount /mnt/borg-archive   # Archiv bleibt unverändert
    ```
-   Kandidaten: `~/.ssh`, einzelne Projekte, `Dokumente`/`Bilder`/`Downloads`-Auswahl, `Zotero`, Browser-/Mail-Profile. Optional analog: einzelne Docker-Volumes/Libvirt-Images aus dem Snapshot nach `/persist/...` (vor dem Start der Dienste). Optional `machine-id` aus dem Archiv übernehmen statt der frischen.
-5. Prüfen: `ssh-keygen -lf ~/.ssh/id_ed25519.pub` = Phase-2-Wert (falls `~/.ssh` dabei), `du -sh ~` schlank.
+   Kandidaten: einzelne Projekte, `Dokumente`/`Bilder`/`Downloads`-Auswahl, `Zotero`, Browser-/Mail-Profile (`~/.ssh` kommt schon aus Agenix). Optional analog: einzelne Docker-Volumes/Libvirt-Images aus dem Snapshot nach `/persist/...` (vor dem Start der Dienste). Optional `machine-id` aus dem Archiv übernehmen statt der frischen.
+5. Prüfen: SSH-Fingerprint aus dem Agenix-Key ableiten und mit Phase 2 vergleichen, `du -sh ~` schlank:
+   ```bash
+   ssh-keygen -y -f ~/.ssh/id_ed25519 | ssh-keygen -lf -
+   ```
 6. `reboot`, normal einloggen. Fingerprint nur neu einschreiben (`fprintd-enroll`), falls nötig.
 
 **Fertig, wenn:** ☐ Gewählte Dateien im neuen Home · ☐ Archiv unverändert · ☐ Ballast liegt nur noch im Archiv.
@@ -338,5 +350,5 @@ wischen, und das Borg-Archiv nach Abschluss der Auswahl löschen
 | disko: „device busy“ | 7 | NVMe noch gemountet (`mount \| grep nvme0n1`) → aushängen oder ISO neu starten |
 | Boot landet in Firmware | 8 | Boot-Einträge fehlen → `nixos-install` wiederholen, ESP unter `/mnt/boot` prüfen |
 | DisplayLink-Build schlägt fehl | 6/8 | Zip fehlt im **Live-System** unter `/home/malbertzard/code/proj/dotfiles-files/` |
-| Login-Passwort abgelehnt | 9 | LUKS-Passwort (Phase 7) ≠ Login-Passwort (`malbertzard.hash`) |
+| Login-Passwort abgelehnt | 9 | LUKS-Passwort (Phase 7) ≠ Login-Passwort (Agenix-Secret `password-malbertzard`); Host-Key im Ziel vorhanden? (Phase 8) |
 | Fingerprint/Bluetooth weg | 9 | Liegt in `/persist/var/lib/{fprint,bluetooth}` → Snapshot prüfen, sonst neu einrichten |

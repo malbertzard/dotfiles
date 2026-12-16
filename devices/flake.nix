@@ -26,6 +26,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+    agenix = {
+      url = "github:ryantm/agenix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     personal = {
       url = "path:../personal";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -43,6 +47,7 @@
       stylix,
       disko,
       impermanence,
+      agenix,
       personal,
       ...
     }:
@@ -65,6 +70,7 @@
             (host.configuration or ./hosts/${host.hostname}/configuration.nix)
             disko.nixosModules.disko
             impermanence.nixosModules.impermanence
+            agenix.nixosModules.default
             { nixpkgs.overlays = [ personal.overlays.default ]; }
             stylix.nixosModules.stylix
             home-manager.nixosModules.home-manager

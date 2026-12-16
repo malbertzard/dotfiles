@@ -57,15 +57,13 @@ Host / flavor / feature:
 sudo nixos-rebuild switch --flake .#private-daedalus-host
 ```
 
-Normal-user and root password hashes are read at activation from owner-only files outside the Nix store: `../dotfiles-secrets/<user>.hash` and `../dotfiles-secrets/root.hash`. Normal users use `hashedPasswordFile`; root uses `rootHashedPasswordFile`. Each NixOS host in [`devices/hosts.nix`](devices/hosts.nix) sets account paths, `extraGroups`, and `uid`. The throwaway VM hash stays in `devices/hosts.nix`.
+Normal-user and root password hashes are agenix secrets in `devices/secrets/` (`password-<user>.age`, `password-root.age`), encrypted to the host SSH public key in `devices/ssh/` and decrypted at activation with `/etc/ssh/ssh_host_ed25519_key` (persisted via impermanence). The private host key never enters the repo. Each NixOS host in [`devices/hosts.nix`](devices/hosts.nix) sets accounts, `extraGroups`, and `uid`. The throwaway VM hash stays in `devices/hosts.nix`.
 
-When migrating from the old `secrets.nix`, copy its existing hash strings into these files; do not generate new hashes unless changing passwords.
+To change a password, generate a fresh hash and re-encrypt it:
 
 ```bash
-install -d -m 700 ../dotfiles-secrets
-mkpasswd -m sha-512 > ../dotfiles-secrets/malbertzard.hash
-mkpasswd -m sha-512 > ../dotfiles-secrets/root.hash
-chmod 600 ../dotfiles-secrets/*.hash
+mkpasswd -m sha-512 | age -R <(ssh-to-age -i devices/ssh/ssh_host_ed25519_key.pub) \
+  -o devices/secrets/password-malbertzard.age
 ```
 
 ### VMs

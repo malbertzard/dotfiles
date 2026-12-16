@@ -40,7 +40,7 @@ nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
 ```
 
 
-Password hashes: `mkpasswd -m sha-512` → owner-only files in `../dotfiles-secrets/` (`<user>.hash` and `root.hash`), read at activation and kept out of the Nix store. VM-only hash stays in `devices/hosts.nix`.
+Passwords: agenix secrets in `devices/secrets/*.age`, encrypted to the SSH host pubkey (`devices/ssh/`), decrypted at activation with `/etc/ssh/ssh_host_ed25519_key` (persisted). The private host key never enters the repo — install scripts place a copy into the target. VM-only throwaway hash stays in `devices/hosts.nix`.
 
 ## Conventions
 

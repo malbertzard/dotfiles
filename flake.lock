@@ -1,5 +1,26 @@
 {
   "nodes": {
+    "agenix": {
+      "inputs": {
+        "nixpkgs": [
+          "devices",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795823210,
+        "narHash": "sha256-yPlK2RCDORlzdflKxIudPZ1fspEGTvHxrdUl54R1mOk=",
+        "owner": "ryantm",
+        "repo": "agenix",
+        "rev": "60b6a60f2503f93d131b74c2f7f8600dc6ffbb28",
+        "type": "github"
+      },
+      "original": {
+        "owner": "ryantm",
+        "repo": "agenix",
+        "type": "github"
+      }
+    },
     "base16": {
       "inputs": {
         "fromYaml": "fromYaml"
@@ -138,6 +159,7 @@
     },
     "devices": {
       "inputs": {
+        "agenix": "agenix",
         "disko": "disko",
         "home-manager": [
           "personal",
@@ -404,10 +426,12 @@
     "impermanence": {
       "inputs": {
         "home-manager": [
-          "devices"
+          "devices",
+          "home-manager"
         ],
         "nixpkgs": [
-          "devices"
+          "devices",
+          "nixpkgs"
         ]
       },
       "locked": {
