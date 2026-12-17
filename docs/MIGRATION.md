@@ -54,7 +54,7 @@ dass die Phase funktioniert hat. **🛑 Stopp** heißt: erst Fehler klären.
 - [ ] Entsperren, Login, Root-Konsole (Phase 8)
 - [ ] `Externe` mounten, Borg-Archiv **einmal** durchsuchen (`borg mount`)
 - [ ] Nur Gewähltes kopieren — kein Voll-Restore
-- [ ] Optional: `machine-id`, einzelne Docker-Volumes/Libvirt-Images
+- [ ] Optional: `machine-id`, einzelne Docker-Volumes (nach `~/.local/share/docker`)
 - [ ] Prüfen: SSH-Fingerprint stimmt (falls `~/.ssh` kopiert), Home schlank
 - [ ] `borg umount`, `reboot`, einloggen
 - [ ] Gerätetests: Rollback, Hibernate, Dock/Audio/WLAN/`docker ps` (Phase 9)
@@ -265,7 +265,7 @@ nur Gewähltes ins frische, schlanke Home kopiert. Es läuft danach
    rsync -a --progress "$SRC/Dokumente/<datei-oder-ordner>" "$DST/Dokumente/"
    borg umount /mnt/borg-archive   # Archiv bleibt unverändert
    ```
-   Kandidaten: einzelne Projekte, `Dokumente`/`Bilder`/`Downloads`-Auswahl, `Zotero`, Browser-/Mail-Profile (`~/.ssh` kommt schon aus Agenix). Optional analog: einzelne Docker-Volumes/Libvirt-Images aus dem Snapshot nach `/persist/...` (vor dem Start der Dienste). Optional `machine-id` aus dem Archiv übernehmen statt der frischen.
+   Kandidaten: einzelne Projekte, `Dokumente`/`Bilder`/`Downloads`-Auswahl, `Zotero`, Browser-/Mail-Profile (`~/.ssh` kommt schon aus Agenix). Optional analog: einzelne Docker-Volumes aus dem Snapshot nach `~/.local/share/docker/...` (⚠️ rootless Docker liest von dort, nicht aus `/persist/var/lib/docker`; vor dem Start der Dienste). Libvirt ist im neuen System nicht aktiviert — Images nur als Dateien ins Home kopieren, falls noch gebraucht. Optional `machine-id` aus dem Archiv übernehmen statt der frischen.
 5. Prüfen: SSH-Fingerprint aus dem Agenix-Key ableiten und mit Phase 2 vergleichen, `du -sh ~` schlank:
    ```bash
    ssh-keygen -y -f ~/.ssh/id_ed25519 | ssh-keygen -lf -

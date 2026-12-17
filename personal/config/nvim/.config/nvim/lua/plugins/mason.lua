@@ -9,14 +9,24 @@ local M = {
         -- install_root_dir = path.concat({ vim.fn.stdpath("data"), "mason" }),
         require("mason").setup()
 
+        -- Nix already provides these (see home features development/*);
+        -- settings.lsp_servers/tools still list them for lspconfig setup,
+        -- but Mason must not download pinned-elsewhere duplicates.
+        local nix_lsp = { rust_analyzer = true, gopls = true, pyright = true }
+        local nix_tools = { rustfmt = true }
+
         -- ensure tools (except LSPs) are installed
         local mr = require("mason-registry")
         local function install_ensured()
             for _, tool in ipairs(settings.tools) do
+                if nix_tools[tool] then
+                    goto continue
+                end
                 local p = mr.get_package(tool)
                 if not p:is_installed() then
                     p:install()
                 end
+                ::continue::
             end
         end
         if mr.refresh then
@@ -25,8 +35,11 @@ local M = {
             install_ensured()
         end
 
-        -- install LSPs
-        require("mason-lspconfig").setup({ ensure_installed = settings.lsp_servers })
+        -- install LSPs not provided by Nix
+        local mason_servers = vim.tbl_filter(function(s)
+            return not nix_lsp[s]
+        end, settings.lsp_servers)
+        require("mason-lspconfig").setup({ ensure_installed = mason_servers })
     end,
 }
 

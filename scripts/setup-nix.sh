@@ -52,6 +52,7 @@ else
 
   echo "Installing Nix in single-user mode (no daemon)..."
   INSTALLER=$(mktemp)
+  trap 'rm -f "$INSTALLER"' EXIT
   # Versioned URL: the bytes are stable, unlike /nix/install.
   curl -fL https://releases.nixos.org/nix/nix-2.36.0/install -o "$INSTALLER"
   expected=8388dfd4d3c3a0c2dc79f764d453eafcc244255f47c93c1958f4775af22f0353
@@ -68,7 +69,15 @@ export PATH="$HOME/.nix-profile/bin:$PATH"
 
 mkdir -p "$HOME/.config/nix"
 CONF="$HOME/.config/nix/nix.conf"
-grep -q '^experimental-features' "$CONF" 2>/dev/null || printf 'experimental-features = nix-command flakes\n' >> "$CONF"
+if grep -q '^experimental-features' "$CONF" 2>/dev/null; then
+  # Existing line: append flakes to it instead of duplicating the key.
+  # Skip a store symlink (sed -i would replace the link, not edit through it).
+  if [ ! -L "$CONF" ] && ! grep -q 'flakes' "$CONF"; then
+    sed -i 's/^experimental-features.*/& flakes/' "$CONF"
+  fi
+else
+  printf 'experimental-features = nix-command flakes\n' >> "$CONF"
+fi
 
 # New shells pick up the profile; this shell gets the PATH export above.
 LINE='. "$HOME/.nix-profile/etc/profile.d/nix.sh"'
@@ -84,8 +93,7 @@ echo "If your shell does not load ~/.nix-profile, add this line yourself: $LINE"
 
 if [ "$WITH_HOME" -eq 1 ]; then
   echo "Applying Home Manager configuration..."
-  # Only malbertzard has a Home Manager config in this repo.
-  ACCOUNT=malbertzard
+  ACCOUNT="$(id -un)"
   nix run "$FLAKE#home-manager" -- switch --flake "$FLAKE#$ACCOUNT@$HOST"
 fi
 

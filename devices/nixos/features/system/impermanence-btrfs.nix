@@ -28,7 +28,7 @@
       . ${./rollback-parser.sh}
       if [[ -e /btrfs_tmp/@root ]]; then
         mkdir -p /btrfs_tmp/old_roots
-        timestamp=$(date --date="@$(stat -c %Y /btrfs_tmp/@root)" "+%Y-%m-%d_%H:%M:%S")
+        timestamp=$(date --date="@$(stat -c %Y /btrfs_tmp/@root)" "+%Y-%m-%d_%H:%M:%S").$(date +%N)
         mv /btrfs_tmp/@root "/btrfs_tmp/old_roots/$timestamp"
       fi
 
@@ -50,9 +50,8 @@
       "/etc/NetworkManager/system-connections"
       "/var/lib/NetworkManager"
       "/etc/ssh"
-      # Container/VM and login-manager state (would otherwise reset every boot).
-      "/var/lib/docker"
-      "/var/lib/libvirt"
+      # Login-manager state (would otherwise reset every boot). Docker here
+      # is rootless: its data lives in ~/.local/share/docker under /home.
       "/var/lib/sddm"
       "/var/lib/fwupd"
       "/var/lib/power-profiles-daemon"

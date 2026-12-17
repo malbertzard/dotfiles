@@ -45,7 +45,11 @@ in
         };
       })
     else
-      prev.displaylink;
+      builtins.trace
+        "displaylink-630.zip not found at ${toString displaylinkArchive}; "
+        + "using the upstream package, whose fetch needs license acceptance. "
+        + "Place the zip there to use the local copy."
+        prev.displaylink;
 
   agent-circus = final.callPackage ../pkgs/agent-circus { };
   emacs-skills = final.callPackage ../pkgs/emacs-skills { };

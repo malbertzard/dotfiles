@@ -273,8 +273,8 @@ Plain `nix run nixpkgs#opencode-desktop` still has the bug.
   `~/.agents/skills` by the agent-kit feature. OpenCode
   discovers both paths automatically; no `skills` entry is needed.
 - The `serena` MCP server points at `~/.local/bin/serena`, a binary installed
-  outside this repo. If it is missing on a host, remove that server entry from
-  the Nix file rather than editing the generated config.
+  outside this repo. The config only offers it where that binary exists
+  (checked at evaluation time), so a fresh home simply omits it.
 - To add a plugin, edit the `plugins` list in the Nix file and rebuild Home
   Manager. Config changes are picked up without restarting OpenCode; use
   `/reload` if a change does not appear.
@@ -295,8 +295,10 @@ The root subvolume is reset on every cold boot. Only paths listed in
 `/persist` (`/var/log`, `/var/lib/nixos`, coredumps, the systemd random seed and
 timesync state, NetworkManager connections and state, `/etc/ssh`,
 `/etc/machine-id`, bluetooth pairings, fingerprint enrollments, CUPS,
-colord, AccountsService, docker, libvirt, sddm, fwupd and
-power-profiles-daemon state). Caches are deliberately not persisted.
+colord, AccountsService, sddm, fwupd and
+power-profiles-daemon state). Docker is rootless, so its data lives in
+`~/.local/share/docker` under `/home` (separate LUKS, survives anyway);
+libvirt is not enabled. Caches are deliberately not persisted.
 `/nix`, `/home` (separate LUKS) and `/boot` are separate filesystems and also
 survive. Do not put data you want to keep anywhere else. Old root snapshots are moved to `@old_roots` and deleted after
 30 days.

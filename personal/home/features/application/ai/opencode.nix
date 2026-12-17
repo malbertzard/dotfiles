@@ -11,8 +11,12 @@
         url = "https://mcp.context7.com/mcp";
         timeout.startup = 30000;
       };
-    } // lib.optionalAttrs (config.dotfiles.hostname == "private-daedalus-host") {
-      # serena is installed outside this repo and only exists on the laptop.
+    } // lib.optionalAttrs (
+      config.dotfiles.hostname == "private-daedalus-host"
+      # serena is installed outside this repo; only offer the server where
+      # the binary actually exists (not on a fresh install's new home).
+      && builtins.pathExists "${config.home.homeDirectory}/.local/bin/serena"
+    ) {
       serena = {
         type = "local";
         command = [
