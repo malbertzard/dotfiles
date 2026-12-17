@@ -2,7 +2,7 @@
 {
   home.packages = with pkgs; [
     ansible
-	ansible-language-server
+    ansible-language-server
     distrobox
   ];
 }

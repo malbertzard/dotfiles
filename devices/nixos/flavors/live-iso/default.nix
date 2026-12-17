@@ -1,5 +1,11 @@
 # Shared boot overrides for both Framework live ISOs. Hosts add their desktop flavor.
-{ host, lib, modulesPath, pkgs, ... }:
+{
+  host,
+  lib,
+  modulesPath,
+  pkgs,
+  ...
+}:
 {
   imports = [
     (modulesPath + "/installer/cd-dvd/installation-cd-graphical-base.nix")
@@ -32,7 +38,6 @@
   environment.systemPackages = [
     pkgs.age
     pkgs.rsync
-    (pkgs.writeShellScriptBin "install-fresh"
-      (builtins.readFile ../../../../scripts/install-fresh.sh))
+    (pkgs.writeShellScriptBin "install-fresh" (builtins.readFile ../../../../scripts/install-fresh.sh))
   ];
 }

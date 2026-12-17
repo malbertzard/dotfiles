@@ -52,6 +52,9 @@ else
   exit 1
 fi
 EOF
+# The Nix sandbox has no /usr/bin/env for the stub shebang; point it at
+# the bash running this script instead.
+sed -i "1s|.*|#!$(readlink -f /proc/$$/exe)|" "$tmp/bin/btrfs"
 chmod +x "$tmp/bin/btrfs"
 PATH="$tmp/bin:$PATH"
 delete_old_rollback_subvolumes "$tmp/root"

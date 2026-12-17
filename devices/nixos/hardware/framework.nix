@@ -1,5 +1,10 @@
 # Hardware probe + disk mounts for this Framework (WD Black SN770).
-{ config, lib, modulesPath, ... }:
+{
+  config,
+  lib,
+  modulesPath,
+  ...
+}:
 
 {
   imports = [

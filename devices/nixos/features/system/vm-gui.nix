@@ -1,6 +1,6 @@
 # GUI VM for trying desktop changes before a host switch. No disko, no persistence.
 # QEMU options only exist inside virtualisation.vmVariant in this nixpkgs.
- { lib, ... }:
+{ lib, ... }:
 {
   # Main config needs a root entry to pass NixOS checks; qemu-vm replaces it below.
   fileSystems."/" = {

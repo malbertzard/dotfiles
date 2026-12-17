@@ -1,5 +1,4 @@
-_:
-{
+_: {
   time.timeZone = "Europe/Berlin";
 
   # Keyboard layout is set in the KDE display session.

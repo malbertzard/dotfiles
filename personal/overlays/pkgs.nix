@@ -8,22 +8,20 @@ let
   opencode-desktop =
     if final.stdenv.hostPlatform.isLinux then
       prev.opencode-desktop.overrideAttrs (old: {
-        postInstall =
-          (old.postInstall or "")
-          + ''
-            rm -f $out/bin/opencode-desktop
-            cat > $out/bin/opencode-desktop <<EOF
-            #!${final.runtimeShell}
-            export ELECTRON_FORCE_IS_PACKAGED=1
-            exec ${lib.getExe final.electron_44} \
-              --ozone-platform-hint=auto \
-              --enable-features=WaylandWindowDecorations \
-              --enable-wayland-ime=true \
-              --wayland-text-input-version=3 \
-              $out/opt/opencode-desktop/resources/app.asar "\$@"
-            EOF
-            chmod +x $out/bin/opencode-desktop
-          '';
+        postInstall = (old.postInstall or "") + ''
+          rm -f $out/bin/opencode-desktop
+          cat > $out/bin/opencode-desktop <<EOF
+          #!${final.runtimeShell}
+          export ELECTRON_FORCE_IS_PACKAGED=1
+          exec ${lib.getExe final.electron_44} \
+            --ozone-platform-hint=auto \
+            --enable-features=WaylandWindowDecorations \
+            --enable-wayland-ime=true \
+            --wayland-text-input-version=3 \
+            $out/opt/opencode-desktop/resources/app.asar "\$@"
+          EOF
+          chmod +x $out/bin/opencode-desktop
+        '';
       })
     else
       prev.opencode-desktop;
@@ -45,11 +43,11 @@ in
         };
       })
     else
-      builtins.trace
+      builtins.trace (
         "displaylink-630.zip not found at ${toString displaylinkArchive}; "
         + "using the upstream package, whose fetch needs license acceptance. "
         + "Place the zip there to use the local copy."
-        prev.displaylink;
+      ) prev.displaylink;
 
   agent-circus = final.callPackage ../pkgs/agent-circus { };
   emacs-skills = final.callPackage ../pkgs/emacs-skills { };

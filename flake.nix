@@ -20,10 +20,7 @@
     }:
     let
       mergeChecks =
-        a: b:
-        builtins.mapAttrs (
-          system: _: (a.${system} or { }) // (b.${system} or { })
-        ) (a // b);
+        a: b: builtins.mapAttrs (system: _: (a.${system} or { }) // (b.${system} or { })) (a // b);
     in
     {
       # Prefer this facade:

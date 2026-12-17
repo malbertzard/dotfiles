@@ -98,13 +98,12 @@
 
       # Nix does not know a top-level `homeManagerModules` output, so expose the
       # modules under legacyPackages to keep `nix flake check` warning-free.
-      legacyPackages = lib.genAttrs [ "x86_64-linux" ] (_system: { inherit homeManagerModules; });
+      legacyPackages = lib.genAttrs [ "x86_64-linux" ] (_system: {
+        inherit homeManagerModules;
+      });
 
       # Tooling outputs are only built for the workstation architecture.
-      formatter = lib.genAttrs [ "x86_64-linux" ] (
-        system:
-        (import nixpkgs { inherit system; }).nixfmt
-      );
+      formatter = lib.genAttrs [ "x86_64-linux" ] (system: (import nixpkgs { inherit system; }).nixfmt);
 
       # Used by scripts/setup-nix.sh and: nix run FLAKE#opencode-desktop
       packages = lib.genAttrs [ "x86_64-linux" ] (
@@ -152,10 +151,24 @@
 
       checks = lib.genAttrs [ "x86_64-linux" ] (
         system:
-        lib.mapAttrs' (
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        (lib.mapAttrs' (
           name: cfg:
           lib.nameValuePair "home-${lib.replaceStrings [ "@" ] [ "-at-" ] name}" cfg.activationPackage
-        ) (lib.filterAttrs (_: cfg: cfg.pkgs.stdenv.hostPlatform.system == system) homeConfigurations)
+        ) (lib.filterAttrs (_: cfg: cfg.pkgs.stdenv.hostPlatform.system == system) homeConfigurations))
+        // {
+          formatting-personal =
+            pkgs.runCommand "nixfmt-check"
+              {
+                nativeBuildInputs = [ pkgs.nixfmt ];
+              }
+              ''
+                nixfmt --check $(find ${./.} -name '*.nix')
+                touch $out
+              '';
+        }
       );
 
       lib = {

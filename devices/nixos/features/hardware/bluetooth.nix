@@ -1,5 +1,4 @@
-_:
-{
+_: {
   hardware.bluetooth = {
     enable = true;
     # Start powered down; Blueman or a connected device can enable it on demand.
@@ -9,7 +8,9 @@ _:
         Name = "Computer";
         ControllerMode = "dual";
       };
-      Policy = { AutoEnable = "false"; };
+      Policy = {
+        AutoEnable = "false";
+      };
     };
   };
 

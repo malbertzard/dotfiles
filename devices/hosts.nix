@@ -4,8 +4,7 @@ let
   vmHash = "$6$62Gl1clhGKlloGnF$1Viy6e6rZnezRDfLaR8de8CtNzLmsQVF3azQEMMRCWl0eCw.LRpUN6mBxBNoPjyjtAU7h.NQ9WbXfSnjpBgAQ0";
 
   realUser =
-    hostName:
-    extraGroups:
+    hostName: extraGroups:
     let
       name = personalHosts.${hostName}.user;
     in

@@ -76,14 +76,12 @@
             home-manager.nixosModules.home-manager
             {
               home-manager = {
-              useGlobalPkgs = true;
-              useUserPackages = true;
-              extraSpecialArgs = {
-                inherit host personal plasma-manager;
-              };
-              users = lib.genAttrs (map (u: u.name) host.users) (
-                name:
-                {
+                useGlobalPkgs = true;
+                useUserPackages = true;
+                extraSpecialArgs = {
+                  inherit host personal plasma-manager;
+                };
+                users = lib.genAttrs (map (u: u.name) host.users) (name: {
                   imports = [
                     personal.legacyPackages.x86_64-linux.homeManagerModules.${host.profile}
                   ];
@@ -92,10 +90,9 @@
                     inherit (host) arch hostname;
                     gitSigning = name == host.user && (host.gitSigning or false);
                   };
-                }
-              );
-            };
-          }
+                });
+              };
+            }
           ]
           ++ lib.optional (host.hardware != null) nixos-hardware.nixosModules.${host.hardware};
         };
@@ -110,16 +107,45 @@
 
       checks = lib.genAttrs [ "x86_64-linux" ] (
         system:
-        lib.mapAttrs' (
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+        in
+        (lib.mapAttrs' (
           _: host:
           lib.nameValuePair "nixos-${host.hostname}"
             self.nixosConfigurations.${host.hostname}.config.system.build.toplevel
-        ) (
-          lib.filterAttrs (
-            _: h:
-            h.arch == system && ((h.configuration or null) == null)
-          ) hosts
-        )
+        ) (lib.filterAttrs (_: h: h.arch == system && ((h.configuration or null) == null)) hosts))
+        // {
+          # Boot-critical rollback deletion logic (parser + tree delete).
+          impermanence-rollback-test =
+            pkgs.runCommand "impermanence-rollback-test"
+              {
+                nativeBuildInputs = [
+                  pkgs.coreutils
+                  pkgs.findutils
+                  pkgs.gawk
+                  pkgs.gnused
+                ];
+              }
+              ''
+                work=$PWD/work
+                mkdir -p $work/devices/tests $work/devices/nixos/features/system
+                cp ${./tests/impermanence-rollback.sh} $work/devices/tests/impermanence-rollback.sh
+                cp ${./nixos/features/system/rollback-parser.sh} $work/devices/nixos/features/system/rollback-parser.sh
+                bash $work/devices/tests/impermanence-rollback.sh
+                touch $out
+              '';
+
+          formatting-devices =
+            pkgs.runCommand "nixfmt-check"
+              {
+                nativeBuildInputs = [ pkgs.nixfmt ];
+              }
+              ''
+                nixfmt --check $(find ${./.} -name '*.nix')
+                touch $out
+              '';
+        }
       );
     };
 }

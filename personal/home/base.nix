@@ -1,6 +1,11 @@
 # Works both in this repo and when imported by another flake.
 # Host details are options with defaults, so no specialArgs are required.
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 {
   options.dotfiles = {
     user = lib.mkOption {
@@ -30,9 +35,10 @@
     home = {
       username = lib.mkDefault config.dotfiles.user;
       homeDirectory = lib.mkDefault (
-        if lib.hasSuffix "darwin" config.dotfiles.arch
-        then "/Users/${config.home.username}"
-        else "/home/${config.home.username}"
+        if lib.hasSuffix "darwin" config.dotfiles.arch then
+          "/Users/${config.home.username}"
+        else
+          "/home/${config.home.username}"
       );
       stateVersion = lib.mkDefault "24.11";
     };

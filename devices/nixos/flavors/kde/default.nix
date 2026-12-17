@@ -42,6 +42,5 @@
     base16Scheme = ../../../../personal/themes/black-metal-bathory.yaml;
   };
 
-
   environment.variables.KWIN_DRM_PREFER_COLOR_DEPTH = "24";
 }

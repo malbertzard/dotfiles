@@ -12,9 +12,9 @@
 
   assertions = [
     {
-      assertion = builtins.all (
-        group: builtins.hasAttr group config.users.groups
-      ) (lib.concatMap (u: u.extraGroups or [ ]) host.users);
+      assertion = builtins.all (group: builtins.hasAttr group config.users.groups) (
+        lib.concatMap (u: u.extraGroups or [ ]) host.users
+      );
       message = "A requested extraGroup does not exist on this host.";
     }
   ];
