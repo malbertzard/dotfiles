@@ -120,7 +120,7 @@ Always use the root flake.
 ```bash
 sudo nixos-rebuild switch --flake .#private-daedalus-host    # KDE session
 home-manager switch --flake .#malbertzard@private-daedalus-host
-nix flake check                                # evaluate and build all checks
+nix flake check                                # evaluate and build all checks (incl. rollback test + nixfmt)
 nix flake update                               # all inputs
 nix flake update personal                      # one child, then propagate from root
 ./scripts/update-overlays.sh                   # pull newest overlays into all three locks
