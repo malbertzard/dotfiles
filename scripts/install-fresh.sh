@@ -37,8 +37,11 @@ fi
   echo "error: bundle with ssh_host_ed25519_key not found; pass BUNDLE_DIR as 2nd argument" >&2
   exit 1
 }
-[[ -f "$BUNDLE/displaylink-630.zip" ]] || {
-  echo "error: $BUNDLE/displaylink-630.zip missing" >&2
+# Guide layout puts the zip in dotfiles-files/; accept it flat too.
+ZIP_FILE="$BUNDLE/displaylink-630.zip"
+[[ -f "$ZIP_FILE" ]] || ZIP_FILE="$BUNDLE/dotfiles-files/displaylink-630.zip"
+[[ -f "$ZIP_FILE" ]] || {
+  echo "error: displaylink-630.zip missing (looked in $BUNDLE and $BUNDLE/dotfiles-files/)" >&2
   exit 1
 }
 
@@ -47,6 +50,27 @@ fi
 SERIAL="$(lsblk -dn -o SERIAL "$DISK_ID" | tr -d '[:space:]')"
 [[ "$SERIAL" == "$EXPECTED_SERIAL" ]] || {
   echo "error: disk serial $SERIAL != expected $EXPECTED_SERIAL; aborting" >&2
+  exit 1
+}
+
+# --- verify bundle host key matches the committed pubkey and decrypts ---
+# Runs before the wipe: a wrong/truncated key or undecryptable secret must
+# abort here, not at first boot where no password works.
+TMPKEY="$(mktemp)"; trap 'rm -f "$TMPKEY"' EXIT
+cp "$BUNDLE/ssh_host_ed25519_key" "$TMPKEY" && chmod 600 "$TMPKEY"
+EXPECTED_PUB="$(cut -d' ' -f1,2 "$REPO/devices/ssh/ssh_host_ed25519_key.pub")"
+ACTUAL_PUB="$(ssh-keygen -y -f "$TMPKEY" | cut -d' ' -f1,2)"
+[[ "$ACTUAL_PUB" == "$EXPECTED_PUB" ]] || {
+  echo "error: bundle host key does not match $REPO/devices/ssh/ssh_host_ed25519_key.pub; aborting" >&2
+  exit 1
+}
+if command -v age >/dev/null 2>&1; then
+  AGE=(age)
+else
+  AGE=(nix shell nixpkgs#age -c age)
+fi
+"${AGE[@]}" -d -i "$TMPKEY" "$REPO/devices/secrets/password-malbertzard.age" >/dev/null || {
+  echo "error: secrets do not decrypt with the bundle host key; aborting" >&2
   exit 1
 }
 
@@ -65,21 +89,25 @@ echo "== host key into target (persist + etc/ssh underlay for first activation) 
 install -d -m 700 /mnt/persist/etc/ssh /mnt/etc/ssh
 install -m 600 "$BUNDLE/ssh_host_ed25519_key" /mnt/persist/etc/ssh/ssh_host_ed25519_key
 install -m 600 "$BUNDLE/ssh_host_ed25519_key" /mnt/etc/ssh/ssh_host_ed25519_key
-TMPKEY="$(mktemp)"; trap 'rm -f "$TMPKEY"' EXIT
-cp "$BUNDLE/ssh_host_ed25519_key" "$TMPKEY" && chmod 600 "$TMPKEY"
-ssh-keygen -y -f "$TMPKEY" > /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub
+# TMPKEY/ACTUAL_PUB from the verification step above.
+printf '%s\n' "$ACTUAL_PUB" > /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub
 cp /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /mnt/etc/ssh/ssh_host_ed25519_key.pub
 chmod 644 /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /mnt/etc/ssh/ssh_host_ed25519_key.pub
 
 TARGET_USER="$(basename "$LIVE_HOME")"
 echo "== DisplayLink zip (live home for the build, target home for later rebuilds) =="
 install -d "$LIVE_HOME/code/proj/dotfiles-files" "/mnt/home/$TARGET_USER/code/proj/dotfiles-files"
-cp "$BUNDLE/displaylink-630.zip" "$LIVE_HOME/code/proj/dotfiles-files/"
-cp "$BUNDLE/displaylink-630.zip" "/mnt/home/$TARGET_USER/code/proj/dotfiles-files/"
+cp "$ZIP_FILE" "$LIVE_HOME/code/proj/dotfiles-files/"
+cp "$ZIP_FILE" "/mnt/home/$TARGET_USER/code/proj/dotfiles-files/"
 
 echo "== repo into target home =="
 install -d "/mnt/home/$TARGET_USER/code/proj"
 rsync -a --exclude '.nixos-vm/' --exclude 'result*' "$REPO/" "/mnt/home/$TARGET_USER/code/proj/dotfiles/"
+
+# Dirs/files created above are root-owned; hand the tree to the live user
+# (same uid the target user gets) so later updates need no sudo.
+OWNER="$(stat -c '%u:%g' "$LIVE_HOME")"
+chown -R "$OWNER" "/mnt/home/$TARGET_USER/code/proj" "$LIVE_HOME/code/proj/dotfiles-files"
 
 echo "== nixos-install =="
 nixos-install --root /mnt --flake "/mnt/home/$TARGET_USER/code/proj/dotfiles#nixosConfigurations.$HOST"

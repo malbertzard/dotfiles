@@ -28,7 +28,9 @@
   isoImage.edition = "framework";
 
   # One-command fresh install (same script as in the repo's scripts/).
+  # age lets the script trial-decrypt a secret before wiping anything.
   environment.systemPackages = [
+    pkgs.age
     pkgs.rsync
     (pkgs.writeShellScriptBin "install-fresh"
       (builtins.readFile ../../../../scripts/install-fresh.sh))
