@@ -320,9 +320,9 @@ not exist yet. Install from the live ISO instead:
 # Boot the ISO (any NixOS ISO works — ours also ships the script as
 # `install-fresh`), get a root shell, clone/copy the repo, then one command:
 sudo ~/code/proj/dotfiles/scripts/install-fresh.sh
-# The script verifies the disk serial, runs disko (--mode install, prompts
-# for the LUKS passphrase), places host key + DisplayLink zip + repo into
-# the target, runs nixos-install and checks the boot entries.
+# The script verifies the disk serial, runs the flake's pinned diskoScript
+# (prompts for the LUKS passphrase), places host key + DisplayLink zip +
+# repo into the target, runs nixos-install and checks the boot entries.
 reboot   # remove the USB first; unlock cryptsystem + crypthome at boot
 ```
 

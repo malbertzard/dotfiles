@@ -9,6 +9,12 @@ let
   ageUsers = lib.filter (u: u ? useAgeSecrets) host.users;
 in
 {
+  # Agenix creates ~/.ssh as root during activation; tmpfiles (runs at boot,
+  # before login) keeps it user-owned.
+  systemd.tmpfiles.rules = [
+    "d /home/${host.user}/.ssh 0700 ${host.user} users - -"
+  ];
+
   age = {
     identityPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
     secrets =

@@ -56,9 +56,10 @@ echo "About to WIPE $DISK_ID (serial $SERIAL) and install $HOST."
 read -r -p "Type WIPE to continue: " CONFIRM
 [[ "$CONFIRM" == "WIPE" ]] || { echo "aborted"; exit 1; }
 
-echo "== disko: partition and mount at /mnt =="
-nix run github:nix-community/disko -- --mode install \
-  --flake "$REPO#nixosConfigurations.$HOST"
+echo "== disko: partition and mount at /mnt (pinned script from the flake) =="
+DISKO_SCRIPT="$(nix build "$REPO#nixosConfigurations.$HOST.config.system.build.diskoScript" \
+  --no-link --print-out-paths)"
+"$DISKO_SCRIPT"
 
 echo "== host key into target (persist + etc/ssh underlay for first activation) =="
 install -d -m 700 /mnt/persist/etc/ssh /mnt/etc/ssh

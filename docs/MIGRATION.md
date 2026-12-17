@@ -20,7 +20,7 @@ dass die Phase funktioniert hat. **🛑 Stopp** heißt: erst Fehler klären.
 
 | | |
 |---|---|
-| Aktuell | ext4 auf `nvme0n1p2`, Repo-Stand `bbe8618` (+ Borg-Korrektur) |
+| Aktuell | ext4 auf `nvme0n1p2`; neue Config ist committet (siehe `git log`), läuft aber noch nicht |
 | Borg (einmalig) | `borg-store.img` auf NTFS-`Externe`, ein Archiv `pre-migration-2026-12-11` (83,79 GB) |
 | Zielplatte | SN770 500 GB, Seriennummer `24160G800944` |
 | Zielzustand | GPT, Dual-LUKS, LVM+btrfs, Root-Rollback, schlankes frisches Home |
@@ -230,7 +230,7 @@ reboot   # USB-Sticks entfernen
 ```
 
 **Fertig, wenn:** ☐ Skript meldet „Done“ (Boot-Einträge + Host-Key hat es selbst geprüft) · ☐ System startet neu.
-(Manuell äquivalent: `nix run github:nix-community/disko -- --mode install --flake …#private-daedalus-host`, dann Host-Key/Zip/Repo wie oben ins Ziel legen und `nixos-install --root /mnt --flake /mnt/…#private-daedalus-host`.)
+(Manuell äquivalent: gepinntes `diskoScript` des Hosts bauen und ausführen, dann Host-Key/Zip/Repo wie oben ins Ziel legen und `nixos-install --root /mnt --flake /mnt/…#private-daedalus-host`.)
 
 ---
 
