@@ -329,7 +329,11 @@ reboot   # remove the USB first; unlock cryptsystem + crypthome at boot
 Alternative runner: `nixos-anywhere --flake .#private-daedalus-host
 --extra-files <bundle> <user@target>` (needs SSH on the live system and
 the DisplayLink zip staged on the runner itself). The script above is
-the local default — no SSH needed.
+the local default — no SSH needed. (Tried 2026-12-17: `--vm-test` against
+`test-momus-vm` currently dies in the upstream test driver's shellcheck
+stage — SC2030/SC2031 info warnings on the generated disko script, not a
+layout problem. Our script runs the same generated `diskoScript`
+directly, bypassing that check.)
 
 After first boot (ideally from a console, before logging in), browse the
 pre-migration borg archive and copy over only the files you want to keep
