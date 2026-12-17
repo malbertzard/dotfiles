@@ -25,7 +25,9 @@
     script = ''
       mkdir -p /btrfs_tmp
       mount /dev/sysvg/root /btrfs_tmp
-      . ${./rollback-parser.sh}
+      # Inline the parser: a store path interpolated here would not be
+      # packed into the initrd, so sourcing it fails at boot.
+      ${builtins.readFile ./rollback-parser.sh}
       if [[ -e /btrfs_tmp/@root ]]; then
         mkdir -p /btrfs_tmp/old_roots
         timestamp=$(date --date="@$(stat -c %Y /btrfs_tmp/@root)" "+%Y-%m-%d_%H:%M:%S").$(date +%N)
