@@ -121,6 +121,7 @@ Always use the root flake.
 sudo nixos-rebuild switch --flake .#private-daedalus-host    # KDE session
 home-manager switch --flake .#malbertzard@private-daedalus-host
 nix flake check                                # evaluate and build all checks (incl. rollback test + nixfmt)
+git config core.hooksPath .githooks            # once per clone: pre-commit nixfmt check
 nix flake update                               # all inputs
 nix flake update personal                      # one child, then propagate from root
 ./scripts/update-overlays.sh                   # pull newest overlays into all three locks
@@ -230,6 +231,13 @@ nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
 - Disk state lives in `./.nixos-vm/<hostname>/`; delete that directory to reset.
 - Hibernate smoke test: `touch ~/hiber-marker && sync && systemctl hibernate`,
   reboot the guest, unlock again, and check the marker is still there.
+  Note (verified 2026-12-17): hibernate cannot complete in this harness —
+  the kernel freeze fails with `-95` at the virtio-fs device (`virtio-fs:
+  suspend/resume not yet supported` in the guest kernel log), because the
+  qemu-vm run script attaches virtio-fs shares the guest initrd needs.
+  Test hibernate on real hardware instead (Phase 9); the resume wiring
+  itself (`resume=/dev/sysvg/swap`, `systemd-hibernate-resume.service`
+  finding the device in initrd) does run in the guest.
 
 ## KDE test VM
 
@@ -272,9 +280,10 @@ Plain `nix run nixpkgs#opencode-desktop` still has the bug.
 - The shared skills in `personal/config/agents/skills/` are installed to
   `~/.agents/skills` by the agent-kit feature. OpenCode
   discovers both paths automatically; no `skills` entry is needed.
-- The `serena` MCP server points at `~/.local/bin/serena`, a binary installed
-  outside this repo. The config only offers it where that binary exists
-  (checked at evaluation time), so a fresh home simply omits it.
+- The `serena` MCP server goes through a small `serena-mcp` wrapper that
+  execs `~/.local/bin/serena` (installed outside this repo) when present and
+  fails fast when it is not — the check is at runtime, so builds from other
+  machines stay correct.
 - To add a plugin, edit the `plugins` list in the Nix file and rebuild Home
   Manager. Config changes are picked up without restarting OpenCode; use
   `/reload` if a change does not appear.

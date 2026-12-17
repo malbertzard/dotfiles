@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Fail the commit if any staged .nix file is not nixfmt-clean.
+# Enable per clone: git config core.hooksPath .githooks
+set -euo pipefail
+
+mapfile -t files < <(git diff --cached --name-only --diff-filter=ACM -- '*.nix')
+[ "${#files[@]}" -eq 0 ] && exit 0
+
+nix shell nixpkgs#nixfmt -c nixfmt --check "${files[@]}"

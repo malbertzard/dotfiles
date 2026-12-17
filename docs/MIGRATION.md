@@ -155,9 +155,13 @@ Kaltstart (Rollback) und Hibernate auslösen, Marker prüfen.
    → entsperren → `~/persist-marker` da, `/root-marker` **weg**.
 3. Hibernate: `touch ~/hiber-marker && sync && systemctl hibernate`
    → neu starten/entsperren → `~/hiber-marker` da.
+   ⚠️ Kann in dieser VM nicht bestehen (upstream-Grenze, kein Config-Fehler):
+   virtio-fs unterstützt kein Suspend, der Kernel-Freeze schlägt mit `-95`
+   fehl, bevor ein Image geschrieben wird. Hibernate wird in Phase 9 auf
+   der Hardware getestet; hier nur Rollback (Schritt 2) als Marker-Test.
 4. Gast per `poweroff` beenden.
 
-**Fertig, wenn:** ☐ Beide Marker-Tests bestanden.
+**Fertig, wenn:** ☐ Rollback-Marker-Test bestanden (Hibernate: siehe Hinweis oben, Test in Phase 9).
 **🛑 Stopp, wenn:** ein Test fehlschlägt — erst hier fixen, nicht auf der Hardware.
 
 ---
