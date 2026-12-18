@@ -67,12 +67,15 @@ ACTUAL_PUB="$(ssh-keygen -y -f "$TMPKEY" | cut -d' ' -f1,2)"
 if command -v age >/dev/null 2>&1; then
   AGE=(age)
 else
-  AGE=(nix shell nixpkgs#age -c age)
+  # Pinned by the flake lock, not the floating registry.
+  AGE=(nix shell "$REPO#age" -c age)
 fi
-"${AGE[@]}" -d -i "$TMPKEY" "$REPO/devices/secrets/password-malbertzard.age" >/dev/null || {
-  echo "error: secrets do not decrypt with the bundle host key; aborting" >&2
-  exit 1
-}
+for secret in "$REPO"/devices/secrets/*.age; do
+  "${AGE[@]}" -d -i "$TMPKEY" "$secret" >/dev/null || {
+    echo "error: $secret does not decrypt with the bundle host key; aborting" >&2
+    exit 1
+  }
+done
 
 # --- one-command install ---
 [[ $EUID -eq 0 ]] || { echo "error: run with sudo" >&2; exit 1; }
@@ -94,7 +97,14 @@ printf '%s\n' "$ACTUAL_PUB" > /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub
 cp /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /mnt/etc/ssh/ssh_host_ed25519_key.pub
 chmod 644 /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /mnt/etc/ssh/ssh_host_ed25519_key.pub
 
-TARGET_USER="$(basename "$LIVE_HOME")"
+# Target user comes from the NixOS config, not the live home name (a
+# generic ISO's live user is "nixos", which would misplace the repo).
+TARGET_USER="$(
+  nix eval --json "$REPO#nixosConfigurations.$HOST.config.home-manager.users" \
+    --apply 'u: builtins.attrNames u' 2>/dev/null \
+    | python3 -c 'import json,sys; print(json.load(sys.stdin)[0])' 2>/dev/null \
+    || basename "$LIVE_HOME"
+)"
 echo "== DisplayLink zip (live home for the build, target home for later rebuilds) =="
 install -d "$LIVE_HOME/code/proj/dotfiles-files" "/mnt/home/$TARGET_USER/code/proj/dotfiles-files"
 cp "$ZIP_FILE" "$LIVE_HOME/code/proj/dotfiles-files/"
@@ -104,9 +114,13 @@ echo "== repo into target home =="
 install -d "/mnt/home/$TARGET_USER/code/proj"
 rsync -a --exclude '.nixos-vm/' --exclude 'result*' "$REPO/" "/mnt/home/$TARGET_USER/code/proj/dotfiles/"
 
-# Dirs/files created above are root-owned; hand the tree to the live user
-# (same uid the target user gets) so later updates need no sudo.
+# Dirs/files created above are root-owned; hand the tree to the target
+# user so later updates need no sudo. Normally the live home already has
+# the right uid and name; on a generic ISO fall back to the config uid.
 OWNER="$(stat -c '%u:%g' "$LIVE_HOME")"
+if [[ "$TARGET_USER" != "$(basename "$LIVE_HOME")" ]]; then
+  OWNER="$(nix eval --json "$REPO#nixosConfigurations.$HOST.config.users.users.$TARGET_USER.uid" 2>/dev/null || echo "$OWNER")"
+fi
 chown -R "$OWNER" "/mnt/home/$TARGET_USER/code/proj" "$LIVE_HOME/code/proj/dotfiles-files"
 
 echo "== nixos-install =="

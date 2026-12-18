@@ -117,7 +117,9 @@
         in
         {
           home-manager = home-manager.packages.${system}.home-manager;
-          inherit (pkgs) opencode-desktop;
+          # Pinned age for scripts/install-fresh.sh's trial decrypt
+          # (nix shell "$REPO#age") instead of the floating registry.
+          inherit (pkgs) age opencode-desktop;
         }
       );
 
