@@ -610,6 +610,10 @@
     "root": {
       "inputs": {
         "devices": "devices",
+        "nixpkgs": [
+          "personal",
+          "nixpkgs"
+        ],
         "personal": "personal"
       }
     },

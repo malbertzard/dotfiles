@@ -92,21 +92,9 @@ if [ -f ~/.bash_aliases ]; then
     . ~/.bash_aliases
 fi
 
-# enable programmable completion features (you don't need to enable
-# this, if it's already enabled in /etc/bash.bashrc and /etc/profile
-# sources /etc/bash.bashrc).
-if ! shopt -oq posix; then
-  for _completion in \
-    /run/current-system/sw/share/bash-completion/bash_completion \
-    "$HOME/.nix-profile/share/bash-completion/bash_completion" \
-    /etc/bash_completion; do
-    if [ -f "$_completion" ]; then
-      . "$_completion"
-      break
-    fi
-  done
-  unset _completion
-fi
+# Programmable completion needs no setup here: NixOS /etc/bashrc (and the
+# nix profile's profile.d script off-NixOS) already source bash-completion;
+# the old manual loader loop pointed at paths that exist nowhere.
 
 bind '"\e[A": history-search-backward'
 bind '"\e[B": history-search-forward'

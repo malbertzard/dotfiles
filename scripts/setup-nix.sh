@@ -80,6 +80,7 @@ else
 fi
 
 # New shells pick up the profile; this shell gets the PATH export above.
+# shellcheck disable=SC2016 # $HOME must stay literal in the rc files
 LINE='. "$HOME/.nix-profile/etc/profile.d/nix.sh"'
 for rc in "$HOME/.profile" "$HOME/.bashrc" "$HOME/.zprofile"; do
   [ -f "$rc" ] || continue

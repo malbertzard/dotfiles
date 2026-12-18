@@ -5,47 +5,33 @@ local M = {}
 M.brightness = "dark"
 M.theme = "stylix"
 
+-- Trimmed to languages actually edited here: every entry compiles/downloads
+-- on first launch. Add one back when a filetype needs it.
 M.treesitter_ensure_installed = {
     "bash",
-    "go",
-    "java",
-    "javascript",
-    "lua",
-    "php",
-    "rust",
     "c",
-
-    "perl",
-    "python",
-    "julia",
-    "r",
-
-    "regex",
-    "query",
-    "vim",
-    "markdown_inline",
-    "http",
-
-    "make",
-    "cmake",
-    "dockerfile",
-    "editorconfig",
-    "tmux",
-
+    "css",
     "gitcommit",
     "gitignore",
-
-    "css",
+    "go",
     "html",
-    "twig",
-
+    "javascript",
     "json",
     "jsonc",
-    "toml",
-    "yaml",
-
+    "lua",
+    "make",
     "markdown",
-    "latex",
+    "markdown_inline",
+    "nix",
+    "perl",
+    "python",
+    "query",
+    "regex",
+    "rust",
+    "toml",
+    "vim",
+    "yaml",
+    "zig",
 }
 
 -- LSPs that should be installed by Mason-lspconfig

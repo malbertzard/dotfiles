@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Fail the commit if any staged .nix file is not nixfmt-clean.
 # Enable per clone: git config core.hooksPath .githooks
+# Uses the flake-pinned formatter so hook and `nix flake check` agree.
 set -euo pipefail
 
-mapfile -t files < <(git diff --cached --name-only --diff-filter=ACM -- '*.nix')
+mapfile -t files < <(git diff --cached --name-only --diff-filter=ACMR -- '*.nix')
 [ "${#files[@]}" -eq 0 ] && exit 0
 
-nix shell nixpkgs#nixfmt -c nixfmt --check "${files[@]}"
+fmt=$(nix build --no-link --print-out-paths '.#formatter.x86_64-linux')
+"$fmt/bin/nixfmt" --check "${files[@]}"
