@@ -13,6 +13,10 @@
       "dev-sysvg-root.device"
     ];
     before = [ "sysroot.mount" ];
+    # A failed rollback must stop loudly, not boot silently on the old
+    # root with impermanence off (exiting the emergency shell continues
+    # the boot if that is really wanted).
+    unitConfig.OnFailure = "emergency.target";
     unitConfig.DefaultDependencies = "no";
     serviceConfig.Type = "oneshot";
     path = [

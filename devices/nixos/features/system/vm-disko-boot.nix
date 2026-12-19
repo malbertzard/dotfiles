@@ -23,6 +23,25 @@
         set -efu
         export tmp="''${NIXOS_VM_STATE:-$PWD/.nixos-vm/${config.networking.hostName}}"
         ${pkgs.coreutils}/bin/mkdir -p "$tmp"
+        if [ -f "$tmp/main.qcow2" ]; then
+          # The COW backing image lives in the store and can be GC'd while
+          # this disk survives; detect exactly that and recreate instead
+          # of dying in QEMU (other check failures mean the disk is in
+          # use or corrupt - stop rather than destroy it).
+          check_out="$(${pkgs.qemu_kvm}/bin/qemu-img check "$tmp/main.qcow2" 2>&1)" && check_rc=0 || check_rc=$?
+          if [ "$check_rc" -ne 0 ]; then
+            case "$check_out" in
+              *"backing file"*)
+                echo "Backing image gone - recreating $tmp/main.qcow2 from ${images}/main.qcow2 (guest state reset)"
+                ${pkgs.coreutils}/bin/rm -f "$tmp/main.qcow2"
+                ;;
+              *)
+                echo "$check_out" >&2
+                exit 1
+                ;;
+            esac
+          fi
+        fi
         if [ ! -f "$tmp/main.qcow2" ]; then
           ${pkgs.qemu_kvm}/bin/qemu-img create -f qcow2 \
             -b ${images}/main.qcow2 -F qcow2 "$tmp/main.qcow2"
