@@ -308,6 +308,12 @@ colord, AccountsService, sddm, fwupd and
 power-profiles-daemon state). Docker is rootless, so its data lives in
 `~/.local/share/docker` under `/home` (separate LUKS, survives anyway);
 libvirt is not enabled. Caches are deliberately not persisted.
+
+If the initrd rollback fails, boot stops at the emergency shell (a plain
+root shell by design — stock sulogin is unreachable with the locked-root
+setup). From there: `journalctl -b -u rollback` shows the failing step,
+`mount /dev/sysvg/root /mnt` + `btrfs check` inspect the filesystem, and
+`exit` continues the boot on the old root.
 `/nix`, `/home` (separate LUKS) and `/boot` are separate filesystems and also
 survive. Do not put data you want to keep anywhere else. Old root snapshots are moved to `@old_roots` and deleted after
 30 days.

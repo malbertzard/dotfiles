@@ -1,9 +1,29 @@
 # Blank @root on cold boot + persist selected paths under /persist.
 # Hibernate resume never reaches this unit, so the swap image stays valid.
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 {
   fileSystems."/persist".neededForBoot = true;
   fileSystems."/home".neededForBoot = true;
+
+  # Rollback failure drops to emergency.target, whose stock unit is
+  # sulogin - and root is locked (agenix hash / throwaway guest hash is
+  # for the installed system), so the shell was unreachable. Override it
+  # to a plain root shell: whoever reaches the initrd console already
+  # has physical access, and LUKS still gates the disks before this.
+  # NixOS puts this in emergency.service.d/overrides.conf, i.e. a drop-in
+  # merged onto the stock unit: ExecStart must be reset to empty first,
+  # otherwise systemd appends ours to the sulogin one and rejects the unit.
+  boot.initrd.systemd.services.emergency.serviceConfig = {
+    ExecStart = [
+      ""
+      "/bin/sh"
+    ];
+    ExecStartPre = [ "" ];
+    Type = "idle";
+    StandardInput = "tty-force";
+    StandardOutput = "inherit";
+    StandardError = "inherit";
+  };
 
   boot.initrd.systemd.services.rollback = {
     description = "Rollback btrfs root subvolume (@root)";

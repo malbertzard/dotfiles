@@ -39,7 +39,7 @@ dass die Phase funktioniert hat. **🛑 Stopp** heißt: erst Fehler klären.
 ### 🧪 VM testen
 - [ ] `vmWithDisko` starten, LUKS mit `disko` entsperren (Phase 4)
 - [ ] Rollback-Test (Marker) bestanden
-- [ ] Hibernate-Test bestanden
+- [ ] Hibernate-Test: in der VM nicht testbar (siehe Phase 4) — erst Phase 9
 - [ ] 🛑 Wenn nein: stoppen, Config fixen — Gast per `poweroff` beenden
 
 ### 💿 Live-ISO am Framework
@@ -141,9 +141,10 @@ Ventoy-Stick kopiert — hier nur noch prüfen, dass sie da ist.
 
 ## Phase 4 — VM testen 🧪
 
-**Was wird gemacht:** Dieselbe Aufteilung (Dual-LUKS, btrfs-Impermanence,
-Hibernate) wird in QEMU mit Wegwerf-Platte erprobt: Marker setzen,
-Kaltstart (Rollback) und Hibernate auslösen, Marker prüfen.
+**Was wird gemacht:** Dieselbe Aufteilung (Dual-LUKS, btrfs-Impermanence)
+wird in QEMU mit Wegwerf-Platte erprobt: Marker setzen und Kaltstart
+(Rollback) prüfen. Hibernate kann in dieser VM nicht bestehen (siehe
+⚠️ unten) und wird erst in Phase 9 auf der Hardware erprobt.
 
 **Benötigt wird:**
 - 🧪 QEMU-Fenster (Image ist bereits gebaut → Start ist sofort da)
@@ -153,12 +154,10 @@ Kaltstart (Rollback) und Hibernate auslösen, Marker prüfen.
 1. Starten: `nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'`
 2. Rollback: `touch ~/persist-marker && sudo touch /root-marker && sync && sudo reboot`
    → entsperren → `~/persist-marker` da, `/root-marker` **weg**.
-3. Hibernate: `touch ~/hiber-marker && sync && systemctl hibernate`
-   → neu starten/entsperren → `~/hiber-marker` da.
-   ⚠️ Kann in dieser VM nicht bestehen (upstream-Grenze, kein Config-Fehler):
-   virtio-fs unterstützt kein Suspend, der Kernel-Freeze schlägt mit `-95`
-   fehl, bevor ein Image geschrieben wird. Hibernate wird in Phase 9 auf
-   der Hardware getestet; hier nur Rollback (Schritt 2) als Marker-Test.
+3. ⚠️ Hibernate **nicht** hier testen: kann in dieser VM nicht bestehen
+   (upstream-Grenze, kein Config-Fehler) — virtio-fs unterstützt kein
+   Suspend, der Kernel-Freeze schlägt mit `-95` fehl, bevor ein Image
+   geschrieben wird. Hibernate-Test erst in Phase 9 auf der Hardware.
 4. Gast per `poweroff` beenden.
 
 **Fertig, wenn:** ☐ Rollback-Marker-Test bestanden (Hibernate: siehe Hinweis oben, Test in Phase 9).

@@ -54,6 +54,14 @@
                 ${./devices/tests/impermanence-rollback.sh} \
                 ${./devices/nixos/features/system/rollback-parser.sh} \
                 ${./.githooks/pre-commit}
+              # Negative control: an unquoted expansion must be caught,
+              # so a silently-broken shellcheck can never go green.
+              bad=$PWD/bad.sh
+              printf '#!/usr/bin/env bash\nx=$1\necho $x\n' > $bad
+              if shellcheck --shell=bash $bad >/dev/null 2>&1; then
+                echo "shellcheck negative control FAILED (SC2086 not reported)" >&2
+                exit 1
+              fi
               touch $out
             '';
 
@@ -63,7 +71,10 @@
         install-fresh-guardrails =
           rootPkgs.runCommand "install-fresh-guardrails"
             {
-              nativeBuildInputs = [ rootPkgs.coreutils ];
+              nativeBuildInputs = [
+                rootPkgs.coreutils
+                rootPkgs.openssh
+              ];
             }
             ''
               script=${./scripts/install-fresh.sh}
@@ -83,6 +94,14 @@
               bundle_ok=$PWD/bundle-ok
               mkdir -p $bundle_ok
               touch $bundle_ok/ssh_host_ed25519_key $bundle_ok/displaylink-630.zip
+              # A real (wrong) keypair: the pubkey comparison must reject
+              # it against devices/ssh/ssh_host_ed25519_key.pub, before
+              # any decrypt is attempted. Key material exists only
+              # inside this build sandbox.
+              bundle_wrong_key=$PWD/bundle-wrong-key
+              mkdir -p $bundle_wrong_key
+              ssh-keygen -t ed25519 -N "" -q -f $bundle_wrong_key/ssh_host_ed25519_key
+              touch $bundle_wrong_key/displaylink-630.zip
 
               expect_fail "missing bundle" \
                 env REPO=$repo bash $script private-daedalus-host /nonexistent-bundle
@@ -91,6 +110,11 @@
               expect_fail "nonexistent disk" \
                 env REPO=$repo DISK_ID=/nonexistent-disk-xyz \
                 bash $script private-daedalus-host $bundle_ok
+              expect_fail "wrong disk serial" \
+                env REPO=$repo EXPECTED_SERIAL=wrong-serial-xyz \
+                bash $script private-daedalus-host $bundle_ok
+              expect_fail "bundle key does not match committed pubkey" \
+                env REPO=$repo bash $script private-daedalus-host $bundle_wrong_key
               touch $out
             '';
       };
