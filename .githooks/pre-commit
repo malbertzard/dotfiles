@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
 # Fail the commit if any staged .nix file is not nixfmt-clean.
 # Enable per clone: git config core.hooksPath .githooks
-# Uses the flake-pinned formatter so hook and `nix flake check` agree.
+# Uses the flake-pinned formatter so hook and `nix flake check` agree, and
+# checks the staged content (not the worktree) so partial staging is safe.
 set -euo pipefail
 
 mapfile -t files < <(git diff --cached --name-only --diff-filter=ACMR -- '*.nix')
 [ "${#files[@]}" -eq 0 ] && exit 0
 
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+for f in "${files[@]}"; do
+  mkdir -p "$tmp/$(dirname "$f")"
+  git show ":$f" > "$tmp/$f"
+done
+
 fmt=$(nix build --no-link --print-out-paths '.#formatter.x86_64-linux')
-"$fmt/bin/nixfmt" --check "${files[@]}"
+mapfile -t staged < <(find "$tmp" -name '*.nix')
+"$fmt/bin/nixfmt" --check "${staged[@]}"
