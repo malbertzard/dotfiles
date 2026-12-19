@@ -45,6 +45,13 @@ ZIP_FILE="$BUNDLE/displaylink-630.zip"
   exit 1
 }
 
+# --- the disk we check must be the disk disko will wipe (from the config) ---
+CONFIG_DEVICE="$(nix eval --raw "$REPO#nixosConfigurations.$HOST.config.disko.devices.disk.main.device" 2>/dev/null || true)"
+if [[ -n "$CONFIG_DEVICE" && "$CONFIG_DEVICE" != "$DISK_ID" ]]; then
+  echo "error: DISK_ID=$DISK_ID does not match the config device $CONFIG_DEVICE; aborting" >&2
+  exit 1
+fi
+
 # --- verify target disk (nothing destructive has happened yet) ---
 [[ -e "$DISK_ID" ]] || { echo "error: $DISK_ID does not exist" >&2; exit 1; }
 SERIAL="$(lsblk -dn -o SERIAL "$DISK_ID" | tr -d '[:space:]')"

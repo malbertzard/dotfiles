@@ -56,6 +56,43 @@
                 ${./.githooks/pre-commit}
               touch $out
             '';
+
+        # The installer's pre-WIPE guardrails must keep aborting. Every
+        # case below exits before the WIPE prompt, so this is sandbox-safe
+        # (no real disk, bundle, or nix daemon involved).
+        install-fresh-guardrails =
+          rootPkgs.runCommand "install-fresh-guardrails"
+            {
+              nativeBuildInputs = [ rootPkgs.coreutils ];
+            }
+            ''
+              script=${./scripts/install-fresh.sh}
+              repo=${./.}
+              expect_fail() {
+                desc="$1"; shift
+                if "$@" >/dev/null 2>&1; then
+                  echo "guardrail regressed (expected failure): $desc" >&2
+                  exit 1
+                fi
+                echo "ok: $desc"
+              }
+
+              bundle_missing_zip=$PWD/bundle-no-zip
+              mkdir -p $bundle_missing_zip
+              touch $bundle_missing_zip/ssh_host_ed25519_key
+              bundle_ok=$PWD/bundle-ok
+              mkdir -p $bundle_ok
+              touch $bundle_ok/ssh_host_ed25519_key $bundle_ok/displaylink-630.zip
+
+              expect_fail "missing bundle" \
+                env REPO=$repo bash $script private-daedalus-host /nonexistent-bundle
+              expect_fail "missing zip" \
+                env REPO=$repo bash $script private-daedalus-host $bundle_missing_zip
+              expect_fail "nonexistent disk" \
+                env REPO=$repo DISK_ID=/nonexistent-disk-xyz \
+                bash $script private-daedalus-host $bundle_ok
+              touch $out
+            '';
       };
     in
     {
