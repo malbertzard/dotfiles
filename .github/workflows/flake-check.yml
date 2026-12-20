@@ -13,6 +13,10 @@ jobs:
         with:
           extra_nix_config: |
             experimental-features = nix-command flakes
+      # The guardrail/postwipe tests map to fake-root via unshare inside
+      # the Nix sandbox; Ubuntu 24.04 runners block unprivileged userns
+      # by default (uid_map write fails), so re-allow it for this job.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       # Fast, dependency-free script checks first.
       - run: bash devices/tests/impermanence-rollback.sh
       - run: nix build .#checks.x86_64-linux.shellcheck-scripts .#checks.x86_64-linux.install-fresh-guardrails .#checks.x86_64-linux.impermanence-rollback-test .#checks.x86_64-linux.formatting-root .#checks.x86_64-linux.formatting-devices .#checks.x86_64-linux.formatting-personal
