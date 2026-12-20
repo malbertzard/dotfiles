@@ -958,7 +958,7 @@ Lets use flymake
       :custom
       ((treesit-auto-add-to-auto-mode-alist . 'all))
       :config
-      ;; Grammars come from extras.nix (with-all-grammars) under Nix.
+      ;; Grammars come from extras.nix (with-grammars, treesit-auto-langs) under Nix.
       (setq treesit-auto-install (if my/use-nix-packages nil t))
       (setq treesit-auto-langs
             '(bash c cpp css javascript json python rust toml tsx typescript go gomod yaml))

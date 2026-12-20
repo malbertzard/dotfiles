@@ -1,0 +1,22 @@
+name: flake check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      # Fast, dependency-free script checks first.
+      - run: bash devices/tests/impermanence-rollback.sh
+      - run: nix build .#checks.x86_64-linux.shellcheck-scripts .#checks.x86_64-linux.install-fresh-guardrails .#checks.x86_64-linux.impermanence-rollback-test .#checks.x86_64-linux.formatting-root .#checks.x86_64-linux.formatting-devices .#checks.x86_64-linux.formatting-personal
+      # Evaluate everything else (all toplevels incl. the live ISO host,
+      # all home configs). No builds of the EULA-gated DisplayLink package:
+      # CI has no displaylink-630.zip, and full builds run locally.
+      - run: nix flake check --no-build

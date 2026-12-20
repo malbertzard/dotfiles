@@ -54,6 +54,14 @@ cat >"$stubbin/lsblk" <<'EOF'
 echo "WRONG-SERIAL-XYZ"
 EOF
 
+# The installer prefers a system age over the pinned nix-shell fallback;
+# without this stub the test result depends on whether the host has age
+# installed (a real age would reject the test keypair and abort).
+cat >"$stubbin/age" <<'EOF'
+#!/usr/bin/env bash
+exit 0
+EOF
+
 cat >"$stubbin/ssh-keygen" <<'EOF'
 #!/usr/bin/env bash
 if [ "${1:-}" = "-y" ]; then

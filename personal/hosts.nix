@@ -10,7 +10,7 @@
 # user      – primary account
 # gitSigning – set only on hosts that have ~/.ssh/id_ed25519
 #
-# Devices may add: users (name + groups + password-file path), root password file, hardware
+# Devices may add: users (name + groups), hardware
 let
   default = "malbertzard";
 in

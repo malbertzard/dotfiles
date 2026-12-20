@@ -1,7 +1,25 @@
 # Extra Emacs packages forced into the withPackagesFromUsePackage closure.
 # Keep recipe definitions in sibling directories; this file is only the set list.
 epkgs: with epkgs; [
-  treesit-grammars.with-all-grammars
+  # Only the grammars in init.org's treesit-auto-langs (keep in sync).
+  (treesit-grammars.with-grammars (
+    p: with p; [
+      tree-sitter-bash
+      tree-sitter-c
+      tree-sitter-cpp
+      tree-sitter-css
+      tree-sitter-javascript
+      tree-sitter-json
+      tree-sitter-python
+      tree-sitter-rust
+      tree-sitter-toml
+      tree-sitter-go
+      tree-sitter-gomod
+      tree-sitter-yaml
+      tree-sitter-typescript
+      tree-sitter-tsx
+    ]
+  ))
   f
   s
   lv

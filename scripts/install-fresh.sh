@@ -92,6 +92,32 @@ for secret in "$REPO"/devices/secrets/*.age; do
   }
 done
 
+# Target user + owner come from the NixOS config in one eval (no python3
+# needed on the ISO), not from the live home name (a generic ISO's live
+# user is "nixos", which would misplace the repo). Resolved and checked
+# BEFORE the wipe: a failed eval must abort while the old disk is intact.
+USER_INFO="$(
+  # shellcheck disable=SC2016 # nix expression, single quotes intentional
+  nix eval --raw "$REPO#nixosConfigurations.$HOST.config" --apply '
+    cfg:
+    let
+      u = builtins.head (builtins.attrNames cfg.home-manager.users);
+      usr = cfg.users.users.${u};
+    in
+    "${u}:${toString usr.uid}:${toString (usr.gid or usr.uid)}"
+  ' 2>/dev/null || true
+)"
+TARGET_USER="${USER_INFO%%:*}"
+OWNER="${USER_INFO#*:}"
+[[ -n "$TARGET_USER" ]] || {
+  echo "error: could not read target user for $HOST from $REPO; aborting before wipe" >&2
+  exit 1
+}
+[[ "$OWNER" =~ ^[0-9]+:[0-9]+$ ]] || {
+  echo "error: could not read target owner for $HOST from $REPO (got '$OWNER'); aborting before wipe" >&2
+  exit 1
+}
+
 # --- one-command install ---
 echo "About to WIPE $DISK_ID (serial $SERIAL) and install $HOST."
 read -r -p "Type WIPE to continue: " CONFIRM
@@ -110,25 +136,6 @@ install -m 600 "$BUNDLE/ssh_host_ed25519_key" /mnt/etc/ssh/ssh_host_ed25519_key
 printf '%s\n' "$ACTUAL_PUB" > /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub
 cp /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /mnt/etc/ssh/ssh_host_ed25519_key.pub
 chmod 644 /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /mnt/etc/ssh/ssh_host_ed25519_key.pub
-
-# Target user + owner come from the NixOS config in one eval (no python3
-# needed on the ISO), not from the live home name (a generic ISO's live
-# user is "nixos", which would misplace the repo).
-USER_INFO="$(
-  # shellcheck disable=SC2016 # nix expression, single quotes intentional
-  nix eval --raw "$REPO#nixosConfigurations.$HOST.config" --apply '
-    cfg:
-    let
-      u = builtins.head (builtins.attrNames cfg.home-manager.users);
-      usr = cfg.users.users.${u};
-    in
-    "${u}:${toString usr.uid}:${toString (usr.gid or usr.uid)}"
-  ' 2>/dev/null || true
-)"
-TARGET_USER="${USER_INFO%%:*}"
-OWNER="${USER_INFO#*:}"
-[[ -n "$TARGET_USER" ]] || TARGET_USER="$(basename "$LIVE_HOME")"
-[[ "$OWNER" =~ ^[0-9]+:[0-9]+$ ]] || OWNER="$(stat -c '%u:%g' "$LIVE_HOME")"
 echo "== DisplayLink zip (live home for the build, target home for later rebuilds) =="
 install -d "$LIVE_HOME/code/proj/dotfiles-files" "/mnt/home/$TARGET_USER/code/proj/dotfiles-files"
 cp "$ZIP_FILE" "$LIVE_HOME/code/proj/dotfiles-files/"

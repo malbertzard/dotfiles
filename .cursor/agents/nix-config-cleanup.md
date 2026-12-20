@@ -26,9 +26,10 @@ which is not duplicated anywhere else.
    well-known flakes (pin in the child flake: `devices` for system, `personal`
    for HM; the root facade follows). Avoid one-off `fetchTarball`/unpinned URLs.
 4. **Implement** — move options into features, rewire imports, delete dead
-   duplication, keep behaviour equivalent unless asked otherwise. Persist lists
-   stay next to the subsystem that needs them; `test-momus-vm` stays free of
-   physical-laptop modules.
+   duplication, keep behaviour equivalent unless asked otherwise. Stateful
+   paths go in the central persist list in
+   `devices/nixos/features/system/impermanence-btrfs.nix`, never next to the
+   subsystem; `test-momus-vm` stays free of physical-laptop modules.
 5. **Verify** — `nix flake check` plus a targeted toplevel/HM eval; for the
    impermanence guest boot `vmWithDisko` (LUKS passphrase `disko`).
 

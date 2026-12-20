@@ -12,8 +12,24 @@ local M = {
         -- Nix already provides these (see home features development/*);
         -- settings.lsp_servers/tools still list them for lspconfig setup,
         -- but Mason must not download pinned-elsewhere duplicates.
-        local nix_lsp = { rust_analyzer = true, gopls = true, pyright = true }
-        local nix_tools = { rustfmt = true }
+        local nix_lsp = {
+            rust_analyzer = true,
+            gopls = true,
+            pyright = true,
+            lua_ls = true,
+            jsonls = true,
+            yamlls = true,
+            marksman = true,
+            texlab = true,
+        }
+        local nix_tools = {
+            rustfmt = true,
+            glow = true,
+            stylua = true,
+            isort = true,
+            black = true,
+            prettierd = true,
+        }
 
         -- ensure tools (except LSPs) are installed
         local mr = require("mason-registry")

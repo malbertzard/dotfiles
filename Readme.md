@@ -24,7 +24,7 @@ Names follow `who-name-where`: whose setup, a Greek figure fitting the machine's
 | `private-daedalus-vm` | GUI QEMU guest of the new session |
 | `test-momus-vm` | Minimal headless QEMU guest |
 
-The live ISOs and VMs use the throwaway password **`disko`**. Real host passwords stay outside the repo.
+The live ISOs and VMs use the throwaway password **`disko`**. Real host password hashes are encrypted agenix secrets in `devices/secrets/` (plaintext stays outside the repo).
 
 ## Lock updates
 

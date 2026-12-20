@@ -34,11 +34,10 @@ sudo scripts/install-fresh.sh   # verifies disk serial, wipes it, installs
 # Disk state persists in ./.nixos-vm/<hostname>/ (override with NIXOS_VM_STATE=...)
 nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
 
-# Hibernate smoke test (same .nixos-vm/<hostname> disk):
-#   1. Boot, unlock cryptsystem + crypthome (passphrase: disko)
-#   2. touch ~/hiber-marker && sync && systemctl hibernate
-#   3. Re-run the same nix run command
-#   4. Unlock again; ~/hiber-marker should still exist (session resumed)
+# Hibernate CANNOT be tested in this VM harness: the guest kernel freeze
+# fails (-95) at virtio-fs, so the guest hangs. Test hibernate on real
+# hardware instead (docs/MIGRATION.md Phase 9). Do not kill QEMU mid-boot
+# to escape the freeze — that corrupts the guest btrfs (see OPERATIONS.md).
 # Reset guest disk: rm -rf .nixos-vm/<hostname>
 ```
 

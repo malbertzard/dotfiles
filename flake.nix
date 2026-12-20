@@ -12,6 +12,7 @@
       inputs.nixpkgs.follows = "personal/nixpkgs";
       inputs.home-manager.follows = "personal/home-manager";
       inputs.plasma-manager.follows = "personal/plasma-manager";
+      inputs.stylix.follows = "personal/stylix";
     };
   };
 

@@ -32,8 +32,6 @@
       // (
         if u ? useAgeSecrets then
           { hashedPasswordFile = config.age.secrets."password-${u.name}".path; }
-        else if u ? hashedPasswordFile then
-          { inherit (u) hashedPasswordFile; }
         else
           { inherit (u) hashedPassword; }
       );
@@ -43,8 +41,6 @@
         root =
           if host ? rootUseAgeSecrets then
             { hashedPasswordFile = config.age.secrets.password-root.path; }
-          else if host ? rootHashedPasswordFile then
-            { hashedPasswordFile = host.rootHashedPasswordFile; }
           else
             { hashedPassword = host.rootHashedPassword; };
       }

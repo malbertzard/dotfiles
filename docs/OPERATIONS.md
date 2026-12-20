@@ -203,8 +203,9 @@ Blueman or a device enables it. Docker and CUPS are intentionally left on.
 
 `framework-daedalus-live` is the only live ISO. It shares the Framework
 hardware setup with the real host but uses the throwaway password `disko` if
-autologin fails, does not use the real disk layout, and is excluded from CI
-builds (it is only evaluated).
+autologin fails and does not use the real disk layout. Its toplevel is a
+flake check (`nixos-framework-daedalus-live`, also built by CI); only the
+ISO image itself is built on demand by `update-ventoy-iso.sh` below.
 
 To build an ISO and export it into a mounted Ventoy folder:
 
@@ -222,7 +223,8 @@ Ventoy drive itself is a one-off task and is not kept in this repo.
 `test-momus-vm` is the minimal VM guest for the disko layout the real host
 now uses. The `impermanence-vm` flavor gives it a GPT with dual LUKS, btrfs
 root rollback (shared `impermanence-btrfs.nix`) and a persistent qcow, so it
-is also the rollback and hibernate test guest for `private-daedalus-host`:
+is the rollback test guest for `private-daedalus-host` (hibernate cannot be
+tested in this harness, see below):
 
 ```bash
 nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
@@ -230,14 +232,16 @@ nix run -L '.#nixosConfigurations.test-momus-vm.config.system.build.vmWithDisko'
 
 - Unlock `cryptsystem` and `crypthome` with passphrase `disko`.
 - Disk state lives in `./.nixos-vm/<hostname>/`; delete that directory to reset.
-- Hibernate smoke test: `touch ~/hiber-marker && sync && systemctl hibernate`,
-  reboot the guest, unlock again, and check the marker is still there.
-  Note (verified 2026-12-17): hibernate cannot complete in this harness —
-  the kernel freeze fails with `-95` at the virtio-fs device (`virtio-fs:
+  Stop any running guest before re-running `nix run ...vmWithDisko`: if the
+  wrapper reports it is recreating `main.qcow2` (backing image gone), guest
+  state was reset — make sure no other QEMU instance holds the disk first.
+- Hibernate cannot be tested in this harness (verified 2026-12-17): the
+  kernel freeze fails with `-95` at the virtio-fs device (`virtio-fs:
   suspend/resume not yet supported` in the guest kernel log), because the
-  qemu-vm run script attaches virtio-fs shares the guest initrd needs.
-  Test hibernate on real hardware instead (Phase 9); the resume wiring
-  itself (`resume=/dev/sysvg/swap`, `systemd-hibernate-resume.service`
+  qemu-vm run script attaches virtio-fs shares the guest initrd needs, so
+  the guest hangs. Do not kill QEMU to escape — that corrupts the guest
+  btrfs. Test hibernate on real hardware instead (Phase 9); the resume
+  wiring itself (`resume=/dev/sysvg/swap`, `systemd-hibernate-resume.service`
   finding the device in initrd) does run in the guest.
 
 ## KDE test VM
@@ -358,8 +362,11 @@ re-enroll afterwards if wanted.
 Threat model, plainly: the TPM slot protects a stolen or removed disk
 (the token is sealed to this machine's TPM). It does **not** protect
 against someone booting this laptop — the TPM will unlock cryptsystem
-for them up to the login prompt. That is why crypthome gets no token:
-the data that matters stays behind the second passphrase either way.
+for them up to the login prompt, and if the boot rollback fails, to a
+root shell at the initrd emergency prompt (the rollback unit runs after
+cryptsystem unlock; see the Impermanence section). That is why crypthome
+gets no token: the data that matters stays behind the second passphrase
+either way.
 (The reverse split, TPM on crypthome only, was rejected for exactly
 that reason.) FIDO2 is the same idea with a touch instead of a chip —
 `systemd-cryptenroll --fido2-device=auto /dev/disk/by-partlabel/luks-system`,

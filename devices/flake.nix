@@ -34,6 +34,8 @@
       url = "path:../personal";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
+      # One stylix node for the monorepo (same rev in both child flakes).
+      inputs.stylix.follows = "stylix";
     };
   };
 
@@ -110,11 +112,13 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
         in
+        # Every host gets a toplevel check, including the live ISO host
+        # (whose full ISO image is only built by update-ventoy-iso.sh).
         (lib.mapAttrs' (
           _: host:
           lib.nameValuePair "nixos-${host.hostname}"
             self.nixosConfigurations.${host.hostname}.config.system.build.toplevel
-        ) (lib.filterAttrs (_: h: h.arch == system && ((h.configuration or null) == null)) hosts))
+        ) (lib.filterAttrs (_: h: h.arch == system) hosts))
         // {
           # Boot-critical rollback deletion logic (parser + tree delete).
           impermanence-rollback-test =
