@@ -1,5 +1,7 @@
 # Migration: ext4 → disko + Impermanence (Borg nur einmalig)
 
+> **Short version:** [INSTALL-CHECKLIST.md](INSTALL-CHECKLIST.md) — same steps as tick-boxes. This file stays the detailed reference.
+
 Einmal-Umzug auf eine neue Plattenaufteilung. Borg ist **kein laufendes
 Backup** in diesem Setup: Das Archiv `pre-migration-2026-12-11` wurde
 einmal erstellt, wird nach der Installation einmal durchsucht, und kann
