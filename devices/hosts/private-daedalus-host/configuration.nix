@@ -19,5 +19,11 @@
 
   networking.hostName = host.hostname;
 
+  # TPM2 auto-unlock of cryptsystem after one-time enrollment; crypthome
+  # stays passphrase-only. No-op until a TPM token is enrolled (falls
+  # back to the passphrase prompt). See docs/OPERATIONS.md
+  # "Disk unlock (TPM2) and TRIM".
+  boot.initrd.luks.devices.cryptsystem.crypttabExtraOpts = [ "tpm2-device=auto" ];
+
   system.stateVersion = "24.11";
 }

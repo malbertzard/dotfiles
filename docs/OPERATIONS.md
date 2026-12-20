@@ -323,6 +323,61 @@ disposable test guest, reset it (`rm -rf .nixos-vm/<hostname>`).
 survive. Do not put data you want to keep anywhere else. Old root snapshots are moved to `@old_roots` and deleted after
 30 days.
 
+## Disk unlock (TPM2) and TRIM
+
+Two LUKS volumes (`cryptsystem`, `crypthome`; layout in
+`devices/nixos/lib/disko-layout.nix`) each ask for a passphrase at boot —
+two prompts on a daily-driver laptop. The real host narrows this to one
+without giving up the separate-key property:
+
+- **cryptsystem: TPM2 slot** (declared in
+  `devices/hosts/private-daedalus-host/configuration.nix` as
+  `tpm2-device=auto`). Until a token is enrolled this is a no-op and
+  boot asks for the passphrase as before.
+- **crypthome: passphrase only, forever.** `/home` (documents, SSH key,
+  borg passphrase) stays behind its own prompt.
+
+Enroll once, on the installed system:
+
+```bash
+ls /dev/tpmrm0    # Framework fTPM; enable in BIOS setup if missing
+sudo systemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 /dev/disk/by-partlabel/luks-system
+# asks for the current passphrase; leave the optional TPM PIN empty
+# for transparent unlock at boot
+sudo systemd-cryptenroll /dev/disk/by-partlabel/luks-system   # list tokens
+```
+
+PCR 7 binds the unlock to the Secure Boot state only, so kernel,
+initrd, and bootloader updates do not re-lock the disk (other PCR sets
+do). Then reboot: cryptsystem unlocks silently, crypthome asks once;
+hibernate/resume behaves the same. Keep the passphrase slot as
+fallback — never remove it. If a firmware change ever moves PCR 7,
+boot simply asks for the cryptsystem passphrase again; type it and
+re-enroll afterwards if wanted.
+
+Threat model, plainly: the TPM slot protects a stolen or removed disk
+(the token is sealed to this machine's TPM). It does **not** protect
+against someone booting this laptop — the TPM will unlock cryptsystem
+for them up to the login prompt. That is why crypthome gets no token:
+the data that matters stays behind the second passphrase either way.
+(The reverse split, TPM on crypthome only, was rejected for exactly
+that reason.) FIDO2 is the same idea with a touch instead of a chip —
+`systemd-cryptenroll --fido2-device=auto /dev/disk/by-partlabel/luks-system`,
+plus `fido2-device=auto` next to `tpm2-device=auto` in the config.
+
+TRIM: both LUKS volumes keep `allowDiscards = true`. Discard requests
+cannot pass dm-crypt without it, so dropping it would silently turn
+every trim into a no-op; the accepted cost is that the NVMe controller
+sees allocation patterns (never plaintext). No btrfs mount uses the
+`discard` option — continuous synchronous discards add churn and
+latency on heavy deletes. Instead `devices/nixos/features/system/fstrim.nix`
+(imported by the `minimal` flavor) enables the weekly `fstrim.timer`:
+
+```bash
+systemctl list-timers fstrim.timer   # next weekly run
+sudo fstrim -av                      # trim now, all mounted filesystems
+```
+
 ## Fresh install on the Framework (disko)
 
 Full tick-the-box walkthrough (VM test → ISO → install → borg restore):
