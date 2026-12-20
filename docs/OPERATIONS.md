@@ -313,7 +313,11 @@ If the initrd rollback fails, boot stops at the emergency shell (a plain
 root shell by design — stock sulogin is unreachable with the locked-root
 setup). From there: `journalctl -b -u rollback` shows the failing step,
 `mount /dev/sysvg/root /mnt` + `btrfs check` inspect the filesystem, and
-`exit` continues the boot on the old root.
+`exit` continues the boot on the old root. The common cause is the mount
+itself refusing (`wrong fs type` / exit 32) after filesystem damage —
+e.g. repeatedly killing the VM guest mid-boot — in which case repair
+offline (`btrfs check --repair` from a rescue system) or, for the
+disposable test guest, reset it (`rm -rf .nixos-vm/<hostname>`).
 `/nix`, `/home` (separate LUKS) and `/boot` are separate filesystems and also
 survive. Do not put data you want to keep anywhere else. Old root snapshots are moved to `@old_roots` and deleted after
 30 days.

@@ -104,14 +104,24 @@ printf '%s\n' "$ACTUAL_PUB" > /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub
 cp /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /mnt/etc/ssh/ssh_host_ed25519_key.pub
 chmod 644 /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /mnt/etc/ssh/ssh_host_ed25519_key.pub
 
-# Target user comes from the NixOS config, not the live home name (a
-# generic ISO's live user is "nixos", which would misplace the repo).
-TARGET_USER="$(
-  nix eval --json "$REPO#nixosConfigurations.$HOST.config.home-manager.users" \
-    --apply 'u: builtins.attrNames u' 2>/dev/null \
-    | python3 -c 'import json,sys; print(json.load(sys.stdin)[0])' 2>/dev/null \
-    || basename "$LIVE_HOME"
+# Target user + owner come from the NixOS config in one eval (no python3
+# needed on the ISO), not from the live home name (a generic ISO's live
+# user is "nixos", which would misplace the repo).
+USER_INFO="$(
+  # shellcheck disable=SC2016 # nix expression, single quotes intentional
+  nix eval --raw "$REPO#nixosConfigurations.$HOST.config" --apply '
+    cfg:
+    let
+      u = builtins.head (builtins.attrNames cfg.home-manager.users);
+      usr = cfg.users.users.${u};
+    in
+    "${u}:${toString usr.uid}:${toString (usr.gid or usr.uid)}"
+  ' 2>/dev/null || true
 )"
+TARGET_USER="${USER_INFO%%:*}"
+OWNER="${USER_INFO#*:}"
+[[ -n "$TARGET_USER" ]] || TARGET_USER="$(basename "$LIVE_HOME")"
+[[ "$OWNER" =~ ^[0-9]+:[0-9]+$ ]] || OWNER="$(stat -c '%u:%g' "$LIVE_HOME")"
 echo "== DisplayLink zip (live home for the build, target home for later rebuilds) =="
 install -d "$LIVE_HOME/code/proj/dotfiles-files" "/mnt/home/$TARGET_USER/code/proj/dotfiles-files"
 cp "$ZIP_FILE" "$LIVE_HOME/code/proj/dotfiles-files/"
@@ -122,12 +132,7 @@ install -d "/mnt/home/$TARGET_USER/code/proj"
 rsync -a --exclude '.nixos-vm/' --exclude 'result*' "$REPO/" "/mnt/home/$TARGET_USER/code/proj/dotfiles/"
 
 # Dirs/files created above are root-owned; hand the tree to the target
-# user so later updates need no sudo. Normally the live home already has
-# the right uid and name; on a generic ISO fall back to the config uid.
-OWNER="$(stat -c '%u:%g' "$LIVE_HOME")"
-if [[ "$TARGET_USER" != "$(basename "$LIVE_HOME")" ]]; then
-  OWNER="$(nix eval --json "$REPO#nixosConfigurations.$HOST.config.users.users.$TARGET_USER.uid" 2>/dev/null || echo "$OWNER")"
-fi
+# user (OWNER from the config eval above) so later updates need no sudo.
 chown -R "$OWNER" "/mnt/home/$TARGET_USER/code/proj" "$LIVE_HOME/code/proj/dotfiles-files"
 
 echo "== nixos-install =="

@@ -28,6 +28,10 @@
       mergedChecks = mergeChecks (personal.checks or { }) (devices.checks or { });
       # Root-tree checks the child flakes cannot see (their sources are
       # subtrees): this flake.nix itself and the top-level scripts.
+      # The root nixpkgs input follows personal/nixpkgs (same rev), and
+      # personal exposes no reusable package set - legacyPackages there
+      # carries only homeManagerModules - so importing it here is the
+      # smallest way to get nixfmt/shellcheck/coreutils for these checks.
       rootPkgs = import nixpkgs { system = "x86_64-linux"; };
       rootChecks = {
         formatting-root =
@@ -73,19 +77,29 @@
             {
               nativeBuildInputs = [
                 rootPkgs.coreutils
+                rootPkgs.nix
                 rootPkgs.openssh
+                rootPkgs.util-linux
               ];
             }
             ''
               script=${./scripts/install-fresh.sh}
               repo=${./.}
               expect_fail() {
-                desc="$1"; shift
-                if "$@" >/dev/null 2>&1; then
+                desc="$1"; local needle="$2"; shift 2
+                msg=$("$@" 2>&1) && {
                   echo "guardrail regressed (expected failure): $desc" >&2
                   exit 1
-                fi
-                echo "ok: $desc"
+                }
+                case "$msg" in
+                  *"$needle"*) echo "ok: $desc" ;;
+                  *)
+                    echo "guardrail regressed (wrong abort point): $desc" >&2
+                    echo "  expected message containing: $needle" >&2
+                    echo "  got: $msg" >&2
+                    exit 1
+                    ;;
+                esac
               }
 
               bundle_missing_zip=$PWD/bundle-no-zip
@@ -93,7 +107,11 @@
               touch $bundle_missing_zip/ssh_host_ed25519_key
               bundle_ok=$PWD/bundle-ok
               mkdir -p $bundle_ok
-              touch $bundle_ok/ssh_host_ed25519_key $bundle_ok/displaylink-630.zip
+              # Real keypair so execution reaches the serial/pubkey steps.
+              ssh-keygen -t ed25519 -N "" -q -f $bundle_ok/ssh_host_ed25519_key
+              touch $bundle_ok/displaylink-630.zip
+              fake_disk=$PWD/fake-disk.img
+              touch $fake_disk
               # A real (wrong) keypair: the pubkey comparison must reject
               # it against devices/ssh/ssh_host_ed25519_key.pub, before
               # any decrypt is attempted. Key material exists only
@@ -103,18 +121,48 @@
               ssh-keygen -t ed25519 -N "" -q -f $bundle_wrong_key/ssh_host_ed25519_key
               touch $bundle_wrong_key/displaylink-630.zip
 
-              expect_fail "missing bundle" \
+              expect_fail "missing bundle" "bundle with ssh_host_ed25519_key not found" \
                 env REPO=$repo bash $script private-daedalus-host /nonexistent-bundle
-              expect_fail "missing zip" \
+              expect_fail "missing zip" "displaylink-630.zip missing" \
                 env REPO=$repo bash $script private-daedalus-host $bundle_missing_zip
-              expect_fail "nonexistent disk" \
+              expect_fail "nonexistent disk" "does not exist" \
                 env REPO=$repo DISK_ID=/nonexistent-disk-xyz \
                 bash $script private-daedalus-host $bundle_ok
-              expect_fail "wrong disk serial" \
-                env REPO=$repo EXPECTED_SERIAL=wrong-serial-xyz \
+              # Stub nix so the device eval returns the fake disk: serial
+              # and pubkey comparisons then actually execute. lsblk on a
+              # regular file yields an empty serial.
+              stubbin=$PWD/stubbin
+              mkdir -p $stubbin
+              cat > $stubbin/nix <<'EOS'
+              #!PLACEHOLDER_BASH
+              case "$*" in
+                *disko.devices.disk.main.device*)
+                  dev=$STUB_DEVICE
+                  if [ -z "$dev" ]; then dev=PLACEHOLDER_DISK; fi
+                  echo "$dev" ;;
+                *) exec PLACEHOLDER_NIX "$@" ;;
+              esac
+              EOS
+              sed -i "s|PLACEHOLDER_BASH|${rootPkgs.bash}/bin/bash|; s|PLACEHOLDER_DISK|$fake_disk|; s|PLACEHOLDER_NIX|${rootPkgs.nix}/bin/nix|" $stubbin/nix
+              cat > $stubbin/lsblk <<EOS2
+              #!${rootPkgs.bash}/bin/bash
+              # Sandbox has no /sys/dev/block; emit a fixed wrong serial.
+              echo "WRONG-SERIAL-XYZ"
+              EOS2
+              chmod +x $stubbin/nix $stubbin/lsblk
+              expect_fail "config device mismatch" "does not match the config device" \
+                env REPO=$repo PATH=$stubbin:$PATH STUB_DEVICE=/some/other-device \
+                DISK_ID=$fake_disk \
+                bash $script private-daedalus-host $bundle_ok
+              expect_fail "wrong disk serial" "disk serial" \
+                env REPO=$repo PATH=$stubbin:$PATH DISK_ID=$fake_disk \
+                EXPECTED_SERIAL=wrong-serial-xyz \
                 bash $script private-daedalus-host $bundle_ok
               expect_fail "bundle key does not match committed pubkey" \
-                env REPO=$repo bash $script private-daedalus-host $bundle_wrong_key
+                "does not match" \
+                env REPO=$repo PATH=$stubbin:$PATH DISK_ID=$fake_disk \
+                EXPECTED_SERIAL=WRONG-SERIAL-XYZ \
+                bash $script private-daedalus-host $bundle_wrong_key
               touch $out
             '';
       };
