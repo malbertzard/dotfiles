@@ -113,6 +113,15 @@ backup (in addition to the installed `/persist/etc/ssh/` copy). Losing it
 means resetting passwords from a live ISO (`nixos-enter`, `passwd`) and
 re-encrypting fresh secrets to a new host key.
 
+For fresh installs the key also lives in the repo as a passphrase blob
+(`devices/ssh/ssh-host-key.age`, age scrypt): `scripts/install-fresh.sh`
+prompts for the passphrase on the console and decrypts it before wiping
+anything, so no separate key media is needed. Create/rotate it with
+`age -p -o devices/ssh/ssh-host-key.age /etc/ssh/ssh_host_ed25519_key`
+(needs read access to the key; the blob is safe to commit — its security
+is the passphrase's strength, so use a long one). The offline backup
+above still applies: losing both key and passphrase loses the secrets.
+
 ## Rebuild and update
 
 Always use the root flake.
@@ -396,17 +405,21 @@ The real host config already describes the target disk
 not exist yet. Install from the live ISO instead:
 
 ```bash
-# Before wiping anything: confirm the pre-migration borg archive (below),
-# and bring this repo plus a small bundle on separate media: the private
-# SSH host key (agenix master key) and displaylink-630.zip.
+# Before wiping anything: confirm the pre-migration borg archive (below).
+# Needed on separate media: only this repo (clone/copy; the encrypted host
+# key blob is in it) plus, optionally, displaylink-630.zip for the dock
+# driver — without the zip the install disables DisplayLink and you flip
+# it back in devices/hosts.nix + rebuild later.
 ./scripts/update-ventoy-iso.sh --dir /run/media/malbertzard/Ventoy
 
 # Boot the ISO (any NixOS ISO works — ours also ships the script as
 # `install-fresh`), get a root shell, clone/copy the repo, then one command:
 sudo ~/code/proj/dotfiles/scripts/install-fresh.sh
-# The script verifies the disk serial, runs the flake's pinned diskoScript
-# (prompts for the LUKS passphrase), places host key + DisplayLink zip +
-# repo into the target, runs nixos-install and checks the boot entries.
+# The script verifies the disk serial, prompts for the host-key blob
+# passphrase, trial-decrypts all secrets, runs the flake's pinned
+# diskoScript (prompts for the LUKS passphrase), places host key + repo
+# (+ DisplayLink zip if staged) into the target, runs nixos-install and
+# checks the boot entries. All checks run before the WIPE prompt.
 reboot   # remove the USB first; unlock cryptsystem + crypthome at boot
 ```
 

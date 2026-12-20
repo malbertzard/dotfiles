@@ -35,7 +35,7 @@ dass die Phase funktioniert hat. **🛑 Stopp** heißt: erst Fehler klären.
 - [x] Borg-Archiv einmalig geöffnet und verifiziert (Phase 1)
 - [x] Live-ISO auf Ventoy-Stick kopiert (Phase 3)
 - [ ] Falls Docker/VMs wichtig: Rootfs-Snapshot per `sudo rsync` (Phase 1)
-- [ ] USB-Kit kopieren: Repo, privater SSH-Host-Key, DisplayLink-Zip, `ssh-fingerprint.txt` (Phase 2)
+- [ ] Optional: DisplayLink-Zip auf Stick kopieren (Phase 2) — der Host-Key liegt verschlüsselt im Repo (`devices/ssh/ssh-host-key.age`), das Repo selbst per Clone/Kopie
 - [ ] Netzteil einstecken
 
 ### 🧪 VM testen
@@ -102,29 +102,28 @@ System ändert sich nichts.
 
 ---
 
-## Phase 2 — USB-Kit vorbereiten 💻
+## Phase 2 — Optional: DisplayLink-Zip auf Stick 💻
 
-**Was wird gemacht:** Alle Dateien, die der Installer später braucht,
-werden auf einen separaten Stick kopiert: Repo, privater SSH-Host-Key
-(der Agenix-Masterschlüssel, ohne ihn entschlüsselt das neue System
-nichts), DisplayLink-Treiber und der SSH-Fingerprint zum späteren
-Vergleich. Passwort-Hashes/Borg-Passphrase/SSH-User-Key liegen dagegen
-verschlüsselt im Repo (`devices/secrets/*.age`) und müssen nicht kopiert werden.
+**Was wird gemacht:** Nur noch optional. Der Host-Key (Agenix-Masterschlüssel)
+liegt passphrase-verschlüsselt im Repo (`devices/ssh/ssh-host-key.age`) und
+wird vom Installer per Passphrase entschlüsselt — kein Stick nötig. Das
+Repo kommt per `git clone` (Phase 6). Auf einen Stick gehört nur noch die
+19-MiB-DisplayLink-Zip, falls das Dock sofort funktionieren soll; ohne Zip
+installiert das Skript ohne DisplayLink (später Zip nach `~/code/proj/dotfiles-files/`
+legen, `displaylink = false;` in `devices/hosts.nix` entfernen, neu bauen).
+Den SSH-Fingerprint ausdrucken/notieren für den Vergleich in Phase 8.
 
 **Benötigt wird:**
-- 💻 Zweiter USB-Stick (oder Ventoy-Datenpartition), leer genug fürs Repo + 19-MiB-Zip
-- `~/code/proj/dotfiles`, `~/code/proj/dotfiles-files`, `/etc/ssh/ssh_host_ed25519_key` (per `sudo` lesbar)
+- 💻 Optional: USB-Stick oder Ventoy-Datenpartition fürs Zip (19 MiB)
 
 ```bash
 STICK=/run/media/malbertzard/<STICK-LABEL>
-ssh-keygen -lf ~/.ssh/id_ed25519.pub | tee ~/ssh-fingerprint.txt
-rsync -a --exclude .nixos-vm ~/code/proj/dotfiles/ "$STICK/dotfiles/"
-sudo cp /etc/ssh/ssh_host_ed25519_key "$STICK/ssh_host_ed25519_key" && sudo chmod 600 "$STICK/ssh_host_ed25519_key"
-cp -a ~/code/proj/dotfiles-files ~/ssh-fingerprint.txt "$STICK/"
-ls "$STICK"   # dotfiles/ ssh_host_ed25519_key dotfiles-files/ ssh-fingerprint.txt
+ssh-keygen -lf ~/.ssh/id_ed25519.pub | tee ~/ssh-fingerprint.txt   # notieren/abfotografieren
+install -d "$STICK/dotfiles-files" && cp -a ~/code/proj/dotfiles-files/displaylink-630.zip "$STICK/dotfiles-files/"
+ls "$STICK/dotfiles-files"   # displaylink-630.zip
 ```
 
-**Fertig, wenn:** ☐ Alle Einträge liegen auf dem Stick · ☐ Host-Key nur als Datei `ssh_host_ed25519_key` vorhanden (kein zweites loses Geheimnis).
+**Fertig, wenn:** ☐ Zip auf dem Stick (oder bewusst ohne Dock-Treiber) · ☐ Fingerprint notiert.
 
 ---
 
@@ -224,12 +223,14 @@ test -f ~/code/proj/dotfiles/flake.nix && echo repo-ok
 Seriennummer prüfen → disko (GPT/ESP, Dual-LUKS, LVM+btrfs `@root/@nix/@persist` + `@home`, Swap) → Host-Key ins Ziel (`/persist/etc/ssh` + `etc/ssh`-Unterlage, damit Agenix bei der ersten Aktivierung entschlüsseln kann) → DisplayLink-Zip + Repo ins Ziel kopieren → `nixos-install` → Boot-Einträge prüfen. Das Skript liegt im Repo (`scripts/install-fresh.sh`) und ist im Live-ISO als Kommando `install-fresh` installiert.
 
 **Benötigt wird:**
-- 💿 Bestätigte Zielplatte (Phase 5), stromversorgtes Gerät, Kit-Stick mit `ssh_host_ed25519_key` + `displaylink-630.zip` (wird automatisch unter `/run/media/*/*` gefunden)
+- 💿 Bestätigte Zielplatte (Phase 5), stromversorgtes Gerät, GitHub-Zugang oder Repo-Kopie (Phase 6)
+- 🔑 Passphrase für `devices/ssh/ssh-host-key.age` (Host-Key-Blob im Repo)
 - 🔑 Neue LUKS-Passphrase — für **beide** Volumes gleich; merken/notieren!
+- Optional: `displaylink-630.zip` auf einem Stick unter `/run/media/*/*` (wird automatisch gefunden; ohne Zip läuft die Installation ohne Dock-Treiber)
 
 ```bash
 sudo ~/code/proj/dotfiles/scripts/install-fresh.sh
-# Eingaben im Skript: "WIPE" tippen, dann LUKS-Passphrase (zweimal).
+# Eingaben im Skript: Host-Key-Passphrase, dann "WIPE", dann LUKS-Passphrase (zweimal).
 # Danach: lsblk zur Kontrolle, dann:
 reboot   # USB-Sticks entfernen
 ```
@@ -301,7 +302,7 @@ wischen, und das Borg-Archiv nach Abschluss der Auswahl löschen
 5. Aufräumen:
    ```bash
    rm -rf ~/code/proj/dotfiles/.nixos-vm        # VM-Reste, falls vorhanden
-   # Kit-Stick mit Klartext-Geheimnissen wischen (Phase 2)
+   # Stick wischen, falls er Klartext-Geheimnisse enthielt (alter Kit-Stick); Zip-Stick von Phase 2 enthält keine Geheimnisse
    # Borg-Archiv erst löschen, wenn Auswahl fertig (optional, ~37 GiB):
    borg delete /mnt/borg-store/repo::pre-migration-2026-12-11 && borg compact /mnt/borg-store/repo
    ```

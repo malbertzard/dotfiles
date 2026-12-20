@@ -1,11 +1,14 @@
 #!/usr/bin/env bash
 # Fresh-install a host from a live ISO in one run:
-#   verify disk -> disko -> place host key + DisplayLink zip -> nixos-install
-# Usage: sudo scripts/install-fresh.sh [HOST] [BUNDLE_DIR]
+#   verify disk -> decrypt host key -> disko -> place key -> nixos-install
+# Usage: sudo scripts/install-fresh.sh [HOST]
 #   HOST        flake host (default: private-daedalus-host)
-#   BUNDLE_DIR  dir with ssh_host_ed25519_key + displaylink-630.zip
-#               (default: auto-detect on a mounted USB stick)
-# Env overrides: REPO, DISK_ID, EXPECTED_SERIAL, LIVE_HOME
+# The private host key comes from devices/ssh/ssh-host-key.age in the repo
+# (age passphrase blob; age prompts on the console). The DisplayLink zip
+# is optional: without it the install disables the dock driver (flip back
+# in devices/hosts.nix + rebuild once a zip is available).
+# Env overrides: REPO, DISK_ID, EXPECTED_SERIAL, LIVE_HOME, HOST_KEY_AGE,
+#   DISPLAYLINK_ZIP (path to zip; set empty to force "no zip")
 set -euo pipefail
 
 HOST="${1:-private-daedalus-host}"
@@ -26,24 +29,33 @@ if [[ -z "${REPO:-}" ]]; then
   fi
 fi
 
-# --- locate bundle (host key + DisplayLink zip) ---
-BUNDLE="${2:-}"
-if [[ -z "$BUNDLE" ]]; then
-  for d in /run/media/*/*; do
-    [[ -f "$d/ssh_host_ed25519_key" ]] && BUNDLE="$d" && break
+# --- locate encrypted host key (in the repo) and optional DisplayLink zip ---
+HOST_KEY_AGE="${HOST_KEY_AGE:-$REPO/devices/ssh/ssh-host-key.age}"
+[[ -f "$HOST_KEY_AGE" ]] || {
+  echo "error: encrypted host key not found at $HOST_KEY_AGE; create it once with: age -p -o devices/ssh/ssh-host-key.age /etc/ssh/ssh_host_ed25519_key" >&2
+  exit 1
+}
+# Optional zip. DISPLAYLINK_ZIP set (even empty) wins; unset = search.
+ZIP_FILE=""
+if [[ -n "${DISPLAYLINK_ZIP:-}" ]]; then
+  ZIP_FILE="$DISPLAYLINK_ZIP"
+  [[ -f "$ZIP_FILE" ]] || {
+    echo "error: DISPLAYLINK_ZIP=$ZIP_FILE does not exist" >&2
+    exit 1
+  }
+elif [[ -z "${DISPLAYLINK_ZIP+x}" ]]; then
+  for cand in \
+    "$LIVE_HOME/code/proj/dotfiles-files/displaylink-630.zip" \
+    "$(dirname "$REPO")/dotfiles-files/displaylink-630.zip" \
+    "$REPO/dotfiles-files/displaylink-630.zip" \
+    /run/media/*/*/dotfiles-files/displaylink-630.zip \
+    /run/media/*/*/displaylink-630.zip; do
+    [[ -f "$cand" ]] && ZIP_FILE="$cand" && break
   done
 fi
-[[ -n "$BUNDLE" && -f "$BUNDLE/ssh_host_ed25519_key" ]] || {
-  echo "error: bundle with ssh_host_ed25519_key not found; pass BUNDLE_DIR as 2nd argument" >&2
-  exit 1
-}
-# Guide layout puts the zip in dotfiles-files/; accept it flat too.
-ZIP_FILE="$BUNDLE/displaylink-630.zip"
-[[ -f "$ZIP_FILE" ]] || ZIP_FILE="$BUNDLE/dotfiles-files/displaylink-630.zip"
-[[ -f "$ZIP_FILE" ]] || {
-  echo "error: displaylink-630.zip missing (looked in $BUNDLE and $BUNDLE/dotfiles-files/)" >&2
-  exit 1
-}
+if [[ -z "$ZIP_FILE" ]]; then
+  echo "warning: displaylink-630.zip not found; installing without the DisplayLink dock driver (stage the zip in ~/code/proj/dotfiles-files/ and rebuild later)" >&2
+fi
 
 # Fail fast before any eval/decrypt work when not running as root.
 [[ $EUID -eq 0 ]] || { echo "error: run with sudo" >&2; exit 1; }
@@ -68,26 +80,31 @@ SERIAL="$(lsblk -dn -o SERIAL "$DISK_ID" | tr -d '[:space:]')"
   exit 1
 }
 
-# --- verify bundle host key matches the committed pubkey and decrypts ---
-# Runs before the wipe: a wrong/truncated key or undecryptable secret must
-# abort here, not at first boot where no password works.
-TMPKEY="$(mktemp)"; trap 'rm -f "$TMPKEY"' EXIT
-cp "$BUNDLE/ssh_host_ed25519_key" "$TMPKEY" && chmod 600 "$TMPKEY"
-EXPECTED_PUB="$(cut -d' ' -f1,2 "$REPO/devices/ssh/ssh_host_ed25519_key.pub")"
-ACTUAL_PUB="$(ssh-keygen -y -f "$TMPKEY" | cut -d' ' -f1,2)"
-[[ "$ACTUAL_PUB" == "$EXPECTED_PUB" ]] || {
-  echo "error: bundle host key does not match $REPO/devices/ssh/ssh_host_ed25519_key.pub; aborting" >&2
-  exit 1
-}
+# --- decrypt the host key and verify it against the committed pubkey ---
+# Runs before the wipe: a wrong passphrase/key or undecryptable secret must
+# abort here, not at first boot where no password works. age prompts for
+# the blob passphrase on the console (one prompt).
 if command -v age >/dev/null 2>&1; then
   AGE=(age)
 else
   # Pinned by the flake lock, not the floating registry.
   AGE=(nix shell "$REPO#age" -c age)
 fi
+TMPKEY="$(mktemp)"; trap 'rm -f "$TMPKEY"' EXIT
+"${AGE[@]}" -d "$HOST_KEY_AGE" >"$TMPKEY" || {
+  echo "error: could not decrypt $HOST_KEY_AGE (wrong passphrase?); aborting" >&2
+  exit 1
+}
+chmod 600 "$TMPKEY"
+EXPECTED_PUB="$(cut -d' ' -f1,2 "$REPO/devices/ssh/ssh_host_ed25519_key.pub")"
+ACTUAL_PUB="$(ssh-keygen -y -f "$TMPKEY" | cut -d' ' -f1,2)"
+[[ "$ACTUAL_PUB" == "$EXPECTED_PUB" ]] || {
+  echo "error: decrypted host key does not match $REPO/devices/ssh/ssh_host_ed25519_key.pub; aborting" >&2
+  exit 1
+}
 for secret in "$REPO"/devices/secrets/*.age; do
   "${AGE[@]}" -d -i "$TMPKEY" "$secret" >/dev/null || {
-    echo "error: $secret does not decrypt with the bundle host key; aborting" >&2
+    echo "error: $secret does not decrypt with the host key; aborting" >&2
     exit 1
   }
 done
@@ -130,24 +147,37 @@ DISKO_SCRIPT="$(nix build "$REPO#nixosConfigurations.$HOST.config.system.build.d
 
 echo "== host key into target (persist + etc/ssh underlay for first activation) =="
 install -d -m 700 /mnt/persist/etc/ssh /mnt/etc/ssh
-install -m 600 "$BUNDLE/ssh_host_ed25519_key" /mnt/persist/etc/ssh/ssh_host_ed25519_key
-install -m 600 "$BUNDLE/ssh_host_ed25519_key" /mnt/etc/ssh/ssh_host_ed25519_key
+install -m 600 "$TMPKEY" /mnt/persist/etc/ssh/ssh_host_ed25519_key
+install -m 600 "$TMPKEY" /mnt/etc/ssh/ssh_host_ed25519_key
 # TMPKEY/ACTUAL_PUB from the verification step above.
 printf '%s\n' "$ACTUAL_PUB" > /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub
 cp /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /mnt/etc/ssh/ssh_host_ed25519_key.pub
 chmod 644 /mnt/persist/etc/ssh/ssh_host_ed25519_key.pub /mnt/etc/ssh/ssh_host_ed25519_key.pub
-echo "== DisplayLink zip (live home for the build, target home for later rebuilds) =="
-install -d "$LIVE_HOME/code/proj/dotfiles-files" "/mnt/home/$TARGET_USER/code/proj/dotfiles-files"
-cp "$ZIP_FILE" "$LIVE_HOME/code/proj/dotfiles-files/"
-cp "$ZIP_FILE" "/mnt/home/$TARGET_USER/code/proj/dotfiles-files/"
 
 echo "== repo into target home =="
 install -d "/mnt/home/$TARGET_USER/code/proj"
 rsync -a --exclude '.nixos-vm/' --exclude 'result*' "$REPO/" "/mnt/home/$TARGET_USER/code/proj/dotfiles/"
 
+if [[ -n "$ZIP_FILE" ]]; then
+  echo "== DisplayLink zip (live home for the build, target home for later rebuilds) =="
+  install -d "$LIVE_HOME/code/proj/dotfiles-files" "/mnt/home/$TARGET_USER/code/proj/dotfiles-files"
+  cp "$ZIP_FILE" "$LIVE_HOME/code/proj/dotfiles-files/"
+  cp "$ZIP_FILE" "/mnt/home/$TARGET_USER/code/proj/dotfiles-files/"
+else
+  # No zip: disable the dock driver in the target copy so the build does
+  # not need the EULA archive. Flip back (delete the line) + rebuild later.
+  TARGET_HOSTS="/mnt/home/$TARGET_USER/code/proj/dotfiles/devices/hosts.nix"
+  echo "== no DisplayLink zip: disabling displaylink in target copy ($TARGET_HOSTS) =="
+  if [[ -f "$TARGET_HOSTS" ]] && ! grep -q "displaylink = false" "$TARGET_HOSTS"; then
+    sed -i '/rootUseAgeSecrets = true;/a displaylink = false;' "$TARGET_HOSTS"
+  fi
+fi
+
 # Dirs/files created above are root-owned; hand the tree to the target
 # user (OWNER from the config eval above) so later updates need no sudo.
-chown -R "$OWNER" "/mnt/home/$TARGET_USER/code/proj" "$LIVE_HOME/code/proj/dotfiles-files"
+CHOWN_TARGETS=("/mnt/home/$TARGET_USER/code/proj")
+[[ -d "$LIVE_HOME/code/proj/dotfiles-files" ]] && CHOWN_TARGETS+=("$LIVE_HOME/code/proj/dotfiles-files")
+chown -R "$OWNER" "${CHOWN_TARGETS[@]}"
 
 echo "== nixos-install =="
 nixos-install --root /mnt --flake "/mnt/home/$TARGET_USER/code/proj/dotfiles#nixosConfigurations.$HOST"

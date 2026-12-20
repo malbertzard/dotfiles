@@ -74,7 +74,7 @@
         # The installer's pre-WIPE guardrails must keep aborting, and its
         # post-WIPE wiring must keep targeting the right paths. All cases
         # use stubs/fake disks, so this is sandbox-safe (no real disk,
-        # bundle, or nix daemon involved).
+        # host-key blob, or nix daemon involved).
         install-fresh-guardrails =
           rootPkgs.runCommand "install-fresh-guardrails"
             {
@@ -114,34 +114,33 @@
                 esac
               }
 
-              bundle_missing_zip=$PWD/bundle-no-zip
-              mkdir -p $bundle_missing_zip
-              touch $bundle_missing_zip/ssh_host_ed25519_key
-              bundle_ok=$PWD/bundle-ok
-              mkdir -p $bundle_ok
-              # Real keypair so execution reaches the serial/pubkey steps.
-              ssh-keygen -t ed25519 -N "" -q -f $bundle_ok/ssh_host_ed25519_key
-              touch $bundle_ok/displaylink-630.zip
+              fake_blob=$PWD/fake-host-key.age
+              touch $fake_blob
+              decrypt_fail_blob=$PWD/decrypt-fail-marker.age
+              touch $decrypt_fail_blob
               fake_disk=$PWD/fake-disk.img
               touch $fake_disk
-              # A real (wrong) keypair: the pubkey comparison must reject
-              # it against devices/ssh/ssh_host_ed25519_key.pub, before
-              # any decrypt is attempted. Key material exists only
-              # inside this build sandbox.
-              bundle_wrong_key=$PWD/bundle-wrong-key
-              mkdir -p $bundle_wrong_key
-              ssh-keygen -t ed25519 -N "" -q -f $bundle_wrong_key/ssh_host_ed25519_key
-              touch $bundle_wrong_key/displaylink-630.zip
-
-              expect_fail "missing bundle" "bundle with ssh_host_ed25519_key not found" \
-                env REPO=$repo bash $script private-daedalus-host /nonexistent-bundle
-              expect_fail "missing zip" "displaylink-630.zip missing" \
-                env REPO=$repo bash $script private-daedalus-host $bundle_missing_zip
+              # A real (wrong) keypair the stub age "decrypts" the blob to:
+              # the pubkey comparison must reject it against
+              # devices/ssh/ssh_host_ed25519_key.pub, before any secret
+              # decrypt is attempted. Key material exists only in sandbox.
+              wrong_key=$PWD/wrong-key
+              ssh-keygen -t ed25519 -N "" -q -f $wrong_key
               # Stub nix so the device eval returns the fake disk: serial
               # and pubkey comparisons then actually execute. lsblk on a
               # regular file yields an empty serial.
               stubbin=$PWD/stubbin
               mkdir -p $stubbin
+              # Fake age (reached via stub nix "#age"): blob decrypt emits
+              # $STUB_KEY_OUT; trial decrypts (with -i) succeed silently.
+              cat > $stubbin/fake-age <<'EOF3'
+              #!PLACEHOLDER_BASH
+              case " $* " in
+                *" -i "*) exit 0 ;;
+                *) [ -n "$STUB_KEY_OUT" ] && cat "$STUB_KEY_OUT" ;;
+              esac
+              EOF3
+              sed -i "s|PLACEHOLDER_BASH|${rootPkgs.bash}/bin/bash|" $stubbin/fake-age
               cat > $stubbin/nix <<'EOS'
               #!PLACEHOLDER_BASH
               case "$*" in
@@ -149,33 +148,47 @@
                   dev=$STUB_DEVICE
                   if [ -z "$dev" ]; then dev=PLACEHOLDER_DISK; fi
                   echo "$dev" ;;
+                *decrypt-fail-marker*) exit 1 ;;
+                *"#age"*) exec PLACEHOLDER_FAKEAGE "$@" ;;
                 *) exec PLACEHOLDER_NIX "$@" ;;
               esac
               EOS
-              sed -i "s|PLACEHOLDER_BASH|${rootPkgs.bash}/bin/bash|; s|PLACEHOLDER_DISK|$fake_disk|; s|PLACEHOLDER_NIX|${rootPkgs.nix}/bin/nix|" $stubbin/nix
+              sed -i "s|PLACEHOLDER_BASH|${rootPkgs.bash}/bin/bash|; s|PLACEHOLDER_DISK|$fake_disk|; s|PLACEHOLDER_NIX|${rootPkgs.nix}/bin/nix|; s|PLACEHOLDER_FAKEAGE|$stubbin/fake-age|" $stubbin/nix
               cat > $stubbin/lsblk <<EOS2
               #!${rootPkgs.bash}/bin/bash
               # Sandbox has no /sys/dev/block; emit a fixed wrong serial.
               echo "WRONG-SERIAL-XYZ"
               EOS2
-              chmod +x $stubbin/nix $stubbin/lsblk
+              chmod +x $stubbin/nix $stubbin/lsblk $stubbin/fake-age
+              expect_fail "missing host-key blob" "encrypted host key not found" \
+                env REPO=$repo HOST_KEY_AGE=/nonexistent-host-key.age \
+                bash $script private-daedalus-host
               expect_fail "nonexistent disk" "does not exist" \
                 env REPO=$repo PATH=$stubbin:$PATH STUB_DEVICE=/nonexistent-disk-xyz \
+                HOST_KEY_AGE=$fake_blob DISPLAYLINK_ZIP="" \
                 DISK_ID=/nonexistent-disk-xyz \
-                bash $script private-daedalus-host $bundle_ok
+                bash $script private-daedalus-host
               expect_fail "config device mismatch" "does not match the config device" \
                 env REPO=$repo PATH=$stubbin:$PATH STUB_DEVICE=/some/other-device \
+                HOST_KEY_AGE=$fake_blob DISPLAYLINK_ZIP="" \
                 DISK_ID=$fake_disk \
-                bash $script private-daedalus-host $bundle_ok
+                bash $script private-daedalus-host
               expect_fail "wrong disk serial" "disk serial" \
-                env REPO=$repo PATH=$stubbin:$PATH DISK_ID=$fake_disk \
+                env REPO=$repo PATH=$stubbin:$PATH HOST_KEY_AGE=$fake_blob \
+                DISPLAYLINK_ZIP="" DISK_ID=$fake_disk \
                 EXPECTED_SERIAL=wrong-serial-xyz \
-                bash $script private-daedalus-host $bundle_ok
-              expect_fail "bundle key does not match committed pubkey" \
-                "does not match" \
-                env REPO=$repo PATH=$stubbin:$PATH DISK_ID=$fake_disk \
+                bash $script private-daedalus-host
+              expect_fail "wrong passphrase" "could not decrypt" \
+                env REPO=$repo PATH=$stubbin:$PATH HOST_KEY_AGE=$decrypt_fail_blob \
+                DISPLAYLINK_ZIP="" DISK_ID=$fake_disk \
                 EXPECTED_SERIAL=WRONG-SERIAL-XYZ \
-                bash $script private-daedalus-host $bundle_wrong_key
+                bash $script private-daedalus-host
+              expect_fail "decrypted key does not match committed pubkey" \
+                "decrypted host key does not match" \
+                env REPO=$repo PATH=$stubbin:$PATH HOST_KEY_AGE=$fake_blob \
+                DISPLAYLINK_ZIP="" DISK_ID=$fake_disk \
+                EXPECTED_SERIAL=WRONG-SERIAL-XYZ STUB_KEY_OUT=$wrong_key \
+                bash $script private-daedalus-host
               # Post-WIPE wiring: stubbed disko/install side effects, fake
               # /mnt; asserts key placement, rsync/chown targets, flake path.
               REPO=$repo INSTALL_SCRIPT=$script bash ${./scripts/install-fresh-postwipe-test.sh}

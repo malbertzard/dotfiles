@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Post-WIPE half of install-fresh.sh: stub nix/disko/nixos-install/rsync/
-# chown, run the real script against a fake /mnt, assert the wiring
-# (host key placement, repo + zip targets, owner, flake path) is right.
+# Post-WIPE half of install-fresh.sh: stub nix/age/disko/nixos-install/
+# rsync/chown, run the real script against a fake /mnt, assert the wiring
+# (host key placement, repo target, owner, flake path, DisplayLink-off
+# flip when no zip is staged) is right.
 # Env overrides: INSTALL_SCRIPT, REPO. Runs standalone and in `nix flake check`.
 set -euo pipefail
 
@@ -14,10 +15,9 @@ trap 'rm -rf "$work"' EXIT
 
 fake_disk=$work/fake-disk.img
 touch "$fake_disk"
-bundle=$work/bundle
-mkdir -p "$bundle"
-ssh-keygen -t ed25519 -N "" -q -f "$bundle/ssh_host_ed25519_key"
-touch "$bundle/displaylink-630.zip"
+# Fake passphrase blob; the stub age "decrypts" it to stub key material.
+fake_blob=$work/ssh-host-key.age
+touch "$fake_blob"
 calls=$work/calls.log
 : >"$calls"
 fake_mnt=$work/fake-mnt
@@ -59,7 +59,8 @@ EOF
 # installed (a real age would reject the test keypair and abort).
 cat >"$stubbin/age" <<'EOF'
 #!/usr/bin/env bash
-exit 0
+# Blob decrypt (stdout -> TMPKEY) and trial decrypts both land here.
+echo "stub-age-decrypted-key"
 EOF
 
 cat >"$stubbin/ssh-keygen" <<'EOF'
@@ -79,9 +80,15 @@ EOF
 cat >"$stubbin/rsync" <<'EOF'
 #!/usr/bin/env bash
 echo "rsync $*" >>"$STUB_CALLS"
-dest=""
-for a in "$@"; do dest="$a"; done
+dest=""; src=""
+for a in "$@"; do src="$dest"; dest="$a"; done
 mkdir -p "$dest"
+# The installer's no-zip path patches devices/hosts.nix in the target
+# copy; stage the real file so that sed has something to work on.
+if [ -f "$src/devices/hosts.nix" ]; then
+  mkdir -p "$dest/devices"
+  cp "$src/devices/hosts.nix" "$dest/devices/hosts.nix"
+fi
 EOF
 
 cat >"$stubbin/chown" <<'EOF'
@@ -100,9 +107,9 @@ sed "s|/mnt|$fake_mnt|g" "$INSTALL_SCRIPT" >"$test_script"
 
 # The installer demands root; outside the Nix sandbox map ourselves to
 # fake-root in a user namespace so the test also runs as a normal user.
-runner=(bash "$test_script" private-daedalus-host "$bundle")
+runner=(bash "$test_script" private-daedalus-host)
 if [ "$EUID" -ne 0 ]; then
-  runner=(unshare --user --map-root-user bash "$test_script" private-daedalus-host "$bundle")
+  runner=(unshare --user --map-root-user bash "$test_script" private-daedalus-host)
 fi
 
 if ! printf 'WIPE\n' | env \
@@ -111,6 +118,8 @@ if ! printf 'WIPE\n' | env \
   DISK_ID="$fake_disk" \
   EXPECTED_SERIAL=WRONG-SERIAL-XYZ \
   LIVE_HOME="$live_home" \
+  HOST_KEY_AGE="$fake_blob" \
+  DISPLAYLINK_ZIP="" \
   STUB_DISK="$fake_disk" \
   STUB_DISKO="$work/fake-disko" \
   STUB_CALLS="$calls" \
@@ -144,8 +153,8 @@ test -f "$fake_mnt/persist/etc/ssh/ssh_host_ed25519_key" \
   || fail "host key missing in persist"
 test -f "$fake_mnt/etc/ssh/ssh_host_ed25519_key" \
   || fail "host key missing in etc/ssh underlay"
-test -f "$live_home/code/proj/dotfiles-files/displaylink-630.zip" \
-  || fail "DisplayLink zip missing in live home"
+grep -q "displaylink = false;" "$fake_mnt/home/testuser/code/proj/dotfiles/devices/hosts.nix" \
+  || fail "displaylink not disabled in target copy when zip missing"
 grep -q "Done. Remove USB media and reboot." "$work/out.log" \
   || fail "installer did not reach the end"
 

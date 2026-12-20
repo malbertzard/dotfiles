@@ -6,9 +6,11 @@ Work top to bottom. Tick each box as you go.
 - 💻 = old laptop (current system) · 💿 = live USB (Ventoy stick) · 🔧 = new system
 - 🛑 **STOP** = do not continue until fixed. Steps before the wipe are cheap; after it they are not.
 
-**You need:** power cable plugged in · Ventoy stick with the ISO · a second
-USB stick for the kit (Step 2) · `Externe` drive (borg, Steps 1+7) · network
-in the live system (Step 4) · a pen for the new LUKS passphrase (Step 6).
+**You need:** power cable plugged in · Ventoy stick with the ISO · network
+in the live system (Step 4) · `Externe` drive (borg, Steps 1+7) · the
+host-key passphrase from Step 1 · a pen for the new LUKS passphrase (Step 6).
+Optional: a USB stick with `displaylink-630.zip` if the dock must work
+immediately (Step 2) — without it, the install simply skips the dock driver.
 
 Passwords in this checklist:
 
@@ -66,27 +68,32 @@ Passwords in this checklist:
 
 ---
 
-## Step 2 — 💻 Old laptop: build the USB kit stick
+## Step 2 — 💻 Old laptop: optional DisplayLink zip stick
 
-The installer needs 4 things on a stick: the repo, the private host key,
-the DisplayLink zip, and the SSH fingerprint text.
+No kit stick needed anymore: the private host key is in the repo as a
+passphrase blob (`devices/ssh/ssh-host-key.age`), and the repo itself
+comes from GitHub in Step 5. A stick is only useful for the dock driver zip.
 
-- [ ] Plug in the kit stick. Find its name (`ls /run/media/malbertzard/`), then:
+- [ ] Skip this step if you don't need the dock on day one (install works without it; add zip + rebuild later).
+- [ ] Otherwise plug in a stick, find its name (`ls /run/media/malbertzard/`), then:
 
   ```bash
   STICK=/run/media/malbertzard/<stick-name>
-  ssh-keygen -lf ~/.ssh/id_ed25519.pub | tee ~/ssh-fingerprint.txt
-  rsync -a --exclude .nixos-vm ~/code/proj/dotfiles/ "$STICK/dotfiles/"
-  sudo cp /etc/ssh/ssh_host_ed25519_key "$STICK/ssh_host_ed25519_key" && sudo chmod 600 "$STICK/ssh_host_ed25519_key"
-  cp -a ~/code/proj/dotfiles-files ~/ssh-fingerprint.txt "$STICK/"
-  ls "$STICK"
+  install -d "$STICK/dotfiles-files" && cp -a ~/code/proj/dotfiles-files/displaylink-630.zip "$STICK/dotfiles-files/"
+  ls "$STICK/dotfiles-files"
   ```
 
-  Expect exactly: `dotfiles/  ssh_host_ed25519_key  dotfiles-files/  ssh-fingerprint.txt`
+  Expect: `displaylink-630.zip`
+
+- [ ] Note the SSH fingerprint for the Step-7 comparison (photo is fine):
+
+  ```bash
+  ssh-keygen -lf ~/.ssh/id_ed25519.pub
+  ```
 
 - [ ] Unplug `Externe` again (it stays off until Step 7).
 
-**Done when:** `ls "$STICK"` shows the 4 entries above.
+**Done when:** zip on the stick (or consciously skipped) · fingerprint noted.
 
 ---
 
@@ -117,7 +124,7 @@ Skip only if you already did it this week.
 
 ## Step 4 — 💿 Live USB: boot and check the disk
 
-- [ ] Only two sticks plugged in: Ventoy + kit stick. Everything else out (also `Externe`).
+- [ ] Only the Ventoy stick (plus the optional zip stick from Step 2) plugged in. Everything else out (also `Externe`).
 - [ ] Power on → boot menu key **F12** → boot the USB stick.
 - [ ] Log in as `malbertzard` / `disko`, open a terminal, become root: `sudo -i`
 - [ ] Network works:
@@ -143,16 +150,15 @@ Skip only if you already did it this week.
 
 ## Step 5 — 💿 Live USB: get the repo into the live system
 
-- [ ] Copy the repo from the kit stick (no network needed for this part):
+- [ ] Clone the repo from GitHub (network already checked in Step 4):
 
   ```bash
-  STICK=/run/media/malbertzard/<kit-stick-name>
   install -d ~/code/proj
-  cp -a "$STICK/dotfiles" ~/code/proj/dotfiles/
+  git clone https://github.com/malbertzard/dotfiles ~/code/proj/dotfiles
   test -f ~/code/proj/dotfiles/flake.nix && echo repo-ok
   ```
 
-  Expect: `repo-ok`. (Alternative if you skipped the kit stick: `git clone https://github.com/malbertzard/dotfiles ~/code/proj/dotfiles`)
+  Expect: `repo-ok`. (Offline alternative: copy a repo snapshot from any stick with `cp -a <stick>/dotfiles ~/code/proj/dotfiles/`.)
 
 ---
 
@@ -162,12 +168,13 @@ The internal disk gets wiped now. The script checks serial, host key, and
 all secrets again before it asks you to type `WIPE`.
 
 - [ ] Decide the new LUKS passphrase now and write it on paper. Same passphrase for both volumes.
-- [ ] Run the one command (kit stick stays plugged in):
+- [ ] Run the one command (zip stick, if any, stays plugged in):
 
   ```bash
   sudo ~/code/proj/dotfiles/scripts/install-fresh.sh
   ```
 
+- [ ] Type the host-key passphrase when age prompts (decrypts `devices/ssh/ssh-host-key.age` from the repo).
 - [ ] Type `WIPE` when asked. Then type the new LUKS passphrase twice when disko asks.
 - [ ] Wait until the script prints `Done. Remove USB media and reboot.`
       🛑 Any `error:` line: screenshot it, stop, reboot the ISO and re-run — the script is safe to re-run.
@@ -274,8 +281,9 @@ Goal: boot asks for only **one** passphrase (home). The system volume opens via 
 
 ## Step 9 — 🔧 Cleanup (only after Step 8 is green)
 
-- [ ] 🛑 Wipe the kit stick — it holds the private host key in plaintext:
-  reformat it or overwrite it, then check it is empty.
+- [ ] Wipe any stick that held plaintext secrets (only an old-style kit stick;
+  the Step-2 zip stick holds no secrets). The host key itself now lives only
+  encrypted in the repo plus the installed copy.
 - [ ] Delete the old plaintext secrets folder on the new system once login is proven:
   `~/code/proj/dotfiles-secrets/` (old hashes, borg passphrase, borg key).
   Keep one offline copy of the host key + borg key somewhere safe if you still need borg.
