@@ -52,6 +52,7 @@
             ''
               shellcheck --shell=bash \
                 ${./scripts/install-fresh.sh} \
+                ${./scripts/install-fresh-postwipe-test.sh} \
                 ${./scripts/setup-nix.sh} \
                 ${./scripts/update-ventoy-iso.sh} \
                 ${./scripts/update-overlays.sh} \
@@ -69,9 +70,10 @@
               touch $out
             '';
 
-        # The installer's pre-WIPE guardrails must keep aborting. Every
-        # case below exits before the WIPE prompt, so this is sandbox-safe
-        # (no real disk, bundle, or nix daemon involved).
+        # The installer's pre-WIPE guardrails must keep aborting, and its
+        # post-WIPE wiring must keep targeting the right paths. All cases
+        # use stubs/fake disks, so this is sandbox-safe (no real disk,
+        # bundle, or nix daemon involved).
         install-fresh-guardrails =
           rootPkgs.runCommand "install-fresh-guardrails"
             {
@@ -85,9 +87,18 @@
             ''
               script=${./scripts/install-fresh.sh}
               repo=${./.}
+              # Sandbox builders run as uid 1000; the installer now checks
+              # EUID early, so map to fake-root for each case.
+              run_case() {
+                if [ "$(id -u)" -eq 0 ]; then
+                  "$@"
+                else
+                  unshare --user --map-root-user "$@"
+                fi
+              }
               expect_fail() {
                 desc="$1"; local needle="$2"; shift 2
-                msg=$("$@" 2>&1) && {
+                msg=$(run_case "$@" 2>&1) && {
                   echo "guardrail regressed (expected failure): $desc" >&2
                   exit 1
                 }
@@ -125,9 +136,6 @@
                 env REPO=$repo bash $script private-daedalus-host /nonexistent-bundle
               expect_fail "missing zip" "displaylink-630.zip missing" \
                 env REPO=$repo bash $script private-daedalus-host $bundle_missing_zip
-              expect_fail "nonexistent disk" "does not exist" \
-                env REPO=$repo DISK_ID=/nonexistent-disk-xyz \
-                bash $script private-daedalus-host $bundle_ok
               # Stub nix so the device eval returns the fake disk: serial
               # and pubkey comparisons then actually execute. lsblk on a
               # regular file yields an empty serial.
@@ -150,6 +158,10 @@
               echo "WRONG-SERIAL-XYZ"
               EOS2
               chmod +x $stubbin/nix $stubbin/lsblk
+              expect_fail "nonexistent disk" "does not exist" \
+                env REPO=$repo PATH=$stubbin:$PATH STUB_DEVICE=/nonexistent-disk-xyz \
+                DISK_ID=/nonexistent-disk-xyz \
+                bash $script private-daedalus-host $bundle_ok
               expect_fail "config device mismatch" "does not match the config device" \
                 env REPO=$repo PATH=$stubbin:$PATH STUB_DEVICE=/some/other-device \
                 DISK_ID=$fake_disk \
@@ -163,6 +175,9 @@
                 env REPO=$repo PATH=$stubbin:$PATH DISK_ID=$fake_disk \
                 EXPECTED_SERIAL=WRONG-SERIAL-XYZ \
                 bash $script private-daedalus-host $bundle_wrong_key
+              # Post-WIPE wiring: stubbed disko/install side effects, fake
+              # /mnt; asserts key placement, rsync/chown targets, flake path.
+              REPO=$repo INSTALL_SCRIPT=$script bash ${./scripts/install-fresh-postwipe-test.sh}
               touch $out
             '';
       };

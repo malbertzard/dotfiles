@@ -94,8 +94,15 @@ echo "If your shell does not load ~/.nix-profile, add this line yourself: $LINE"
 
 if [ "$WITH_HOME" -eq 1 ]; then
   echo "Applying Home Manager configuration..."
-  ACCOUNT="$(id -un)"
-  nix run "$FLAKE#home-manager" -- switch --flake "$FLAKE#$ACCOUNT@$HOST"
+  # The account name on a new machine need not match the flake's user, so
+  # pick the home configuration by host suffix instead of `id -un`.
+  KEYS=$(nix eval --raw "$FLAKE#homeConfigurations" --apply 'h: builtins.concatStringsSep "\n" (builtins.attrNames h)')
+  KEY=$(printf '%s\n' "$KEYS" | grep "@$HOST\$" | head -n 1 || true)
+  if [ -z "$KEY" ]; then
+    echo "No home configuration for @$HOST in $FLAKE. Available: $KEYS" >&2
+    exit 1
+  fi
+  nix run "$FLAKE#home-manager" -- switch --flake "$FLAKE#$KEY"
 fi
 
 echo "Done. Dev shell: nix develop $FLAKE#default"

@@ -83,7 +83,7 @@
                 };
                 users = lib.genAttrs (map (u: u.name) host.users) (name: {
                   imports = [
-                    personal.legacyPackages.x86_64-linux.homeManagerModules.${host.profile}
+                    personal.legacyPackages.${host.arch}.homeManagerModules.${host.profile}
                   ];
                   config.dotfiles = {
                     user = name;

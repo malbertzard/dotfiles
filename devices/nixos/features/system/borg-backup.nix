@@ -17,6 +17,10 @@
     ];
   };
 
+  # Deliberately read-write: `borg mount` must create repo lock files and
+  # fails on a read-only filesystem (verified). Keep usage read-only by
+  # hand instead: borg mount/extract/list only, no delete/prune/compact,
+  # and `sync` before unplugging the drive.
   fileSystems."/mnt/borg-store" = {
     device = "/run/media/malbertzard/Externe/borg-store.img";
     fsType = "ext4";

@@ -65,6 +65,8 @@
     '';
   };
 
+  # New stateful service? Add its state dir here, or the rollback wipes
+  # it every boot (see docs/adding-things.md "Add a system feature").
   environment.persistence."/persist" = {
     hideMounts = true;
     directories = [

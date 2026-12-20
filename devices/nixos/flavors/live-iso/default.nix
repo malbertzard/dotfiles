@@ -31,6 +31,12 @@
 
   services.displayManager.autoLogin.enable = false;
 
+  # The graphical-base module enables OpenSSH with password auth; here the
+  # only passwords are the published throwaway `disko` (devices/hosts.nix),
+  # so anyone on the LAN would get root while the ISO runs. The installer
+  # works from the local console and needs no SSH.
+  services.openssh.enable = lib.mkForce false;
+
   isoImage.edition = "framework";
 
   # One-command fresh install (same script as in the repo's scripts/).

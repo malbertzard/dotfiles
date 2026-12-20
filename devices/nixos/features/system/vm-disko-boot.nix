@@ -25,21 +25,18 @@
         ${pkgs.coreutils}/bin/mkdir -p "$tmp"
         if [ -f "$tmp/main.qcow2" ]; then
           # The COW backing image lives in the store and can be GC'd while
-          # this disk survives; detect exactly that and recreate instead
-          # of dying in QEMU (other check failures mean the disk is in
-          # use or corrupt - stop rather than destroy it).
-          check_out="$(${pkgs.qemu_kvm}/bin/qemu-img check "$tmp/main.qcow2" 2>&1)" && check_rc=0 || check_rc=$?
-          if [ "$check_rc" -ne 0 ]; then
-            case "$check_out" in
-              *"backing file"*)
-                echo "Backing image gone - recreating $tmp/main.qcow2 from ${images}/main.qcow2 (guest state reset)"
-                ${pkgs.coreutils}/bin/rm -f "$tmp/main.qcow2"
-                ;;
-              *)
-                echo "$check_out" >&2
-                exit 1
-                ;;
-            esac
+          # this disk survives; detect exactly that (backing path from
+          # qemu-img info missing on disk) and recreate instead of dying
+          # in QEMU. Any other failure (corrupt or in use) stops here
+          # rather than destroying guest state.
+          info_out="$(${pkgs.qemu_kvm}/bin/qemu-img info --output=json "$tmp/main.qcow2" 2>/dev/null)" || {
+            echo "qemu-img info failed for $tmp/main.qcow2 (corrupt or in use); refusing to touch it" >&2
+            exit 1
+          }
+          backing_file="$(printf '%s' "$info_out" | ${pkgs.gnugrep}/bin/grep -o '"backing-filename": "[^"]*"' | ${pkgs.coreutils}/bin/head -n 1 | ${pkgs.coreutils}/bin/cut -d'"' -f4)"
+          if [ -n "$backing_file" ] && [ ! -e "$backing_file" ]; then
+            echo "Backing image $backing_file gone - recreating $tmp/main.qcow2 from ${images}/main.qcow2 (guest state reset)"
+            ${pkgs.coreutils}/bin/rm -f "$tmp/main.qcow2"
           fi
         fi
         if [ ! -f "$tmp/main.qcow2" ]; then

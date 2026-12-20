@@ -2,6 +2,8 @@
 # @root/@nix/@persist and swap (hibernate). Home LUKS is separate so /home
 # can be unlocked and mounted by another install. Callers pass device and
 # partition sizes; everything else is identical between disk and VM guest.
+# allowDiscards on both LUKS volumes is deliberate: SSD performance over
+# hiding block-allocation patterns (physical-possession threat model).
 {
   device,
   espSize,

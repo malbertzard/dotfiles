@@ -45,9 +45,17 @@ ZIP_FILE="$BUNDLE/displaylink-630.zip"
   exit 1
 }
 
+# Fail fast before any eval/decrypt work when not running as root.
+[[ $EUID -eq 0 ]] || { echo "error: run with sudo" >&2; exit 1; }
+
 # --- the disk we check must be the disk disko will wipe (from the config) ---
+# Fail closed: an unreadable config (empty eval) aborts here, never skips.
 CONFIG_DEVICE="$(nix eval --raw "$REPO#nixosConfigurations.$HOST.config.disko.devices.disk.main.device" 2>/dev/null || true)"
-if [[ -n "$CONFIG_DEVICE" && "$CONFIG_DEVICE" != "$DISK_ID" ]]; then
+if [[ -z "$CONFIG_DEVICE" ]]; then
+  echo "error: could not read config device for $HOST from $REPO; aborting" >&2
+  exit 1
+fi
+if [[ "$CONFIG_DEVICE" != "$DISK_ID" ]]; then
   echo "error: DISK_ID=$DISK_ID does not match the config device $CONFIG_DEVICE; aborting" >&2
   exit 1
 fi
@@ -85,7 +93,6 @@ for secret in "$REPO"/devices/secrets/*.age; do
 done
 
 # --- one-command install ---
-[[ $EUID -eq 0 ]] || { echo "error: run with sudo" >&2; exit 1; }
 echo "About to WIPE $DISK_ID (serial $SERIAL) and install $HOST."
 read -r -p "Type WIPE to continue: " CONFIRM
 [[ "$CONFIRM" == "WIPE" ]] || { echo "aborted"; exit 1; }

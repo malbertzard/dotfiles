@@ -41,6 +41,14 @@
       hosts = import ./hosts.nix;
       profiles = import ./home/profiles.nix;
 
+      # Shared package sets for the tooling outputs below (x86_64-linux).
+      pkgsPlain = import nixpkgs { system = "x86_64-linux"; };
+      pkgsUnfree = import nixpkgs {
+        system = "x86_64-linux";
+        config.allowUnfree = true;
+        overlays = [ self.overlays.default ];
+      };
+
       mkHomeConfiguration =
         host: account:
         home-manager.lib.homeManagerConfiguration {
@@ -98,58 +106,38 @@
 
       # Nix does not know a top-level `homeManagerModules` output, so expose the
       # modules under legacyPackages to keep `nix flake check` warning-free.
-      legacyPackages = lib.genAttrs [ "x86_64-linux" ] (_system: {
+      legacyPackages = lib.genAttrs (lib.unique (map (h: h.arch) (lib.attrValues hosts))) (_system: {
         inherit homeManagerModules;
       });
 
       # Tooling outputs are only built for the workstation architecture.
-      formatter = lib.genAttrs [ "x86_64-linux" ] (system: (import nixpkgs { inherit system; }).nixfmt);
+      formatter = lib.genAttrs [ "x86_64-linux" ] (_: pkgsPlain.nixfmt);
 
       # Used by scripts/setup-nix.sh and: nix run FLAKE#opencode-desktop
-      packages = lib.genAttrs [ "x86_64-linux" ] (
-        system:
-        let
-          pkgs = import nixpkgs {
-            inherit system;
-            config.allowUnfree = true;
-            overlays = [ self.overlays.default ];
-          };
-        in
-        {
-          home-manager = home-manager.packages.${system}.home-manager;
-          # Pinned age for scripts/install-fresh.sh's trial decrypt
-          # (nix shell "$REPO#age") instead of the floating registry.
-          inherit (pkgs) age opencode-desktop;
-        }
-      );
+      packages = lib.genAttrs [ "x86_64-linux" ] (system: {
+        home-manager = home-manager.packages.${system}.home-manager;
+        # Pinned age for scripts/install-fresh.sh's trial decrypt
+        # (nix shell "$REPO#age") instead of the floating registry.
+        inherit (pkgsUnfree) age opencode-desktop;
+      });
 
       # nix develop FLAKE#default
-      devShells = lib.genAttrs [ "x86_64-linux" ] (
-        system:
-        let
-          pkgs = import nixpkgs {
-            inherit system;
-            config.allowUnfree = true;
-            overlays = [ self.overlays.default ];
-          };
-        in
-        {
-          default = pkgs.mkShell {
-            packages = with pkgs; [
-              git
-              gh
-              jq
-              ripgrep
-              fzf
-              nixfmt
-              lua
-            ];
-            shellHook = ''
-              echo "Dev shell ready. Home Manager: nix run .#home-manager -- switch --flake .#malbertzard@private-daedalus-host"
-            '';
-          };
-        }
-      );
+      devShells = lib.genAttrs [ "x86_64-linux" ] (_system: {
+        default = pkgsUnfree.mkShell {
+          packages = with pkgsUnfree; [
+            git
+            gh
+            jq
+            ripgrep
+            fzf
+            nixfmt
+            lua
+          ];
+          shellHook = ''
+            echo "Dev shell ready. Home Manager: nix run .#home-manager -- switch --flake .#malbertzard@private-daedalus-host"
+          '';
+        };
+      });
 
       checks = lib.genAttrs [ "x86_64-linux" ] (
         system:

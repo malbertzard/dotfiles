@@ -57,14 +57,7 @@ Host / flavor / feature:
 sudo nixos-rebuild switch --flake .#private-daedalus-host
 ```
 
-Normal-user and root password hashes are agenix secrets in `devices/secrets/` (`password-<user>.age`, `password-root.age`), encrypted to the host SSH public key in `devices/ssh/` and decrypted at activation with `/etc/ssh/ssh_host_ed25519_key` (persisted via impermanence). The private host key never enters the repo. Each NixOS host in [`devices/hosts.nix`](devices/hosts.nix) sets accounts, `extraGroups`, and `uid`. The throwaway VM hash stays in `devices/hosts.nix`.
-
-To change a password, generate a fresh hash and re-encrypt it:
-
-```bash
-mkpasswd -m sha-512 | age -R <(ssh-to-age -i devices/ssh/ssh_host_ed25519_key.pub) \
-  -o devices/secrets/password-malbertzard.age
-```
+Normal-user and root password hashes are agenix secrets in `devices/secrets/`, encrypted to the host SSH public key in `devices/ssh/`; the private key never enters the repo. Recipe and account table: [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
 ### VMs
 

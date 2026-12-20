@@ -12,6 +12,7 @@ Use this as the map for changes. Keep one concern per file.
 
 1. Create `devices/nixos/features/<area>/<name>.nix`.
 2. Import it from a flavor in `devices/nixos/flavors/` or from a host in `devices/hosts/<hostname>/configuration.nix`.
+3. If the feature keeps state (`/var/lib/<service>`, `/etc/<service>`, …), persist it in `devices/nixos/features/system/impermanence-btrfs.nix` — the boot rollback wipes everything else.
 
 ## Add a flavor
 

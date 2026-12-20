@@ -121,7 +121,8 @@ Always use the root flake.
 sudo nixos-rebuild switch --flake .#private-daedalus-host    # KDE session
 home-manager switch --flake .#malbertzard@private-daedalus-host
 nix flake check                                # evaluate and build all checks (incl. rollback test, nixfmt, shellcheck)
-git config core.hooksPath .githooks            # once per clone: pre-commit nixfmt check
+nix build .#checks.x86_64-linux.shellcheck-scripts .#checks.x86_64-linux.install-fresh-guardrails   # fast subset only
+git config core.hooksPath .githooks            # once per clone: pre-commit formatting + script checks
 nix flake update                               # all inputs
 nix flake update personal                      # one child, then propagate from root
 ./scripts/update-overlays.sh                   # pull newest overlays into all three locks

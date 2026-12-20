@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Fail the commit if any staged .nix file is not nixfmt-clean.
+# Fail the commit if any staged .nix file is not nixfmt-clean, and keep
+# the fast script checks (shellcheck, installer guardrails, rollback
+# parser test) green.
 # Enable per clone: git config core.hooksPath .githooks
-# Uses the flake-pinned formatter so hook and `nix flake check` agree, and
-# checks the staged content (not the worktree) so partial staging is safe.
+# Formatter and checks are built from the staged tree (index export),
+# not the worktree, so partial staging and unstaged edits are safe.
 set -euo pipefail
 
 mapfile -t files < <(git diff --cached --name-only --diff-filter=ACMR -- '*.nix')
@@ -11,10 +13,16 @@ mapfile -t files < <(git diff --cached --name-only --diff-filter=ACMR -- '*.nix'
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 for f in "${files[@]}"; do
-  mkdir -p "$tmp/$(dirname "$f")"
-  git show ":$f" > "$tmp/$f"
+  mkdir -p "$tmp/staged/$(dirname "$f")"
+  git show ":$f" > "$tmp/staged/$f"
 done
 
-fmt=$(nix build --no-link --print-out-paths '.#formatter.x86_64-linux')
-mapfile -t staged < <(find "$tmp" -name '*.nix')
+mkdir -p "$tmp/tree"
+git checkout-index -a --prefix="$tmp/tree/"
+fmt=$(nix build --no-link --print-out-paths "$tmp/tree#formatter.x86_64-linux")
+nix build --no-link --print-out-paths \
+  "$tmp/tree#checks.x86_64-linux.shellcheck-scripts" \
+  "$tmp/tree#checks.x86_64-linux.install-fresh-guardrails" \
+  "$tmp/tree#checks.x86_64-linux.impermanence-rollback-test" >/dev/null
+mapfile -t staged < <(find "$tmp/staged" -name '*.nix')
 "$fmt/bin/nixfmt" --check "${staged[@]}"
